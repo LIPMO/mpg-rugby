@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { clearNotifications } from './notifications';
 import * as Api from './api';
 import type { AuthResponse, User } from './types';
 
@@ -23,6 +24,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   const signOut = useCallback(async () => {
+    await clearNotifications().catch(() => undefined);
     await Api.setToken(null);
     setUser(null);
   }, []);

@@ -3,7 +3,7 @@ export type CardId = 'chistera' | 'bus' | 'carton_orange' | 'coaching_50' | 'tro
 
 export interface User {
   id: number;
-  email: string;
+  mustChangePassword?: boolean;
   username: string;
   created_at: string;
 }

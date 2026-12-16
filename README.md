@@ -16,7 +16,8 @@ Le jeu marche sur **téléphone Android** (APK installé avec ADB, sans Play Sto
 2. [Tester sur ton PC Windows (10 minutes)](#2-tester-sur-ton-pc-windows-10-minutes)
 3. [Mettre en ligne sur ton serveur (Docker + tunnel Cloudflare)](#3-mettre-en-ligne-sur-ton-serveur-docker--tunnel-cloudflare)
 4. [Installer l'application Android avec ADB](#4-installer-lapplication-android-avec-adb)
-5. [Jouer sur PC / navigateur](#5-jouer-sur-pc--navigateur)
+5. [Jouer sur PC / navigateur (et appli installable)](#5-jouer-sur-pc--navigateur-et-appli-installable)
+   - [5 bis. L'appli « TWA » : le site en appli Android](#5-bis-lappli-twa--le-site-en-appli-android)
 6. [Organiser une saison (page admin)](#6-organiser-une-saison-page-admin)
 7. [Règles du jeu](#7-règles-du-jeu)
 8. [Compiler une nouvelle version de l'APK (GitHub)](#8-compiler-une-nouvelle-version-de-lapk-github)
@@ -269,13 +270,45 @@ Enfin, lance `adb install -r` comme plus haut.
 
 L'assistant demande **l'adresse du serveur** : `https://bremus.ton-domaine.fr`. Appuie sur **Tester la connexion**, puis suis le tuto. Si tu as défini la variable `BREMUS_SERVER_URL` (section 8), l'adresse est déjà pré-remplie.
 
+**Compte** : juste un **nom d'utilisateur** et un mot de passe, **aucune adresse e-mail**. Mot de passe oublié ? L'admin (toi) génère un mot de passe provisoire depuis `/admin` (section 6) ; à la connexion, l'appli demande d'en choisir un nouveau.
+
+### Notifications 🔔
+
+Après la connexion, Android demande l'autorisation d'afficher des notifications (accepte !). L'appli prévient alors :
+
+| Notification | Quand |
+|---|---|
+| ⏰ **Compo à valider** | 24 h puis 2 h avant le 1er coup d'envoi de la journée, si ton XV n'est pas validé |
+| 📣 **Annonces du speaker** | Résultats de la journée, fin d'un tour de mercato, nouveau manager… |
+| 🍺 **Comptoir** | Messages des autres managers |
+
+Pas besoin de Firebase ni de compte Google : les rappels sont programmés dans le téléphone, et les nouveautés sont relevées en arrière-plan toutes les ~15 minutes (Android choisit le moment exact). Chaque type se coupe dans **⚙️ Réglages → Notifications**, qui propose aussi une notification d'essai. Si rien n'arrive, retire Mon Brémus de l'« optimisation de la batterie » (Paramètres Android → Applis → Mon Brémus → Batterie → Sans restriction).
+
 ---
 
-## 5. Jouer sur PC / navigateur
+## 5. Jouer sur PC / navigateur (et appli installable)
 
 Ouvre simplement **https://bremus.ton-domaine.fr** dans Chrome, Firefox, Edge ou Safari. Ça marche aussi sur iPhone, sans App Store. L'adresse du serveur est automatique.
 
-Astuce : dans Chrome ou Edge, menu ⋮ → **« Installer la page en tant qu'application »** pour avoir une icône sur le bureau ou l'écran d'accueil.
+Le site est une **appli web installable** (PWA) : dans Chrome ou Edge, un bandeau **📲 Installer Mon Brémus** apparaît sur l'accueil (ou menu ⋮ → **« Installer Mon Brémus »**). Tu obtiens une icône sur le bureau / l'écran d'accueil et une fenêtre plein écran, sans barre d'adresse. Sans réseau, une page « Pas de réseau » s'affiche au lieu de l'erreur du navigateur.
+
+## 5 bis. L'appli « TWA » : le site en appli Android
+
+Une **TWA** (*Trusted Web Activity*) est une vraie appli Android (fichier `.apk` / `.aab`) qui affiche **ton site** en plein écran avec Chrome. Avantages : toujours à jour dès que le serveur l'est (pas besoin de réinstaller), appli très légère (~1 Mo), et publiable sur le Play Store. Elle s'installe **à côté** de l'appli classique (nom de paquet différent : `fr.monbremus.twa`).
+
+> L'appli classique (section 4) reste recommandée pour les **notifications** et le jeu sans Chrome. La TWA a besoin de Chrome (ou Edge, Samsung Internet…) sur le téléphone.
+
+1. Sur GitHub : onglet **Actions** → **« Appli TWA (site web en appli) »** → **Run workflow**.
+2. **Adresse** : celle de ton serveur, en `https://` (ex. `https://bremus.ton-domaine.fr`). **Version** : facultatif (ex. `0.3.0` → fichiers ajoutés à la Release `v0.3.0`).
+3. Après ~5 minutes, ouvre le run : le **résumé** donne la ligne à copier, et les fichiers sont en bas dans **Artifacts** (`mon-bremus-twa-….apk` et `.aab`).
+4. Pour que l'appli s'ouvre **sans barre d'adresse**, le serveur doit « prouver » qu'il connaît l'appli. Dans `.env` sur le serveur :
+   ```
+   TWA_SHA256=FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C
+   ```
+   (c'est la valeur par défaut de `.env.example`, valable tant que tu n'as pas créé ta propre clé ; sinon copie celle du résumé), puis `docker compose up -d`. Vérifie en ouvrant `https://bremus.ton-domaine.fr/.well-known/assetlinks.json` : la ligne doit apparaître.
+5. Installe : `adb install -r mon-bremus-twa-0.3.0.apk`.
+
+Si la barre d'adresse reste visible : vérifie l'étape 4, puis désinstalle/réinstalle l'appli (Android vérifie le lien à l'installation). Pour le **Play Store**, crée d'abord ta clé (section 8 bis) : le workflow l'utilise automatiquement, et le `.aab` produit est accepté par la Play Console. Avec « signature des applis par Google Play », ajoute aussi dans `TWA_SHA256` l'empreinte affichée dans Play Console → *Intégrité de l'appli* (les deux séparées par une virgule).
 
 ---
 
@@ -318,7 +351,7 @@ Le président d'une ligue peut aussi lancer le calcul depuis l'onglet 🏆 Class
 
 **Calcul automatique (facultatif)** : mets `AUTO_CLOSE_HOURS=36` dans `.env`. Le serveur calcule alors tout seul chaque journée 36 h après son 1er coup d'envoi, si ses notes ont été importées.
 
-**Comptes** : la section 🧑‍🤝‍🧑 liste les inscrits. Un pote a oublié son mot de passe et l'e-mail n'est pas configuré ? Clique **🔑 Mot de passe provisoire**, puis envoie-lui le mot de passe affiché. Il pourra le changer dans Réglages.
+**Comptes** : la section 🧑‍🤝‍🧑 liste les inscrits. Il n'y a **pas d'e-mail** dans Mon Brémus : chaque joueur a juste un **nom d'utilisateur** et un mot de passe. Un pote a oublié son mot de passe ? Clique **🔑 Mot de passe provisoire**, puis envoie-lui le mot de passe affiché (SMS, WhatsApp…). À sa connexion, l'appli lui demande aussitôt d'en choisir un nouveau (colonne « Mot de passe » : ⏳ tant qu'il ne l'a pas fait). Chacun peut aussi changer son mot de passe dans ⚙️ Réglages.
 **Ligues** : le bouton 🗑️ supprime une ligue de test (il faut taper `SUPPRIMER` pour confirmer).
 
 **Importer les joueurs** (avant la saison) :
@@ -429,7 +462,7 @@ Le workflow vérifie que l'AAB n'est pas signé avec la clé de debug, sinon il 
    - **Règles de confidentialité** : `https://ton-domaine/legal/privacy.html`
    - **Suppression du compte** : `https://ton-domaine/legal/delete-account.html` (et la suppression existe aussi dans l'app : Réglages)
    - **Accès à l'application** : l'app demande un compte → fournis un compte de test (pseudo + mot de passe) et l'adresse du serveur
-   - **Sécurité des données** : e-mail et pseudo collectés pour le compte, aucune donnée partagée avec des tiers, chiffrement en transit (HTTPS via Cloudflare), suppression possible
+   - **Sécurité des données** : seuls un nom d'utilisateur et un mot de passe sont collectés (pas d'e-mail), aucune donnée partagée avec des tiers, chiffrement en transit (HTTPS via Cloudflare), suppression possible
    - **Classification du contenu** : jeu, sans violence, sans argent réel (pas de pari, pas d'achat)
    - **Public cible** : 16 ans et plus (les CGU prévoient 15 ans minimum)
 5. **Tests → Tests internes** (jusqu'à 100 testeurs, sans validation longue par Google) → **Créer une version** → glisse le fichier `.aab` → enregistre et publie. Ajoute les adresses Gmail de tes potes à la liste de testeurs : ils reçoivent un lien d'installation depuis le Play Store.
@@ -520,7 +553,9 @@ Tes données sont conservées.
 | L'app dit « Serveur injoignable » | Vérifie l'adresse (avec `https://`). Ouvre-la dans le navigateur du téléphone : `https://…/api/health` doit afficher `{"ok":true}`. |
 | `adb devices` n'affiche rien | Essaie un autre câble USB (certains ne font que la charge). Accepte la fenêtre sur le téléphone. Sous Windows, installe le pilote USB du fabricant si besoin. |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | L'ancienne version est signée avec une autre clé : `adb uninstall fr.monbremus.app`, puis réinstalle. |
-| Mot de passe oublié sans SMTP configuré | Le code à 6 chiffres s'affiche dans les logs : `docker compose logs bremus \| grep -i code`. |
+| Un joueur a oublié son mot de passe | Page `/admin` → Comptes → **🔑 Mot de passe provisoire**, puis envoie-le lui. À sa connexion, l'appli lui fait choisir un nouveau mot de passe. |
+| Pas de notifications | ⚙️ Réglages → Notifications → « Envoyer une notification d'essai ». Rien ? Autorise les notifications dans Android et mets la batterie de l'appli en « Sans restriction ». (Les notifications n'existent que dans l'appli Android classique.) |
+| L'appli TWA affiche une barre d'adresse | `TWA_SHA256` manquant ou faux dans `.env` (voir section 5 bis), puis réinstalle l'appli TWA. |
 | Le conteneur redémarre en boucle | `docker compose logs bremus`. Souvent, `JWT_SECRET` ou `ADMIN_KEY` sont trop courts (le serveur le dit). |
 | « Il faut un nombre pair de managers » | Le calendrier en duels 1 contre 1 demande 2, 4, 6 ou 8 managers. |
 

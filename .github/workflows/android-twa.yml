@@ -1,0 +1,167 @@
+# Compile l'appli Android « TWA » de Mon Brémus : le site web de TON serveur, en plein écran,
+# comme une vraie appli (icône, écran de démarrage, pas de barre d'adresse).
+#   → Actions → « Appli TWA (site web en appli) » → Run workflow → adresse https://… de ton serveur.
+# Résultat (onglet du run, rubrique Artifacts, et Release si tu donnes une version) :
+#   mon-bremus-twa-<version>.apk → à installer par ADB ou téléchargement
+#   mon-bremus-twa-<version>.aab → à publier sur la Google Play Console
+# Clé de signature : celle des secrets ANDROID_KEYSTORE_* si tu les as créés (scripts/creer-cle-android.sh),
+# sinon la clé de debug standard d'Android (suffisant pour tes potes, refusé par le Play Store).
+# L'empreinte SHA-256 à mettre dans TWA_SHA256 (fichier .env du serveur) est affichée dans le résumé du run.
+name: Appli TWA (site web en appli)
+
+on:
+  workflow_dispatch:
+    inputs:
+      adresse:
+        description: "Adresse publique de ton serveur (ex. https://bremus.mondomaine.fr)"
+        required: true
+      version:
+        description: "Version (ex. 0.3.0). Remplie → fichiers ajoutés à la Release v<version>."
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  twa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Version
+        id: v
+        run: |
+          V="${{ inputs.version }}"
+          [ -n "$V" ] || V="$(node -p "require('./mobile/app.json').expo.version")-test.${{ github.run_number }}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          # versionCode toujours croissant → "adb install -r" met à jour sans désinstaller
+          echo "code=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_OUTPUT"
+
+      - name: Clé de signature
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          K="$RUNNER_TEMP/twa.keystore"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$K"
+            {
+              echo "store_pass=$KEYSTORE_PASSWORD"
+              echo "alias=$KEY_ALIAS"
+              echo "key_pass=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+              echo "kind=importation"
+            } >> "$GITHUB_OUTPUT"
+          else
+            # Clé de debug standard d'Android (la même que l'APK classique) : stable d'une compilation à l'autre.
+            npm pack --silent expo-template-bare-minimum@58 >/dev/null
+            tar -xzf expo-template-bare-minimum-*.tgz package/android/app/debug.keystore
+            mv package/android/app/debug.keystore "$K"
+            {
+              echo "store_pass=android"
+              echo "alias=androiddebugkey"
+              echo "key_pass=android"
+              echo "kind=debug"
+            } >> "$GITHUB_OUTPUT"
+            echo "::warning::Pas de secrets ANDROID_KEYSTORE_* : signature avec la clé de debug (OK pour ADB, refusé par le Play Store)."
+          fi
+          echo "path=$K" >> "$GITHUB_OUTPUT"
+
+      - name: Génération du projet TWA (Bubblewrap)
+        run: |
+          # Les icônes sont servies depuis le dépôt (le serveur n'a pas besoin d'être allumé).
+          (cd mobile/public && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 1
+          node twa/generer-manifeste.mjs "${{ inputs.adresse }}" "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.code }}" http://localhost:8765
+          mkdir -p ~/.bubblewrap
+          echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
+          cd twa/projet
+          npx --yes @bubblewrap/cli@1.28.1 update --skipVersionUpgrade < /dev/null
+
+      - name: Compilation
+        working-directory: twa/projet
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - name: Signature
+        id: out
+        working-directory: twa/projet
+        env:
+          STORE_PASS: ${{ steps.key.outputs.store_pass }}
+          KEY_PASS: ${{ steps.key.outputs.key_pass }}
+          ALIAS: ${{ steps.key.outputs.alias }}
+          K: ${{ steps.key.outputs.path }}
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          V="${{ steps.v.outputs.version }}"
+          APK="$GITHUB_WORKSPACE/mon-bremus-twa-$V.apk"
+          AAB="$GITHUB_WORKSPACE/mon-bremus-twa-$V.aab"
+          UNSIGNED=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" aligned.apk
+          "$BT/apksigner" sign --ks "$K" --ks-pass env:STORE_PASS --ks-key-alias "$ALIAS" --key-pass env:KEY_PASS --out "$APK" aligned.apk
+          "$BT/apksigner" verify "$APK"
+          cp app/build/outputs/bundle/release/app-release.aab "$AAB"
+          jarsigner -keystore "$K" -storepass:env STORE_PASS -keypass:env KEY_PASS -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" "$ALIAS"
+          FP=$(keytool -list -v -keystore "$K" -storepass:env STORE_PASS -alias "$ALIAS" | grep -m1 'SHA256:' | awk '{print $2}')
+          echo "apk=$(basename "$APK")" >> "$GITHUB_OUTPUT"
+          echo "aab=$(basename "$AAB")" >> "$GITHUB_OUTPUT"
+          echo "fingerprint=$FP" >> "$GITHUB_OUTPUT"
+          rm -f "$K"
+
+      - name: Résumé
+        run: |
+          {
+            echo "## 📲 Appli TWA prête — ${{ inputs.adresse }}"
+            echo ""
+            echo "1. Télécharge **${{ steps.out.outputs.apk }}** (en bas de cette page, rubrique *Artifacts*) et installe-le : \`adb install -r ${{ steps.out.outputs.apk }}\`"
+            echo "2. Pour que l'appli s'ouvre **en plein écran, sans barre d'adresse**, ajoute dans le fichier \`.env\` du serveur :"
+            echo ""
+            echo '```'
+            echo "TWA_SHA256=${{ steps.out.outputs.fingerprint }}"
+            echo '```'
+            echo "   puis \`docker compose up -d\`. Vérifie : ${{ inputs.adresse }}/.well-known/assetlinks.json"
+            echo ""
+            echo "Clé utilisée : **${{ steps.key.outputs.kind }}**."
+            if [ "${{ steps.key.outputs.kind }}" = "debug" ]; then
+              echo "Le fichier .aab signé avec la clé de debug sera refusé par le Play Store : crée ta clé avec \`scripts/creer-cle-android.sh\` (voir README)."
+            else
+              echo "Sur le Play Store avec « signature des applis par Google Play », ajoute aussi dans TWA_SHA256 l'empreinte affichée dans Play Console → Intégrité de l'appli (séparée par une virgule)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mon-bremus-twa-${{ steps.v.outputs.version }}
+          path: |
+            ${{ steps.out.outputs.apk }}
+            ${{ steps.out.outputs.aab }}
+
+      - name: Ajout à la Release
+        if: inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ inputs.version }}
+        run: |
+          FILES="${{ steps.out.outputs.apk }} ${{ steps.out.outputs.aab }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" $FILES --clobber
+          else
+            gh release create "$TAG" $FILES --target "${{ github.sha }}" --title "Mon Brémus $TAG" \
+              --notes "Appli TWA pour ${{ inputs.adresse }} : \`adb install -r ${{ steps.out.outputs.apk }}\`. Le .aab sert uniquement au Play Store."
+          fi

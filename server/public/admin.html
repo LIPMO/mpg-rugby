@@ -72,9 +72,9 @@
 
     <div class="card">
       <h2>🧑‍🤝‍🧑 Comptes</h2>
-      <p class="muted">Un pote a oublié son mot de passe et l'e-mail n'est pas configuré ? Génère-lui un mot de passe provisoire et envoie-le lui (il pourra le changer dans Réglages).</p>
+      <p class="muted">Pas d'e-mail dans Mon Brémus : un pote a oublié son mot de passe ? Clique sur « Mot de passe provisoire », envoie-le lui (SMS, WhatsApp…). À sa connexion, l'appli lui fera choisir un nouveau mot de passe.</p>
       <table>
-        <thead><tr><th>#</th><th>Pseudo</th><th>E-mail</th><th>Ligues</th><th>Inscrit le</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Nom d’utilisateur</th><th>Mot de passe</th><th>Ligues</th><th>Inscrit le</th><th></th></tr></thead>
         <tbody id="users"></tbody>
       </table>
     </div>
@@ -154,13 +154,14 @@
     const status = { mercato: 'Mercato', season: 'Saison en cours', finished: 'Terminée' };
     $('leagues').innerHTML = o.leagues.map((l) => `<tr><td>${l.id}</td><td>${esc(l.name)}</td><td>${status[l.status] || l.status}</td><td>${l.members}/8</td><td><code>${l.invite_code}</code></td><td>${l.status === 'mercato' ? l.mercato_round : '—'}</td><td><button class="danger" title="Supprimer la ligue" onclick="deleteLeague(${l.id})">🗑️</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Aucune ligue pour l’instant.</td></tr>';
     const users = await api('GET', '/users');
-    $('users').innerHTML = users.map((u) => `<tr><td>${u.id}</td><td>${esc(u.username)}</td><td>${esc(u.email)}</td><td>${u.leagues}</td><td>${new Date(u.created_at).toLocaleDateString('fr-FR')}</td><td><button class="secondary" onclick="resetPassword(${u.id})">🔑 Mot de passe provisoire</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucun compte.</td></tr>';
+    $('users').innerHTML = users.map((u) => `<tr><td>${u.id}</td><td>${esc(u.username)}</td><td>${u.must_change_password ? '<span class="muted">⏳ provisoire, pas encore changé</span>' : '✅ personnel'}</td><td>${u.leagues}</td><td>${new Date(u.created_at).toLocaleDateString('fr-FR')}</td><td><button class="secondary" onclick="resetPassword(${u.id})">🔑 Mot de passe provisoire</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucun compte.</td></tr>';
   }
   async function resetPassword(id) {
-    if (!confirm('Générer un mot de passe provisoire ? Le compte sera déconnecté de tous ses appareils.')) return;
+    if (!confirm('Générer un mot de passe provisoire ? Le compte sera déconnecté de tous ses appareils et devra choisir un nouveau mot de passe à la connexion.')) return;
     try {
       const r = await api('POST', `/users/${id}/reset-password`);
       prompt(`Mot de passe provisoire pour ${r.username} (copie-le et envoie-le lui) :`, r.temporaryPassword);
+      load();
     } catch (e) { toast(e.message, false); }
   }
   let leagueNames = {};

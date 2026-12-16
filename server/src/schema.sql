@@ -1,22 +1,15 @@
 -- Schéma Mon Brémus (SQLite). Exécuté à chaque démarrage : toutes les créations sont idempotentes.
 
+-- Comptes : un nom d'utilisateur + un mot de passe, aucune adresse e-mail.
+-- Mot de passe oublié → l'admin du serveur donne un mot de passe provisoire (must_change_password = 1).
 CREATE TABLE IF NOT EXISTS users (
-  id                INTEGER PRIMARY KEY,
-  email             TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  username          TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  password_hash     TEXT NOT NULL,
-  accepted_terms_at TEXT NOT NULL,
-  token_version     INTEGER NOT NULL DEFAULT 0,
-  created_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-);
-
-CREATE TABLE IF NOT EXISTS password_resets (
-  id         INTEGER PRIMARY KEY,
-  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  code_hash  TEXT NOT NULL,
-  expires_at TEXT NOT NULL,
-  attempts   INTEGER NOT NULL DEFAULT 0,
-  used       INTEGER NOT NULL DEFAULT 0
+  id                   INTEGER PRIMARY KEY,
+  username             TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash        TEXT NOT NULL,
+  accepted_terms_at    TEXT NOT NULL,
+  token_version        INTEGER NOT NULL DEFAULT 0,
+  must_change_password INTEGER NOT NULL DEFAULT 0,
+  created_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
 -- Joueurs réels du Top 14 (communs à toutes les ligues)

@@ -23,13 +23,15 @@ export const config = {
   autoCloseHours: Number(process.env.AUTO_CLOSE_HOURS ?? 0),
   /** Dépôt GitHub dont les Releases contiennent l'APK (pour le bandeau « nouvelle version »). Vide = désactivé. */
   appRepo: process.env.APP_REPO ?? 'LIPMO/mpg-rugby',
-  smtp: {
-    host: process.env.SMTP_HOST ?? '',
-    port: Number(process.env.SMTP_PORT ?? 587),
-    user: process.env.SMTP_USER ?? '',
-    pass: process.env.SMTP_PASS ?? '',
-    from: process.env.SMTP_FROM ?? 'Mon Brémus <no-reply@exemple.fr>',
-  },
+  /**
+   * Appli TWA (site web emballé en appli Android) : nom du paquet et empreinte(s) SHA-256
+   * de sa clé de signature, publiés dans /.well-known/assetlinks.json pour retirer la barre d'adresse.
+   */
+  twaPackage: process.env.TWA_PACKAGE ?? 'fr.monbremus.twa',
+  twaFingerprints: (process.env.TWA_SHA256 ?? '')
+    .split(/[\s,;]+/)
+    .map((f) => f.trim().toUpperCase())
+    .filter((f) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f)),
 };
 
 if (process.env.NODE_ENV === 'production') {

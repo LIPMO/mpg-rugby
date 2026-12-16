@@ -10,9 +10,40 @@ const schemaPath = new URL('./schema.sql', import.meta.url);
 export function openDb(path: string): Db {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  // node:sqlite active les clés étrangères par défaut : on les coupe le temps des migrations.
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = OFF;');
+  migrate(db);
+  db.exec('PRAGMA foreign_keys = ON;');
   db.exec(readFileSync(schemaPath, 'utf8'));
   return db;
+}
+
+/** Met à niveau une base créée par une ancienne version (avant que les tables soient recréées). */
+function migrate(db: Db) {
+  const cols = (table: string) => (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+  const userCols = cols('users');
+  // v0.3 : plus d'adresse e-mail, uniquement un nom d'utilisateur. La table est reconstruite
+  // (clés étrangères coupées pendant l'opération pour ne rien effacer en cascade).
+  if (userCols.includes('email')) {
+    db.exec(`
+      BEGIN;
+      CREATE TABLE users_v3 (
+        id                   INTEGER PRIMARY KEY,
+        username             TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        password_hash        TEXT NOT NULL,
+        accepted_terms_at    TEXT NOT NULL,
+        token_version        INTEGER NOT NULL DEFAULT 0,
+        must_change_password INTEGER NOT NULL DEFAULT 0,
+        created_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      );
+      INSERT INTO users_v3 (id, username, password_hash, accepted_terms_at, token_version, created_at)
+        SELECT id, username, password_hash, accepted_terms_at, token_version, created_at FROM users;
+      DROP TABLE users;
+      ALTER TABLE users_v3 RENAME TO users;
+      DROP TABLE IF EXISTS password_resets;
+      COMMIT;
+    `);
+  }
 }
 
 // Petits utilitaires typés autour de node:sqlite.

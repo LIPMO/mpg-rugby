@@ -17,10 +17,11 @@ import { useApi } from '../../lib/useApi';
 type Tab = 'standings' | 'mercato' | 'lineup' | 'fixtures' | 'chat' | 'team';
 
 export default function LeagueScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab: initialTab } = useLocalSearchParams<{ id: string; tab?: Tab }>();
   const leagueId = Number(id);
   const detail = useApi<LeagueDetail>(`/leagues/${leagueId}`);
-  const [tab, setTab] = useState<Tab | null>(null);
+  // ?tab=chat : ouverture depuis une notification du Comptoir.
+  const [tab, setTab] = useState<Tab | null>(initialTab ?? null);
 
   const [seen, setSeenState] = useState<number | null>(null);
   const refreshSeen = useCallback(() => void getSeen(leagueId).then(setSeenState), [leagueId]);

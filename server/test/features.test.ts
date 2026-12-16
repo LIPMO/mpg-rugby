@@ -20,7 +20,7 @@ test('comptoir, fiches joueurs, stats, accueil et admin', async () => {
 
   const tokens: string[] = [];
   for (const u of ['alice', 'bruno']) {
-    tokens.push((await call('POST', '/api/auth/register', undefined, { email: `${u}@t.fr`, username: u, password: 'motdepasse', acceptTerms: true })).json.token);
+    tokens.push((await call('POST', '/api/auth/register', undefined, { username: u, password: 'motdepasse', acceptTerms: true })).json.token);
   }
   const league = (await call('POST', '/api/leagues', tokens[0], { name: 'Test', teamName: 'Les A' })).json;
   await call('POST', '/api/leagues/join', tokens[1], { code: league.invite_code, teamName: 'Les B' });
@@ -96,7 +96,7 @@ test('comptoir, fiches joueurs, stats, accueil et admin', async () => {
   assert.equal(after[0].body, 'On va vous manger 🍖');
   assert.equal(after[0].team_name, 'Les B');
   assert.equal(after[0].mine, false);
-  const outsider = (await call('POST', '/api/auth/register', undefined, { email: 'z@t.fr', username: 'zorro', password: 'motdepasse', acceptTerms: true })).json.token;
+  const outsider = (await call('POST', '/api/auth/register', undefined, { username: 'zorro', password: 'motdepasse', acceptTerms: true })).json.token;
   assert.equal((await call('GET', `/api/leagues/${league.id}/messages`, outsider)).status, 403, 'chat réservé aux membres');
 
   // Statistiques de ligue
@@ -111,13 +111,21 @@ test('comptoir, fiches joueurs, stats, accueil et admin', async () => {
   assert.equal(played.summary.matches, 1);
   assert.ok(played.summary.averageRating > 0);
 
+  // Noms d'utilisateur : uniques (casse ignorée), sans espace
+  assert.equal((await call('POST', '/api/auth/register', undefined, { username: 'BRUNO', password: 'motdepasse', acceptTerms: true })).status, 400);
+  assert.equal((await call('POST', '/api/auth/register', undefined, { username: 'avec espace', password: 'motdepasse', acceptTerms: true })).status, 400);
+
   // Admin : comptes, mot de passe provisoire, suppression de ligue
   const users = (await call('GET', '/api/admin/users', undefined, undefined, admin)).json;
   assert.equal(users.length, 3);
   const bruno = users.find((u: { username: string }) => u.username === 'bruno');
   const reset = (await call('POST', `/api/admin/users/${bruno.id}/reset-password`, undefined, undefined, admin)).json;
   assert.equal((await call('GET', '/api/me', tokens[1])).status, 401, 'anciennes sessions coupées');
-  assert.equal((await call('POST', '/api/auth/login', undefined, { email: 'bruno@t.fr', password: reset.temporaryPassword })).status, 200);
+  const relog = await call('POST', '/api/auth/login', undefined, { username: 'bruno', password: reset.temporaryPassword });
+  assert.equal(relog.status, 200);
+  assert.equal(relog.json.user.mustChangePassword, true, 'l’appli demande de changer le mot de passe provisoire');
+  const fixed = await call('POST', '/api/me/password', relog.json.token, { currentPassword: reset.temporaryPassword, newPassword: 'bruno-perso' });
+  assert.equal(fixed.json.user.mustChangePassword, false);
   assert.equal((await call('DELETE', `/api/admin/leagues/${league.id}`, undefined, undefined, admin)).status, 200);
   assert.equal((await call('GET', '/api/leagues', tokens[0])).json.length, 0);
   assert.equal((await call('GET', '/api/admin/users', undefined, undefined, {})).status, 401);

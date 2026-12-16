@@ -50,15 +50,6 @@ export function verifyToken(token: string): TokenPayload | null {
   }
 }
 
-/** Code à 6 chiffres pour la réinitialisation du mot de passe. */
-export function generateResetCode(): string {
-  return String(randomInt(0, 1_000_000)).padStart(6, '0');
-}
-
-export function hashCode(code: string): string {
-  return createHmac('sha256', config.jwtSecret).update(`reset:${code}`).digest('hex');
-}
-
 /** Code d'invitation de ligue lisible (sans 0/O/1/I). */
 export function generateInviteCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

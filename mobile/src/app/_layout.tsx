@@ -1,13 +1,43 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Loading } from '../components/ui';
 import { SessionProvider, useSession } from '../lib/session';
+import { NOTIFS_SUPPORTED, setupNotifications, syncNotifications, urlFromResponse } from '../lib/notifications';
 import { colors } from '../lib/theme';
+import { installPwa } from '../lib/pwa';
+import { installWebStyles } from '../lib/webStyles';
+
+installWebStyles();
+installPwa();
 
 function RootNavigator() {
   const { ready, onboarded, user } = useSession();
+  const loggedIn = !!user;
+
+  // Une fois connecté : autorisation, relève en arrière-plan, et ouverture de l'écran visé
+  // quand on touche une notification.
+  useEffect(() => {
+    if (!loggedIn || !NOTIFS_SUPPORTED) return;
+    void setupNotifications()
+      .then((ok) => (ok ? syncNotifications() : undefined))
+      .catch(() => undefined);
+    const open = (r: Notifications.NotificationResponse | null) => {
+      const url = urlFromResponse(r);
+      if (url) router.push(url as never);
+    };
+    const last = Notifications.getLastNotificationResponse();
+    if (last) {
+      open(last);
+      void Notifications.clearLastNotificationResponseAsync();
+    }
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    return () => sub.remove();
+  }, [loggedIn]);
+
   if (!ready) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}>

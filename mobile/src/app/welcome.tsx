@@ -108,7 +108,7 @@ export default function Welcome() {
               </Text>
               <Card>
                 <P>Ta check-list pour bien démarrer :</P>
-                <P>☐ Crée ton compte (pseudo + e-mail + mot de passe)</P>
+                <P>☐ Crée ton compte (nom d’utilisateur + mot de passe, pas d’e-mail)</P>
                 <P>☐ Crée une ligue… ou rejoins celle d’un pote avec son code à 6 caractères</P>
                 <P>☐ Fais tes enchères secrètes au mercato</P>
                 <P>☐ Le président lance la saison, puis aligne ton XV avant chaque journée</P>

@@ -116,20 +116,23 @@ export function overview(db: Db) {
 export function listUsers(db: Db) {
   return all(
     db,
-    `SELECT u.id, u.username, u.email, u.created_at,
+    `SELECT u.id, u.username, u.created_at, u.must_change_password,
             (SELECT COUNT(*) FROM league_members m WHERE m.user_id = u.id) AS leagues
        FROM users u ORDER BY u.created_at DESC`,
   );
 }
 
-/** Génère un mot de passe provisoire (utile sans SMTP). Déconnecte les sessions en cours. */
+/**
+ * Mot de passe oublié : l'admin génère un mot de passe provisoire à transmettre au joueur.
+ * Ses sessions en cours sont déconnectées et l'appli lui demandera d'en choisir un nouveau.
+ */
 export function adminResetPassword(db: Db, userId: number) {
   const user = get<{ id: number; username: string }>(db, 'SELECT id, username FROM users WHERE id = ?', [userId]);
   if (!user) throw badRequest('Compte introuvable');
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
   const bytes = randomBytes(10);
   const temp = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-  run(db, 'UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?', [hashPassword(temp), userId]);
+  run(db, 'UPDATE users SET password_hash = ?, token_version = token_version + 1, must_change_password = 1 WHERE id = ?', [hashPassword(temp), userId]);
   return { username: user.username, temporaryPassword: temp };
 }
 

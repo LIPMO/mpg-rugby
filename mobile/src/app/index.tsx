@@ -2,11 +2,14 @@
 import { Link, Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { ChangePasswordForm } from '../features/ChangePassword';
+import { InstallBanner } from '../components/InstallBanner';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { Badge, Button, Card, ErrorText, H2, Input, Loading, P, Row, Screen } from '../components/ui';
 import { api } from '../lib/api';
 import { formatDate, STATUS_LABEL } from '../lib/rules';
 import { getSeenMap } from '../lib/seen';
+import { syncNotifications } from '../lib/notifications';
 import { useSession } from '../lib/session';
 import { colors, spacing } from '../lib/theme';
 import type { League, LeagueSummary } from '../lib/types';
@@ -23,6 +26,8 @@ export default function Home() {
     useCallback(() => {
       if (firstFocus.current) firstFocus.current = false;
       else void reload();
+      // Remet à jour les rappels de compo (ex. compo validée → plus de rappel).
+      void syncNotifications().catch(() => undefined);
     }, [reload]),
   );
   useFocusEffect(
@@ -71,7 +76,14 @@ export default function Home() {
           ),
         }}
       />
+      {user?.mustChangePassword ? (
+        <Card>
+          <H2>🔑 Choisis ton mot de passe</H2>
+          <ChangePasswordForm provisional />
+        </Card>
+      ) : null}
       <UpdateBanner />
+      <InstallBanner />
       <P muted>Salut {user?.username} 👋</P>
       <H2>Mes ligues</H2>
       {loading && !data ? <Loading /> : null}

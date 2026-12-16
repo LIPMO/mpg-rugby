@@ -24,17 +24,18 @@ test('parcours complet d’une ligue à 8', async () => {
   }
 
   // Inscription : CGU obligatoires
-  const refused = await call('POST', '/api/auth/register', undefined, { email: 'x@x.fr', username: 'xx1', password: 'motdepasse', acceptTerms: false });
+  const refused = await call('POST', '/api/auth/register', undefined, { username: 'xx1', password: 'motdepasse', acceptTerms: false });
   assert.equal(refused.status, 400);
 
   const tokens: string[] = [];
   for (let i = 1; i <= 8; i++) {
-    const r = await call('POST', '/api/auth/register', undefined, { email: `joueur${i}@test.fr`, username: `joueur${i}`, password: 'motdepasse', acceptTerms: true });
+    const r = await call('POST', '/api/auth/register', undefined, { username: `joueur${i}`, password: 'motdepasse', acceptTerms: true });
     assert.equal(r.status, 200, JSON.stringify(r.json));
     tokens.push(r.json.token);
   }
-  const login = await call('POST', '/api/auth/login', undefined, { email: 'JOUEUR1@test.fr', password: 'motdepasse' });
+  const login = await call('POST', '/api/auth/login', undefined, { username: 'JOUEUR1', password: 'motdepasse' });
   assert.equal(login.status, 200);
+  assert.equal(login.json.user.email, undefined, 'aucune adresse e-mail');
 
   // Création + adhésion
   const league = (await call('POST', '/api/leagues', tokens[0], { name: 'Ligue des Copains', teamName: 'Les Saucissons' })).json;
@@ -42,7 +43,7 @@ test('parcours complet d’une ligue à 8', async () => {
     const r = await call('POST', '/api/leagues/join', tokens[i], { code: league.invite_code.toLowerCase(), teamName: `Équipe ${i + 1}` });
     assert.equal(r.status, 200, JSON.stringify(r.json));
   }
-  const ninth = await call('POST', '/api/auth/register', undefined, { email: 'j9@test.fr', username: 'joueur9', password: 'motdepasse', acceptTerms: true });
+  const ninth = await call('POST', '/api/auth/register', undefined, { username: 'joueur9', password: 'motdepasse', acceptTerms: true });
   const full = await call('POST', '/api/leagues/join', ninth.json.token, { code: league.invite_code, teamName: 'Trop tard' });
   assert.equal(full.status, 400);
 
@@ -148,10 +149,14 @@ test('parcours complet d’une ligue à 8', async () => {
   const cards = all<{ card_status: string }>(db, "SELECT card_status FROM weekly_lineups WHERE card = 'chistera'");
   assert.ok(cards.every((c) => c.card_status === 'played' || c.card_status === 'cancelled'));
 
-  // Mot de passe oublié → code (sans SMTP, logué) → réinitialisation
-  await call('POST', '/api/auth/forgot', undefined, { email: 'joueur3@test.fr' });
-  const bad = await call('POST', '/api/auth/reset', undefined, { email: 'joueur3@test.fr', code: '000000', password: 'nouveaupass' });
-  assert.equal(bad.status, 400);
+  // Changement de mot de passe par le joueur : ancien mot de passe exigé, autres sessions coupées
+  assert.equal((await call('POST', '/api/me/password', tokens[2], { currentPassword: 'faux', newPassword: 'nouveaupass' })).status, 400);
+  const changed = await call('POST', '/api/me/password', tokens[2], { currentPassword: 'motdepasse', newPassword: 'nouveaupass' });
+  assert.equal(changed.status, 200);
+  assert.equal((await call('GET', '/api/me', tokens[2])).status, 401);
+  assert.equal((await call('POST', '/api/auth/login', undefined, { username: 'joueur3', password: 'nouveaupass' })).status, 200);
+  tokens[2] = changed.json.token;
+  assert.equal((await call('POST', '/api/auth/forgot', undefined, { username: 'joueur3' })).status, 404, 'plus de reset par e-mail');
 
   // Suppression de compte du président : la ligue continue, présidence transférée, équipe anonymisée
   const del = await call('POST', '/api/me/delete', tokens[0], { password: 'motdepasse' });

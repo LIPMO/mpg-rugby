@@ -4,6 +4,8 @@ import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 import { Button, Card, ErrorText, H2, InfoBox, Input, P, Screen } from '../components/ui';
+import { ChangePasswordForm } from '../features/ChangePassword';
+import { NotificationSettings } from '../features/NotificationSettings';
 import { api, testServer } from '../lib/api';
 import { confirm, notify } from '../lib/dialog';
 import { useSession } from '../lib/session';
@@ -32,7 +34,7 @@ export default function Settings() {
   async function deleteAccount() {
     const ok = await confirm(
       'Supprimer définitivement ton compte ?',
-      'Ton profil, ton e-mail et tes accès sont effacés. Tes équipes restent dans les ligues sous le nom « Équipe supprimée » pour ne pas fausser le classement des autres. Action irréversible.',
+      'Ton profil, ton nom d’utilisateur et tes accès sont effacés. Tes équipes restent dans les ligues sous le nom « Équipe supprimée » pour ne pas fausser le classement des autres. Action irréversible.',
       'Supprimer',
       true,
     );
@@ -55,9 +57,16 @@ export default function Settings() {
       <Card>
         <H2>Mon compte</H2>
         <P>👤 {user?.username}</P>
-        <P muted>{user?.email}</P>
         <Button title="Se déconnecter" variant="secondary" onPress={signOut} />
       </Card>
+
+      <Card>
+        <H2>🔑 Mot de passe</H2>
+        <ChangePasswordForm provisional={user?.mustChangePassword} />
+        <P muted style={{ fontSize: 12 }}>Mot de passe oublié ? Pas d’e-mail ici : demande un mot de passe provisoire à l’admin du serveur.</P>
+      </Card>
+
+      <NotificationSettings />
 
       <Card>
         <H2>Aide</H2>

@@ -1,71 +1,49 @@
-import { generateResetCode, hashCode, hashPassword, signToken, verifyPassword } from '../auth.ts';
+import { hashPassword, signToken, verifyPassword } from '../auth.ts';
 import { all, type Db, get, run, tx } from '../db.ts';
 import { badRequest, HttpError } from '../errors.ts';
 
 export interface UserRow {
   id: number;
-  email: string;
   username: string;
   password_hash: string;
   accepted_terms_at: string;
   token_version: number;
+  must_change_password: number;
   created_at: string;
 }
 
 export function publicUser(u: UserRow) {
-  return { id: u.id, email: u.email, username: u.username, created_at: u.created_at };
+  return { id: u.id, username: u.username, created_at: u.created_at, mustChangePassword: !!u.must_change_password };
 }
 
-export function register(db: Db, email: string, username: string, password: string) {
-  if (get(db, 'SELECT 1 FROM users WHERE email = ?', [email])) throw badRequest('Un compte existe déjà avec cet e-mail');
-  if (get(db, 'SELECT 1 FROM users WHERE username = ?', [username])) throw badRequest('Ce pseudo est déjà pris');
-  const { lastId } = run(db, 'INSERT INTO users (email, username, password_hash, accepted_terms_at) VALUES (?, ?, ?, ?)', [
-    email, username, hashPassword(password), new Date().toISOString(),
-  ]);
-  const user = get<UserRow>(db, 'SELECT * FROM users WHERE id = ?', [lastId])!;
+function session(user: UserRow) {
   return { token: signToken(user.id, user.token_version), user: publicUser(user) };
 }
 
-export function login(db: Db, email: string, password: string) {
-  const user = get<UserRow>(db, 'SELECT * FROM users WHERE email = ?', [email]);
-  if (!user || !verifyPassword(password, user.password_hash)) throw new HttpError(401, 'E-mail ou mot de passe incorrect');
-  return { token: signToken(user.id, user.token_version), user: publicUser(user) };
-}
-
-/** Crée un code de réinitialisation (valable 15 min). Retourne null si l'e-mail est inconnu (sans le révéler au client). */
-export function createPasswordReset(db: Db, email: string): { user: UserRow; code: string } | null {
-  const user = get<UserRow>(db, 'SELECT * FROM users WHERE email = ?', [email]);
-  if (!user) return null;
-  const code = generateResetCode();
-  run(db, 'UPDATE password_resets SET used = 1 WHERE user_id = ?', [user.id]);
-  run(db, 'INSERT INTO password_resets (user_id, code_hash, expires_at) VALUES (?, ?, ?)', [
-    user.id, hashCode(code), new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+export function register(db: Db, username: string, password: string) {
+  if (get(db, 'SELECT 1 FROM users WHERE username = ?', [username])) throw badRequest('Ce nom d’utilisateur est déjà pris');
+  const { lastId } = run(db, 'INSERT INTO users (username, password_hash, accepted_terms_at) VALUES (?, ?, ?)', [
+    username, hashPassword(password), new Date().toISOString(),
   ]);
-  return { user, code };
+  return session(get<UserRow>(db, 'SELECT * FROM users WHERE id = ?', [lastId])!);
 }
 
-export function resetPassword(db: Db, email: string, code: string, newPassword: string) {
-  return tx(db, () => {
-    const user = get<UserRow>(db, 'SELECT * FROM users WHERE email = ?', [email]);
-    const reset = user
-      ? get<{ id: number; code_hash: string; expires_at: string; attempts: number }>(
-          db,
-          'SELECT * FROM password_resets WHERE user_id = ? AND used = 0 ORDER BY id DESC LIMIT 1',
-          [user.id],
-        )
-      : undefined;
-    if (!user || !reset || reset.expires_at < new Date().toISOString() || reset.attempts >= 5) {
-      throw badRequest('Code invalide ou expiré. Redemande un code.');
-    }
-    if (reset.code_hash !== hashCode(code)) {
-      run(db, 'UPDATE password_resets SET attempts = attempts + 1 WHERE id = ?', [reset.id]);
-      throw badRequest('Code incorrect');
-    }
-    run(db, 'UPDATE password_resets SET used = 1 WHERE id = ?', [reset.id]);
-    run(db, 'UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?', [hashPassword(newPassword), user.id]);
-    const fresh = get<UserRow>(db, 'SELECT * FROM users WHERE id = ?', [user.id])!;
-    return { token: signToken(fresh.id, fresh.token_version), user: publicUser(fresh) };
-  });
+export function login(db: Db, username: string, password: string) {
+  const user = get<UserRow>(db, 'SELECT * FROM users WHERE username = ?', [username]);
+  if (!user || !verifyPassword(password, user.password_hash)) throw new HttpError(401, 'Nom d’utilisateur ou mot de passe incorrect');
+  return session(user);
+}
+
+/** Changement de mot de passe par le joueur lui-même (ancien mot de passe obligatoire). Déconnecte ses autres appareils. */
+export function changePassword(db: Db, userId: number, currentPassword: string, newPassword: string) {
+  const user = get<UserRow>(db, 'SELECT * FROM users WHERE id = ?', [userId]);
+  if (!user) throw badRequest('Compte introuvable');
+  if (!verifyPassword(currentPassword, user.password_hash)) throw badRequest('Mot de passe actuel incorrect');
+  if (currentPassword === newPassword) throw badRequest('Choisis un mot de passe différent de l’actuel');
+  run(db, 'UPDATE users SET password_hash = ?, token_version = token_version + 1, must_change_password = 0 WHERE id = ?', [
+    hashPassword(newPassword), userId,
+  ]);
+  return session(get<UserRow>(db, 'SELECT * FROM users WHERE id = ?', [userId])!);
 }
 
 /**
@@ -99,7 +77,7 @@ export function deleteAccount(db: Db, userId: number, password: string) {
       [userId],
     );
     run(db, "UPDATE league_members SET team_name = 'Équipe supprimée' WHERE user_id = ?", [userId]);
-    // ON DELETE SET NULL sur league_members.user_id et leagues.owner_id ; CASCADE sur password_resets.
+    // ON DELETE SET NULL sur league_members.user_id et leagues.owner_id.
     run(db, 'DELETE FROM users WHERE id = ?', [userId]);
     return { deleted: true };
   });

@@ -8,7 +8,6 @@ import { verifyToken } from './auth.ts';
 import { config } from './config.ts';
 import { all, type Db, get } from './db.ts';
 import { HttpError } from './errors.ts';
-import { sendMail } from './mail.ts';
 import { CARD_INFO, CARDS, POSITION_LABELS, POSITIONS, RULES, SLOT_POSITIONS } from './rules/constants.ts';
 import { adminResetPassword, deleteLeague, importPlayers, importStats, listUsers, overview, updateGameweek } from './services/admin.ts';
 import { latestAppVersion } from './services/appVersion.ts';
@@ -18,7 +17,7 @@ import { closeGameweekAllLeagues, closeGameweekAsOwner, fixtureDetail, simulateS
 import { createLeague, joinLeague, leagueDetail, listFixtures, listMyLeagues, startSeason } from './services/leagues.ts';
 import { getLineup, saveLineup } from './services/lineups.ts';
 import { cancelBid, getRoster, listClubs, listPlayers, mercatoState, placeBid, releasePlayer, resolveRound } from './services/mercato.ts';
-import { createPasswordReset, deleteAccount, login, publicUser, register, resetPassword, type UserRow } from './services/users.ts';
+import { changePassword, deleteAccount, login, publicUser, register, type UserRow } from './services/users.ts';
 
 const publicDir = resolve(new URL('../public', import.meta.url).pathname);
 
@@ -45,7 +44,6 @@ function rateLimit(req: FastifyRequest, key: string, max: number, windowMs: numb
 
 const id = z.coerce.number().int().positive();
 const password = z.string().min(8, 'Mot de passe : 8 caractères minimum').max(200);
-const email = z.string().trim().toLowerCase().email('E-mail invalide').max(200);
 const teamName = z.string().trim().min(2, "Nom d'équipe trop court").max(40);
 
 export function buildApp(opts: AppOptions) {
@@ -98,41 +96,31 @@ export function buildApp(opts: AppOptions) {
     rateLimit(req, 'register', 10, 60 * 60 * 1000);
     const body = z
       .object({
-        email,
-        username: z.string().trim().min(3, 'Pseudo : 3 caractères minimum').max(24).regex(/^[\p{L}\p{N}_.-]+$/u, 'Pseudo : lettres, chiffres, _ . - uniquement'),
+        username: z
+          .string()
+          .trim()
+          .min(3, 'Nom d’utilisateur : 3 caractères minimum')
+          .max(24, 'Nom d’utilisateur : 24 caractères maximum')
+          .regex(/^[\p{L}\p{N}_.-]+$/u, 'Nom d’utilisateur : lettres, chiffres, _ . - uniquement (pas d’espace)'),
         password,
         acceptTerms: z.literal(true, { error: "Tu dois accepter les CGU et la politique de confidentialité" }),
       })
       .parse(req.body);
-    return register(db, body.email, body.username, body.password);
+    return register(db, body.username, body.password);
   });
 
   app.post('/api/auth/login', async (req) => {
     rateLimit(req, 'login', 20, 10 * 60 * 1000);
-    const body = z.object({ email, password: z.string().min(1).max(200) }).parse(req.body);
-    return login(db, body.email, body.password);
+    const body = z.object({ username: z.string().trim().min(1).max(60), password: z.string().min(1).max(200) }).parse(req.body);
+    return login(db, body.username, body.password);
   });
 
-  app.post('/api/auth/forgot', async (req) => {
-    rateLimit(req, 'forgot', 5, 60 * 60 * 1000);
-    const body = z.object({ email }).parse(req.body);
-    const reset = createPasswordReset(db, body.email);
-    if (reset) {
-      await sendMail(
-        reset.user.email,
-        'Mon Brémus — code de réinitialisation',
-        `Salut ${reset.user.username},\n\nTon code pour choisir un nouveau mot de passe : ${reset.code}\nIl est valable 15 minutes.\n\nSi tu n'as rien demandé, ignore ce message.\n\n— Mon Brémus`,
-        (m) => app.log.warn(m),
-      );
-    }
-    // Même réponse dans tous les cas (on ne révèle pas si l'e-mail existe).
-    return { ok: true };
-  });
-
-  app.post('/api/auth/reset', async (req) => {
-    rateLimit(req, 'reset', 20, 60 * 60 * 1000);
-    const body = z.object({ email, code: z.string().trim().regex(/^\d{6}$/, 'Code à 6 chiffres'), password }).parse(req.body);
-    return resetPassword(db, body.email, body.code, body.password);
+  // Mot de passe oublié : pas d'e-mail, c'est l'admin qui donne un mot de passe provisoire
+  // (page /admin → Comptes). Le joueur le change ensuite ici.
+  app.post('/api/me/password', async (req) => {
+    rateLimit(req, 'password', 10, 60 * 60 * 1000);
+    const body = z.object({ currentPassword: z.string().min(1).max(200), newPassword: password }).parse(req.body);
+    return changePassword(db, currentUser(req).id, body.currentPassword, body.newPassword);
   });
 
   app.get('/api/me', async (req) => publicUser(currentUser(req)));
@@ -325,6 +313,18 @@ export function buildApp(opts: AppOptions) {
     return reply.type('text/html; charset=utf-8').send(html);
   });
   app.get('/admin', async (_req, reply) => reply.type('text/html; charset=utf-8').send(readFileSync(join(publicDir, 'admin.html'), 'utf8')));
+
+  // ---------- Appli Android TWA : lien vérifié site ↔ appli (plein écran, sans barre d'adresse) ----------
+  app.get('/.well-known/assetlinks.json', async () =>
+    config.twaFingerprints.length
+      ? [
+          {
+            relation: ['delegate_permission/common.handle_all_urls'],
+            target: { namespace: 'android_app', package_name: config.twaPackage, sha256_cert_fingerprints: config.twaFingerprints },
+          },
+        ]
+      : [],
+  );
 
   // ---------- Version web de l'application (export Expo) ----------
   const webDir = opts.webDir && existsSync(join(opts.webDir, 'index.html')) ? resolve(opts.webDir) : null;
