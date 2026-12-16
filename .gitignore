@@ -12,3 +12,6 @@ cle-android/
 maj-auto.log
 .maj-auto.lock
 .maj-auto.echec
+installation.log
+INFOS-INSTALLATION.txt
+docker-compose.override.yml

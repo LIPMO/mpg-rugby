@@ -89,13 +89,14 @@ fi
 log "⬆️ Nouvelle version : $(git log -1 --format='%h %s' "$TARGET_SHA")"
 
 # 2) Sauvegarde de la base (copie cohérente même serveur allumé)
-mkdir -p data/sauvegardes
+mkdir -p data/sauvegardes 2>/dev/null || true
 STAMP="$(date +%F_%H%M%S)-${PREV_SHA:0:7}"
 if docker ps --format '{{.Names}}' | grep -qx bremus; then
-  docker exec bremus node -e "new (require('node:sqlite').DatabaseSync)(process.env.DATABASE_PATH).exec(\"VACUUM INTO '/data/sauvegardes/avant-maj-$STAMP.db'\")" \
+  docker exec bremus node -e "require('node:fs').mkdirSync('/data/sauvegardes',{recursive:true}); new (require('node:sqlite').DatabaseSync)(process.env.DATABASE_PATH).exec(\"VACUUM INTO '/data/sauvegardes/avant-maj-$STAMP.db'\")" \
     && log "💾 Sauvegarde : data/sauvegardes/avant-maj-$STAMP.db" \
     || log "⚠️ Sauvegarde impossible, on continue quand même."
-  { ls -1t data/sauvegardes/avant-maj-*.db 2>/dev/null || true; } | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f
+  # Ménage fait dans le conteneur : les fichiers de data/ appartiennent à root.
+  docker exec bremus sh -c "ls -1t /data/sauvegardes/avant-maj-*.db 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f" || true
 fi
 
 deploy() {

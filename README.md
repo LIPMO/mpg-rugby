@@ -15,6 +15,7 @@ Le jeu marche sur **téléphone Android** (APK installé avec ADB, sans Play Sto
 1. [Comment c'est construit](#1-comment-cest-construit)
 2. [Tester sur ton PC Windows (10 minutes)](#2-tester-sur-ton-pc-windows-10-minutes)
 3. [Mettre en ligne sur ton serveur (Docker + tunnel Cloudflare)](#3-mettre-en-ligne-sur-ton-serveur-docker--tunnel-cloudflare)
+   - 📖 [Tuto complet serveur (installation en une commande)](docs/TUTO-SERVEUR.md)
 4. [Installer l'application Android avec ADB](#4-installer-lapplication-android-avec-adb)
 5. [Jouer sur PC / navigateur (et appli installable)](#5-jouer-sur-pc--navigateur-et-appli-installable)
    - [5 bis. L'appli « TWA » : le site en appli Android](#5-bis-lappli-twa--le-site-en-appli-android)
@@ -116,6 +117,24 @@ Le serveur peut être un vieux PC, un mini-PC ou un VPS sous **Linux** (Ubuntu o
 **Tu as besoin de :**
 - un nom de domaine géré par Cloudflare (gratuit à ajouter sur https://dash.cloudflare.com, le domaine coûte ~10 €/an) ;
 - un accès SSH ou un terminal sur le serveur.
+
+### ⚡ Installation en une commande (recommandé)
+
+📖 **Tuto complet pas à pas : [docs/TUTO-SERVEUR.md](docs/TUTO-SERVEUR.md)** (Cloudflare, installation, appli, sauvegardes, dépannage).
+
+Sur ton serveur Ubuntu / Debian, avec ton compte habituel :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/LIPMO/mpg-rugby/claude/charming-carson-nei7t3/scripts/installer-serveur.sh -o installer-bremus.sh
+```
+
+```bash
+bash installer-bremus.sh
+```
+
+Le script installe Docker si besoin, télécharge le jeu dans `~/mon-bremus` et génère les secrets. Il pose 5 questions simples (adresse, jeton du tunnel…), lance le jeu, active les mises à jour automatiques, puis affiche l'adresse et la clé admin. Ensuite, tout se gère avec `bash scripts/bremus.sh` (`etat`, `logs`, `sauvegarde`, `maj`…).
+
+Les étapes ci-dessous font la même chose **à la main**, si tu préfères comprendre chaque étape.
 
 ### Étape 1 — Installer Docker
 
@@ -475,6 +494,8 @@ Le workflow vérifie que l'AAB n'est pas signé avec la clé de debug, sinon il 
 ---
 
 ## 9. Sauvegardes et mises à jour
+
+> Installé avec le script ? Raccourcis : `bash scripts/bremus.sh sauvegarde`, `bash scripts/bremus.sh restaurer FICHIER`, `bash scripts/bremus.sh maj` (voir [le tuto](docs/TUTO-SERVEUR.md#8-le-quotidien--commandes-utiles)).
 
 **Sauvegarde** : toute la partie est dans le dossier `data/` à côté de `docker-compose.yml`. Pour en faire une copie datée :
 
