@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon Brémus — Administration</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --accent:#38bdf8; --ok:#22c55e; --bad:#dc2626; --text:#f1f5f9; --muted:#94a3b8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { margin: 0 0 4px; } h2 { margin: 0 0 12px; font-size: 18px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin: 16px 0; }
+  input, textarea, select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; }
+  textarea { width: 100%; min-height: 130px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  button { background: var(--accent); color: #0f172a; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; font: inherit; font-weight: 700; }
+  button.secondary { background: var(--border); color: var(--text); }
+  button.ok { background: var(--ok); }
+  button:disabled { opacity: .5; cursor: default; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .stats { display: flex; gap: 24px; } .stats b { font-size: 26px; display: block; color: var(--accent); }
+  .badge { padding: 2px 8px; border-radius: 99px; font-size: 12px; border: 1px solid var(--border); }
+  .badge.closed { color: var(--ok); border-color: var(--ok); } .badge.live { color: #facc15; border-color: #facc15; }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); padding: 10px 16px; border-radius: 10px; display: none; max-width: 90vw; white-space: pre-wrap; }
+  #toast.ok { background: var(--ok); color: #052e16; } #toast.bad { background: var(--bad); color: white; }
+  code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🏉 Mon Brémus — Administration</h1>
+  <p class="muted">Page réservée à l'organisateur (celui qui héberge le serveur). La clé est la valeur <code>ADMIN_KEY</code> de ton fichier <code>.env</code>.</p>
+
+  <div class="card" id="login">
+    <h2>🔑 Clé d'administration</h2>
+    <div class="row">
+      <input id="key" type="password" placeholder="ADMIN_KEY" style="flex:1; min-width:220px">
+      <button onclick="connect()">Se connecter</button>
+    </div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2>📊 Vue d'ensemble</h2>
+        <div class="row"><button class="secondary" onclick="load()">↻ Actualiser</button><button class="secondary" onclick="logout()">Se déconnecter</button></div>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="card">
+      <h2>📅 Journées</h2>
+      <p class="muted">Chaque week-end : 1) mets la date du 1er coup d'envoi (les compos se verrouillent à cette heure) — 2) après les matchs, importe les notes (ou simule-les pour tester) — 3) clique « Calculer » : tous les matchs de toutes les ligues sont calculés.</p>
+      <table>
+        <thead><tr><th>J</th><th>Libellé</th><th>1er coup d'envoi (heure locale)</th><th>Notes</th><th>État</th><th>Actions</th></tr></thead>
+        <tbody id="gameweeks"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>🏆 Ligues</h2>
+      <table>
+        <thead><tr><th>#</th><th>Nom</th><th>Statut</th><th>Managers</th><th>Code</th><th>Tour mercato</th></tr></thead>
+        <tbody id="leagues"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>👥 Importer des joueurs (CSV)</h2>
+      <p class="muted">Colonnes : <code>prenom;nom;club;poste;prix</code>. Postes : PIL, TAL, 2L, 3L, DM, DO, CEN, AIL, ARR (ou « pilier », « talonneur », « ailier »…). Un joueur existant (même prénom + nom + club) est mis à jour. Séparateur <code>;</code> ou <code>,</code> (export Excel OK).</p>
+      <div class="row" style="margin-bottom:8px"><input type="file" accept=".csv,text/csv" onchange="loadFile(this, 'playersCsv')"><button class="secondary" onclick="example('playersCsv')">Exemple</button></div>
+      <textarea id="playersCsv" placeholder="prenom;nom;club;poste;prix"></textarea>
+      <div class="row" style="margin-top:8px"><button onclick="importCsv('players', 'playersCsv')">Importer les joueurs</button></div>
+    </div>
+
+    <div class="card">
+      <h2>📝 Importer les notes d'une journée (CSV)</h2>
+      <p class="muted">Colonnes : <code>journee;prenom;nom;club;minutes;note;essais;transformations;penalites;drops</code>. Un joueur absent du fichier = n'a pas joué (il sera remplacé par un remplaçant de sa ligne). Note sur 10.</p>
+      <div class="row" style="margin-bottom:8px"><input type="file" accept=".csv,text/csv" onchange="loadFile(this, 'statsCsv')"><button class="secondary" onclick="example('statsCsv')">Exemple</button></div>
+      <textarea id="statsCsv" placeholder="journee;prenom;nom;club;minutes;note;essais;transformations;penalites;drops"></textarea>
+      <div class="row" style="margin-top:8px"><button onclick="importCsv('stats', 'statsCsv')">Importer les notes</button></div>
+    </div>
+  </div>
+</main>
+<div id="toast"></div>
+<script>
+  const EXAMPLES = {
+    playersCsv: 'prenom;nom;club;poste;prix\nJean;Dupont;Stade Toulousain;DM;35\nPierre;Martin;Union Bordeaux-Bègles;AIL;28',
+    statsCsv: 'journee;prenom;nom;club;minutes;note;essais;transformations;penalites;drops\n1;Jean;Dupont;Stade Toulousain;80;7.5;1;0;0;0\n1;Pierre;Martin;Union Bordeaux-Bègles;65;6;0;0;0;0',
+  };
+  let key = sessionStorage.getItem('bremus.admin') || '';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function toast(msg, ok = true) {
+    const t = $('toast'); t.textContent = msg; t.className = ok ? 'ok' : 'bad'; t.style.display = 'block';
+    clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), ok ? 3500 : 8000);
+  }
+  async function api(method, path, body) {
+    const res = await fetch('/api/admin' + path, {
+      method, headers: { 'x-admin-key': key, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || ('Erreur ' + res.status));
+    return json;
+  }
+  async function connect() {
+    key = $('key').value.trim();
+    try { await load(); sessionStorage.setItem('bremus.admin', key); } catch (e) { toast(e.message, false); }
+  }
+  function logout() { sessionStorage.removeItem('bremus.admin'); key = ''; $('app').style.display = 'none'; $('login').style.display = 'block'; }
+
+  function toLocalInput(iso) {
+    const d = new Date(iso); const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  async function load() {
+    const o = await api('GET', '/overview');
+    $('login').style.display = 'none'; $('app').style.display = 'block';
+    $('stats').innerHTML = `<div><b>${o.users}</b><span class="muted">comptes</span></div><div><b>${o.leagues.length}</b><span class="muted">ligues</span></div><div><b>${o.players}</b><span class="muted">joueurs réels</span></div>`;
+    const now = Date.now();
+    $('gameweeks').innerHTML = o.gameweeks.map((g) => {
+      const live = new Date(g.first_kickoff).getTime() <= now;
+      const state = g.closed_at ? '<span class="badge closed">Calculée</span>' : live ? '<span class="badge live">Commencée</span>' : '<span class="badge">À venir</span>';
+      return `<tr>
+        <td>${g.number}</td>
+        <td><input id="label-${g.number}" value="${esc(g.label)}" style="width:150px"></td>
+        <td><input id="date-${g.number}" type="datetime-local" value="${toLocalInput(g.first_kickoff)}"> <button class="secondary" onclick="saveGw(${g.number})">💾</button></td>
+        <td>${g.stats_count}</td>
+        <td>${state}</td>
+        <td class="row">
+          <button class="secondary" title="Génère des notes aléatoires (tests uniquement)" onclick="simulate(${g.number})">🎲 Simuler</button>
+          <button class="ok" ${live && g.stats_count > 0 ? '' : 'disabled'} title="Nécessite des notes et un coup d'envoi passé" onclick="closeGw(${g.number})">⚙️ Calculer</button>
+        </td></tr>`;
+    }).join('');
+    const status = { mercato: 'Mercato', season: 'Saison en cours', finished: 'Terminée' };
+    $('leagues').innerHTML = o.leagues.map((l) => `<tr><td>${l.id}</td><td>${esc(l.name)}</td><td>${status[l.status] || l.status}</td><td>${l.members}/8</td><td><code>${l.invite_code}</code></td><td>${l.status === 'mercato' ? l.mercato_round : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucune ligue pour l’instant.</td></tr>';
+  }
+  async function saveGw(n) {
+    const v = $('date-' + n).value;
+    if (!v) return toast('Date invalide', false);
+    try { await api('PUT', '/gameweeks/' + n, { firstKickoff: new Date(v).toISOString(), label: $('label-' + n).value }); toast('Journée ' + n + ' enregistrée'); load(); } catch (e) { toast(e.message, false); }
+  }
+  async function simulate(n) {
+    if (!confirm('Générer des notes ALÉATOIRES pour la journée ' + n + ' ? (à utiliser seulement pour tester)')) return;
+    try { const r = await api('POST', '/stats/simulate', { gameweek: n }); toast(r.players + ' notes générées pour la J' + n); load(); } catch (e) { toast(e.message, false); }
+  }
+  async function closeGw(n) {
+    if (!confirm('Calculer la journée ' + n + ' pour toutes les ligues ?')) return;
+    try {
+      const r = await api('POST', '/gameweeks/close', { gameweek: n });
+      const lines = (Array.isArray(r) ? r : []).map((x) => `Ligue ${x.leagueId} : ${x.fixtures} match(s) calculé(s)${x.seasonFinished ? ' — saison terminée 🏆' : ''}`);
+      toast('Journée ' + n + ' calculée\n' + lines.join('\n')); load();
+    } catch (e) { toast(e.message, false); }
+  }
+  function loadFile(input, target) {
+    const f = input.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => ($(target).value = r.result); r.readAsText(f, 'utf-8');
+  }
+  function example(target) { $(target).value = EXAMPLES[target]; }
+  async function importCsv(kind, target) {
+    const csv = $(target).value.trim(); if (!csv) return toast('Colle ou choisis un fichier CSV', false);
+    try {
+      const r = await api('POST', `/${kind}/import`, { csv });
+      toast(`${r.upserted} ligne(s) importée(s)` + (r.errors.length ? `\n${r.errors.length} erreur(s) :\n` + r.errors.slice(0, 8).join('\n') : ''), r.errors.length === 0);
+      load();
+    } catch (e) { toast(e.message, false); }
+  }
+  if (key) { $('key').value = key; load().catch(() => logout()); }
+  $('key').addEventListener('keydown', (e) => e.key === 'Enter' && connect());
+</script>
+</body>
+</html>

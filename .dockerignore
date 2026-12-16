@@ -1,0 +1,10 @@
+**/node_modules
+**/.env
+**/.expo
+mobile/dist
+mobile/android
+server/data
+data/
+docs
+.git
+.github

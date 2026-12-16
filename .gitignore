@@ -7,3 +7,4 @@ mobile/dist/
 mobile/android/
 mobile/.expo/
 .DS_Store
+data/

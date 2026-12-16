@@ -1,0 +1,27 @@
+# Mon Brémus — lancement : docker compose up -d --build
+# Avec le tunnel Cloudflare : docker compose --profile tunnel up -d --build
+services:
+  bremus:
+    build: .
+    container_name: bremus
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/bremus.db
+    volumes:
+      - ./data:/data
+    ports:
+      # Accessible seulement depuis la machine elle-même (le tunnel Cloudflare s'occupe de l'accès Internet).
+      # Pour tester depuis ton téléphone sur le même Wi-Fi, remplace par "3000:3000".
+      - "127.0.0.1:3000:3000"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: bremus-tunnel
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - bremus

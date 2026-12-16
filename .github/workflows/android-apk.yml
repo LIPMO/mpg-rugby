@@ -1,0 +1,130 @@
+# Compile l'APK Android de Mon Brémus et le publie dans les "Releases" GitHub.
+#  - Crée un tag "v0.2.0" (ou lance le workflow à la main) → nouvelle Release avec mon-bremus-<version>.apk
+#  - Variable de dépôt facultative BREMUS_SERVER_URL : adresse du serveur pré-remplie dans l'app
+#  - Secrets facultatifs (signature avec TA clé) : ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+#    ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Sans eux, l'APK est signé avec la clé de debug standard.
+name: APK Android
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (ex. 0.2.0) — crée la Release v<version>. Laisse vide pour un simple test."
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Version
+        id: v
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME#v}";
+          elif [ -n "${{ inputs.version }}" ]; then V="${{ inputs.version }}";
+          else V="$(node -p "require('./app.json').expo.version")-test.${{ github.run_number }}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          # versionCode toujours croissant → "adb install -r" met à jour sans désinstaller
+          node -e "
+            const fs=require('fs'); const p='app.json'; const a=JSON.parse(fs.readFileSync(p));
+            a.expo.version='$V'.split('-')[0]; a.expo.android.versionCode=${{ github.run_number }} + 100;
+            fs.writeFileSync(p, JSON.stringify(a,null,2));"
+          echo "Version $V (versionCode $(( ${{ github.run_number }} + 100 )))"
+
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+
+      - name: Génération du projet Android
+        run: npx expo prebuild --platform android --no-install
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.BREMUS_SERVER_URL }}
+
+      - name: Clé de signature (si les secrets existent)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/bremus.keystore"
+            echo "BREMUS_KEYSTORE=$RUNNER_TEMP/bremus.keystore" >> "$GITHUB_ENV"
+            echo "🔐 APK signé avec ta clé"
+          else
+            echo "ℹ️ Pas de secret ANDROID_KEYSTORE_BASE64 : signature avec la clé de debug standard"
+          fi
+
+      - name: Compilation de l'APK
+        working-directory: mobile/android
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.BREMUS_SERVER_URL }}
+          NODE_ENV: production
+          BREMUS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BREMUS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          BREMUS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Renommage
+        id: apk
+        run: |
+          F="mon-bremus-${{ steps.v.outputs.version }}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/$F"
+          ls -lh "$GITHUB_WORKSPACE/$F"
+          echo "file=$F" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.file }}
+          path: ${{ steps.apk.outputs.file }}
+
+      - name: Publication de la Release
+        if: github.ref_type == 'tag' || inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.v.outputs.version }}
+        working-directory: .
+        run: |
+          cat > notes.md <<'NOTES'
+          ## 📲 Installer sur Android (sans Play Store)
+
+          **Par câble (ADB)** — sur ton PC, dans le dossier où tu as téléchargé l'APK :
+          ```
+          adb install -r mon-bremus-VERSION.apk
+          ```
+          **Sans PC** : télécharge l'APK depuis ton téléphone, ouvre-le et autorise « Installer des applis inconnues ».
+
+          Une mise à jour s'installe par-dessus l'ancienne version (tes réglages sont gardés).
+          Guide complet : voir le README du dépôt.
+          NOTES
+          sed -i "s/VERSION/${{ steps.v.outputs.version }}/" notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${{ steps.apk.outputs.file }}" --clobber
+          else
+            gh release create "$TAG" "${{ steps.apk.outputs.file }}" --target "${{ github.sha }}" \
+              --title "Mon Brémus $TAG" --notes-file notes.md
+          fi
