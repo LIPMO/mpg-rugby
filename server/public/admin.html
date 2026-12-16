@@ -134,6 +134,7 @@
     const o = await api('GET', '/overview');
     $('login').style.display = 'none'; $('app').style.display = 'block';
     $('stats').innerHTML = `<div><b>${o.users}</b><span class="muted">comptes</span></div><div><b>${o.leagues.length}</b><span class="muted">ligues</span></div><div><b>${o.players}</b><span class="muted">joueurs réels</span></div>`;
+    fetch('/api/health').then((r) => r.json()).then((h) => { $('stats').insertAdjacentHTML('beforeend', `<div><b style="font-size:16px">${esc(h.version)}</b><span class="muted">version du serveur</span></div>`); }).catch(() => {});
     const now = Date.now();
     $('gameweeks').innerHTML = o.gameweeks.map((g) => {
       const live = new Date(g.first_kickoff).getTime() <= now;

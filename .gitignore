@@ -9,3 +9,6 @@ mobile/.expo/
 .DS_Store
 data/
 cle-android/
+maj-auto.log
+.maj-auto.lock
+.maj-auto.echec

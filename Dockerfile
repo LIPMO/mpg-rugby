@@ -8,7 +8,10 @@ RUN npx expo export --platform web
 
 # ---------- Étape 2 : serveur de jeu ----------
 FROM node:24-alpine
-ENV NODE_ENV=production \
+# Version affichée sur /admin (remplie par scripts/maj-auto.sh : tag ou commit Git)
+ARG BREMUS_VERSION=dev
+ENV BREMUS_VERSION=$BREMUS_VERSION \
+    NODE_ENV=production \
     PORT=3000 \
     DATABASE_PATH=/data/bremus.db \
     WEB_DIR=/app/web

@@ -78,7 +78,7 @@ export function buildApp(opts: AppOptions) {
   }
 
   // ---------- Infos générales ----------
-  app.get('/api/health', async () => ({ ok: true }));
+  app.get('/api/health', async () => ({ ok: true, version: process.env.BREMUS_VERSION ?? 'dev' }));
   app.get('/api/rules', async () => ({
     positions: POSITIONS.map((p) => ({ id: p, label: POSITION_LABELS[p] })),
     slots: SLOT_POSITIONS,

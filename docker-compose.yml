@@ -2,7 +2,10 @@
 # Avec le tunnel Cloudflare : docker compose --profile tunnel up -d --build
 services:
   bremus:
-    build: .
+    build:
+      context: .
+      args:
+        BREMUS_VERSION: ${BREMUS_VERSION:-dev}
     container_name: bremus
     restart: unless-stopped
     env_file: .env
@@ -22,6 +25,6 @@ services:
     profiles: ["tunnel"]
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
       - bremus

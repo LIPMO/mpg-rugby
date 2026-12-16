@@ -459,7 +459,43 @@ docker compose start bremus
 
 Copie ensuite le fichier `.tar.gz` ailleurs.
 
-**Mettre à jour le serveur** :
+**Mettre à jour le serveur automatiquement depuis GitHub** (recommandé) :
+
+```bash
+bash scripts/maj-auto.sh --installer
+```
+
+C'est tout. Toutes les 15 minutes, le serveur regarde s'il y a du nouveau sur GitHub. S'il y en a, il :
+
+1. sauvegarde la base dans `data/sauvegardes/` (il garde les 10 dernières sauvegardes) ;
+2. récupère le code, reconstruit l'image Docker et redémarre (le tunnel Cloudflare reste en place) ;
+3. vérifie que le serveur répond. **Si la nouvelle version plante, il revient tout seul à l'ancienne** et ne réessaie pas cette version cassée.
+
+Pour suivre ce qui se passe :
+
+```bash
+tail -f maj-auto.log
+```
+
+Réglages facultatifs dans `.env` :
+
+| Réglage | Effet |
+|---|---|
+| `MAJ_AUTO_MODE=branche` | (par défaut) installe chaque nouveau commit poussé sur GitHub |
+| `MAJ_AUTO_MODE=release` | installe seulement les versions publiées (tags `v0.3.0`…) : plus prudent pendant la saison |
+| `MAJ_AUTO_MINUTES=15` | fréquence de vérification (relance `--installer` après l'avoir changée) |
+
+Autres commandes :
+
+- `bash scripts/maj-auto.sh` : vérifie et met à jour tout de suite.
+- `bash scripts/maj-auto.sh --forcer` : reconstruit même s'il n'y a rien de neuf, ou réessaie une version en échec.
+- `bash scripts/maj-auto.sh --desinstaller` : arrête les mises à jour automatiques.
+
+> Si `cron` manque : `sudo apt install -y cron`. Ne modifie pas les fichiers du projet directement sur le serveur : la mise à jour s'arrête alors pour ne pas écraser tes changements. Seuls `.env` et `data/` t'appartiennent.
+
+La version installée s'affiche sur la page **/admin** (« version du serveur »).
+
+**Mettre à jour à la main** (si tu préfères) :
 
 ```bash
 git pull
