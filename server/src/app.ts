@@ -10,7 +10,10 @@ import { all, type Db, get } from './db.ts';
 import { HttpError } from './errors.ts';
 import { sendMail } from './mail.ts';
 import { CARD_INFO, CARDS, POSITION_LABELS, POSITIONS, RULES, SLOT_POSITIONS } from './rules/constants.ts';
-import { importPlayers, importStats, overview, updateGameweek } from './services/admin.ts';
+import { adminResetPassword, deleteLeague, importPlayers, importStats, listUsers, overview, updateGameweek } from './services/admin.ts';
+import { latestAppVersion } from './services/appVersion.ts';
+import { listMessages, postMessage } from './services/social.ts';
+import { leagueStats, playerDetail } from './services/stats.ts';
 import { closeGameweekAllLeagues, closeGameweekAsOwner, fixtureDetail, simulateStats } from './services/gameweeks.ts';
 import { createLeague, joinLeague, leagueDetail, listFixtures, listMyLeagues, startSeason } from './services/leagues.ts';
 import { getLineup, saveLineup } from './services/lineups.ts';
@@ -87,6 +90,7 @@ export function buildApp(opts: AppOptions) {
       deleteAccount: `${config.publicUrl}/legal/delete-account.html`,
     },
   }));
+  app.get('/api/app-version', async () => ({ latest: await latestAppVersion() }));
   app.get('/api/gameweeks', async () => all(db, 'SELECT * FROM gameweeks ORDER BY number'));
 
   // ---------- Authentification ----------
@@ -183,6 +187,28 @@ export function buildApp(opts: AppOptions) {
   });
 
   // ---------- Mercato ----------
+  // ---------- Le Comptoir (chat + fil d'actu) ----------
+  app.get('/api/leagues/:id/messages', async (req) => {
+    const { id: leagueId } = z.object({ id }).parse(req.params);
+    const { after } = z.object({ after: z.coerce.number().int().min(0).optional() }).parse(req.query);
+    return listMessages(db, currentUser(req).id, leagueId, after);
+  });
+  app.post('/api/leagues/:id/messages', async (req) => {
+    const { id: leagueId } = z.object({ id }).parse(req.params);
+    const { body } = z.object({ body: z.string().max(2000) }).parse(req.body);
+    return postMessage(db, currentUser(req).id, leagueId, body);
+  });
+
+  // ---------- Fiches joueurs et statistiques ----------
+  app.get('/api/leagues/:id/players/:playerId', async (req) => {
+    const p = z.object({ id, playerId: id }).parse(req.params);
+    return playerDetail(db, currentUser(req).id, p.id, p.playerId);
+  });
+  app.get('/api/leagues/:id/stats', async (req) => {
+    const { id: leagueId } = z.object({ id }).parse(req.params);
+    return leagueStats(db, currentUser(req).id, leagueId);
+  });
+
   app.get('/api/clubs', async () => listClubs(db));
 
   app.get('/api/leagues/:id/players', async (req) => {
@@ -270,6 +296,18 @@ export function buildApp(opts: AppOptions) {
   app.post('/api/admin/gameweeks/close', async (req) => {
     requireAdmin(req);
     return closeGameweekAllLeagues(db, z.object({ gameweek: id }).parse(req.body).gameweek);
+  });
+  app.get('/api/admin/users', async (req) => {
+    requireAdmin(req);
+    return listUsers(db);
+  });
+  app.post('/api/admin/users/:id/reset-password', async (req) => {
+    requireAdmin(req);
+    return adminResetPassword(db, z.object({ id }).parse(req.params).id);
+  });
+  app.delete('/api/admin/leagues/:id', async (req) => {
+    requireAdmin(req);
+    return deleteLeague(db, z.object({ id }).parse(req.params).id);
   });
   app.put('/api/admin/gameweeks/:number', async (req) => {
     requireAdmin(req);

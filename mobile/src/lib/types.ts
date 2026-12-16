@@ -57,6 +57,7 @@ export interface LeagueDetail {
   standings: Standing[];
   nextGameweek: Gameweek | null;
   pendingGameweeks: number[];
+  lastMessageId: number;
 }
 
 export interface Player {
@@ -194,4 +195,58 @@ export interface FixtureDetail {
     home: { card: CardId | null; slots: Record<string, string | null> } | null;
     away: { card: CardId | null; slots: Record<string, string | null> } | null;
   } | null;
+}
+
+export interface LeagueSummary extends League {
+  team_name: string;
+  member_count: number;
+  next_match: { gameweek: number; first_kickoff: string; opponent: string; lineup_saved: boolean } | null;
+  pending_bids: number;
+  last_message_id: number;
+  rank: number | null;
+}
+
+export interface Message {
+  id: number;
+  kind: 'chat' | 'system';
+  body: string;
+  created_at: string;
+  member_id: number | null;
+  team_name: string | null;
+  username: string | null;
+  mine: boolean;
+}
+
+export interface PlayerDetail {
+  player: Player & { active: number };
+  owner: { member_id: number; team_name: string; paid: number; mine: boolean } | null;
+  myBid: { id: number; amount: number } | null;
+  summary: { matches: number; averageRating: number | null; form: number | null; tries: number; points: number; minutes: number };
+  history: { gameweek: number; label: string; minutes: number; rating: number; tries: number; conversions: number; penalties: number; drop_goals: number; points: number }[];
+}
+
+export interface StatPlayer {
+  playerId: number;
+  name: string;
+  position: Position | null;
+  team: string;
+  points: number;
+  appearances: number;
+  averageRating: number;
+  realTries: number;
+  virtualTries: number;
+  mvps: number;
+}
+
+export interface LeagueStats {
+  gameweeksPlayed: number;
+  topScorers: StatPlayer[];
+  topRated: StatPlayer[];
+  virtualKings: StatPlayer[];
+  mvps: { gameweek: number; name: string; team: string; points: number; rating: number; playerId: number }[];
+  records: {
+    bestScore: { team: string; score: number; gameweek: number; fixtureId: number } | null;
+    biggestWin: { winner: string; loser: string; score: string; margin: number; gameweek: number; fixtureId: number } | null;
+    mostTries: { team: string; tries: number; gameweek: number; fixtureId: number } | null;
+  };
 }

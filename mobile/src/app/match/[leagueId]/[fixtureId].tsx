@@ -1,8 +1,8 @@
 // Feuille de match détaillée
-import { useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 import { Card, ErrorText, H2, InfoBox, Loading, P, Row, Screen } from '../../../components/ui';
-import { CARD_INFO, formatDate, SLOT_NAMES } from '../../../lib/rules';
+import { CARD_INFO, formatDate, ratingColor, SLOT_NAMES } from '../../../lib/rules';
 import { colors, spacing } from '../../../lib/theme';
 import type { FixtureDetail, TeamResult } from '../../../lib/types';
 import { useApi } from '../../../lib/useApi';
@@ -63,8 +63,8 @@ export default function MatchScreen() {
 
           {data.result ? (
             <>
-              <TeamSheet title={data.home.team} team={data.result.home} />
-              <TeamSheet title={data.away.team} team={data.result.away} />
+              <TeamSheet title={data.home.team} team={data.result.home} leagueId={leagueId} />
+              <TeamSheet title={data.away.team} team={data.result.away} leagueId={leagueId} />
               <P muted style={{ fontSize: 12 }}>
                 🟢 essai réel • ✨ essai virtuel (note ≥ 7,5 et supérieure à la moyenne défensive adverse) • 🔄 remplaçant entré automatiquement • 🟧 carton orange • ×2 chistera
               </P>
@@ -76,7 +76,7 @@ export default function MatchScreen() {
   );
 }
 
-function TeamSheet({ title, team }: { title: string; team: TeamResult }) {
+function TeamSheet({ title, team, leagueId }: { title: string; team: TeamResult; leagueId: string }) {
   return (
     <Card style={{ padding: spacing.md }}>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -88,7 +88,12 @@ function TeamSheet({ title, team }: { title: string; team: TeamResult }) {
         Défense avants {team.defenseAverage.AV} / trois-quarts {team.defenseAverage.TQ}
       </P>
       {team.players.map((p) => (
-        <View key={p.slot} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderTopWidth: 1, borderColor: colors.border }}>
+        <Pressable
+          key={p.slot}
+          disabled={!p.playerId}
+          onPress={() => router.push(`/player/${leagueId}/${p.playerId}`)}
+          style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderTopWidth: 1, borderColor: colors.border }}
+        >
           <Text style={{ width: 26, color: colors.muted, fontWeight: '700' }}>{p.slot}</Text>
           <View style={{ flex: 1 }}>
             <Text style={{ color: p.played ? colors.text : colors.faint }}>
@@ -110,15 +115,9 @@ function TeamSheet({ title, team }: { title: string; team: TeamResult }) {
             {p.points}
             {p.doubled ? '×2' : ''}
           </Text>
-        </View>
+        </Pressable>
       ))}
     </Card>
   );
 }
 
-function ratingColor(r: number | null) {
-  if (r === null) return colors.faint;
-  if (r >= 7.5) return colors.success;
-  if (r < 4.5) return colors.danger;
-  return colors.text;
-}

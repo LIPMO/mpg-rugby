@@ -20,6 +20,7 @@ Le jeu marche sur **téléphone Android** (APK installé avec ADB, sans Play Sto
 6. [Organiser une saison (page admin)](#6-organiser-une-saison-page-admin)
 7. [Règles du jeu](#7-règles-du-jeu)
 8. [Compiler une nouvelle version de l'APK (GitHub)](#8-compiler-une-nouvelle-version-de-lapk-github)
+   - [8 bis. Publier sur le Google Play Store (fichier AAB)](#8-bis-publier-sur-le-google-play-store-fichier-aab)
 9. [Sauvegardes et mises à jour](#9-sauvegardes-et-mises-à-jour)
 10. [Dépannage](#10-dépannage)
 
@@ -288,6 +289,14 @@ Astuce : dans Chrome ou Edge, menu ⋮ → **« Installer la page en tant qu'app
 4. **🚀 Lancer la saison** (onglet 👥 Ligue) : le calendrier aller-retour est généré.
 5. Chaque semaine, chaque manager aligne son XV + 8 remplaçants et choisit éventuellement une carte bonus, **avant le 1er coup d'envoi** de la journée.
 
+**Ce qu'on trouve aussi dans l'application :**
+
+- **🍺 Le Comptoir** : le chat de la ligue, pour chambrer. Le « speaker du stade » y annonce tout seul les arrivées, les résultats de chaque tour de mercato, les scores de la journée, l'homme du match et le champion. Une pastille signale les nouveaux messages.
+- **📊 Fiche joueur** : touche un joueur (effectif, feuille de match, stats, ou « Voir la fiche » au mercato) pour voir sa note moyenne, sa forme sur les 3 derniers matchs, son historique et qui le possède. Tu peux enchérir depuis la fiche.
+- **📊 Stats de la ligue** (sous le classement) : meilleurs marqueurs, meilleures notes, rois de l'essai virtuel, hommes de la journée, records.
+- **Accueil** : chaque ligue indique ce qui t'attend (⚠️ compo à valider avant telle heure, ✅ compo prête, enchères en cours, nouveaux messages) et ton rang.
+- **⬆️ Mise à jour** : sur Android, un bandeau vert apparaît quand une nouvelle version de l'APK est publiée dans les Releases GitHub. Touche-le pour la télécharger.
+
 ### Sur la page /admin (toi, l'hébergeur)
 
 <img src="docs/screenshots/15-admin.png" width="600">
@@ -306,6 +315,11 @@ Astuce : dans Chrome ou Edge, menu ⋮ → **« Installer la page en tant qu'app
 
 Pour tester sans vraies notes : **🎲 Simuler**, qui génère des notes aléatoires.
 Le président d'une ligue peut aussi lancer le calcul depuis l'onglet 🏆 Classement.
+
+**Calcul automatique (facultatif)** : mets `AUTO_CLOSE_HOURS=36` dans `.env`. Le serveur calcule alors tout seul chaque journée 36 h après son 1er coup d'envoi, si ses notes ont été importées.
+
+**Comptes** : la section 🧑‍🤝‍🧑 liste les inscrits. Un pote a oublié son mot de passe et l'e-mail n'est pas configuré ? Clique **🔑 Mot de passe provisoire**, puis envoie-lui le mot de passe affiché. Il pourra le changer dans Réglages.
+**Ligues** : le bouton 🗑️ supprime une ligue de test (il faut taper `SUPPRIMER` pour confirmer).
 
 **Importer les joueurs** (avant la saison) :
 
@@ -360,22 +374,70 @@ GitHub compile l'APK tout seul, sans Android Studio et sans compte Expo :
 
 **Pré-remplir l'adresse du serveur dans l'APK** : sur GitHub, **Settings → Secrets and variables → Actions → onglet Variables → New repository variable**. Nom `BREMUS_SERVER_URL`, valeur `https://bremus.ton-domaine.fr`. Les APK suivants proposeront directement cette adresse.
 
-**Signature (facultatif)** : par défaut l'APK est signé avec la clé de debug standard d'Android. Ça suffit pour une bêta entre potes, et les mises à jour s'installent par-dessus. Pour signer avec ta propre clé :
+**Signature de l'APK** : l'APK est toujours signé avec la clé standard d'Android (la même à chaque compilation). Les mises à jour s'installent donc par-dessus avec `adb install -r`, sans jamais désinstaller. Ta clé personnelle ne sert qu'au fichier **AAB** du Play Store (section suivante).
 
-1. Génère la clé (Java requis) :
-   ```bash
-   keytool -genkeypair -v -keystore bremus.keystore -alias bremus -keyalg RSA -keysize 2048 -validity 10000
-   ```
-2. Encode-la en base64. Sous Windows :
-   ```powershell
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("bremus.keystore")) | Set-Clipboard
-   ```
-3. Ajoute 4 **secrets** (Settings → Secrets and variables → Actions → New repository secret) :
-   - `ANDROID_KEYSTORE_BASE64` : le contenu copié à l'étape 2
-   - `ANDROID_KEYSTORE_PASSWORD` : le mot de passe du keystore
-   - `ANDROID_KEY_ALIAS` : `bremus`
-   - `ANDROID_KEY_PASSWORD` : le mot de passe de la clé
-4. ⚠️ Change de clé une seule fois : les testeurs devront **désinstaller** l'ancienne version avant d'installer la première APK signée avec ta clé. Garde `bremus.keystore` précieusement et **ne le mets jamais dans Git**.
+---
+
+## 8 bis. Publier sur le Google Play Store (fichier AAB)
+
+Le Play Store n'accepte pas les APK : il demande un **AAB** (*Android App Bundle*), signé avec **ta clé d'importation**. GitHub le compile en même temps que l'APK, dès que tu lui as donné ta clé.
+
+### Étape 1 — Créer ta clé (une seule fois dans ta vie !)
+
+Sur ton **serveur Linux** (Java ou Docker suffit), à la racine du projet :
+
+```bash
+bash scripts/creer-cle-android.sh
+```
+
+**Ou** sur ton **PC Windows** (installe d'abord Java avec `winget install EclipseAdoptium.Temurin.17.JDK`) :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\creer-cle-android.ps1
+```
+
+Le script te demande un mot de passe, puis crée `cle-android/mon-bremus-upload.keystore`.
+
+> ⚠️ **Sauvegarde ce fichier et son mot de passe** (clé USB, gestionnaire de mots de passe…). Sans lui, tu ne pourras plus publier de mise à jour sans passer par le support Google. Ne le mets **jamais** dans Git : le `.gitignore` l'exclut déjà.
+
+### Étape 2 — Donner la clé à GitHub
+
+Si `gh` (GitHub CLI) est installé et connecté, le script Linux propose d'ajouter les secrets tout seul. Sinon, ajoute-les à la main : dépôt GitHub → **Settings → Secrets and variables → Actions → New repository secret** :
+
+| Secret | Valeur |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | le contenu du fichier `cle-android/mon-bremus-upload.keystore.base64.txt` (déjà copié dans le presse-papiers sous Windows) |
+| `ANDROID_KEYSTORE_PASSWORD` | ton mot de passe |
+| `ANDROID_KEY_ALIAS` | `upload` |
+| `ANDROID_KEY_PASSWORD` | ton mot de passe (le même) |
+
+### Étape 3 — Compiler
+
+**Actions → APK Android → Run workflow**, avec une version (ex. `0.3.0`). La Release contiendra :
+
+- `mon-bremus-0.3.0.apk`, à installer sur les téléphones (ADB) ;
+- `mon-bremus-0.3.0.aab`, à envoyer sur la Play Console (il ne s'installe **pas** directement sur un téléphone).
+
+Le workflow vérifie que l'AAB n'est pas signé avec la clé de debug, sinon il s'arrête en erreur.
+
+### Étape 4 — Play Console
+
+1. Crée un compte développeur sur [play.google.com/console](https://play.google.com/console) : 25 $ une seule fois, avec une pièce d'identité.
+2. **Créer une application** → nom « Mon Brémus », langue française, **Jeu**, **Gratuit**.
+3. Laisse activée la **signature d'application par Google Play** (proposée par défaut) : Google garde la clé finale, et la tienne sert seulement à « importer ».
+4. Remplis les fiches obligatoires du tableau de bord :
+   - **Règles de confidentialité** : `https://ton-domaine/legal/privacy.html`
+   - **Suppression du compte** : `https://ton-domaine/legal/delete-account.html` (et la suppression existe aussi dans l'app : Réglages)
+   - **Accès à l'application** : l'app demande un compte → fournis un compte de test (pseudo + mot de passe) et l'adresse du serveur
+   - **Sécurité des données** : e-mail et pseudo collectés pour le compte, aucune donnée partagée avec des tiers, chiffrement en transit (HTTPS via Cloudflare), suppression possible
+   - **Classification du contenu** : jeu, sans violence, sans argent réel (pas de pari, pas d'achat)
+   - **Public cible** : 16 ans et plus (les CGU prévoient 15 ans minimum)
+5. **Tests → Tests internes** (jusqu'à 100 testeurs, sans validation longue par Google) → **Créer une version** → glisse le fichier `.aab` → enregistre et publie. Ajoute les adresses Gmail de tes potes à la liste de testeurs : ils reçoivent un lien d'installation depuis le Play Store.
+6. Pour une publication **publique** avec un compte personnel récent, Google exige d'abord un **test fermé avec au moins 12 testeurs pendant 14 jours**. Ensuite, demande l'accès à la production.
+
+**Mises à jour** : relance le workflow avec une version plus grande (ex. `0.3.1`), puis glisse le nouvel `.aab` dans une nouvelle version sur la Play Console. Le numéro de build (`versionCode`) augmente tout seul.
+
+> ℹ️ Une version installée par le Play Store et une version installée avec l'APK n'ont pas la même signature. Pour passer de l'une à l'autre, il faut désinstaller (`adb uninstall fr.monbremus.app`). Les données du jeu sont sur le serveur : on ne perd rien, il suffit de se reconnecter.
 
 ---
 

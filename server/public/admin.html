@@ -17,6 +17,7 @@
   button { background: var(--accent); color: #0f172a; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; font: inherit; font-weight: 700; }
   button.secondary { background: var(--border); color: var(--text); }
   button.ok { background: var(--ok); }
+  button.danger { background: #dc2626; color: #fff; padding: 6px 10px; }
   button:disabled { opacity: .5; cursor: default; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
@@ -64,8 +65,17 @@
     <div class="card">
       <h2>🏆 Ligues</h2>
       <table>
-        <thead><tr><th>#</th><th>Nom</th><th>Statut</th><th>Managers</th><th>Code</th><th>Tour mercato</th></tr></thead>
+        <thead><tr><th>#</th><th>Nom</th><th>Statut</th><th>Managers</th><th>Code</th><th>Tour mercato</th><th></th></tr></thead>
         <tbody id="leagues"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>🧑‍🤝‍🧑 Comptes</h2>
+      <p class="muted">Un pote a oublié son mot de passe et l'e-mail n'est pas configuré ? Génère-lui un mot de passe provisoire et envoie-le lui (il pourra le changer dans Réglages).</p>
+      <table>
+        <thead><tr><th>#</th><th>Pseudo</th><th>E-mail</th><th>Ligues</th><th>Inscrit le</th><th></th></tr></thead>
+        <tbody id="users"></tbody>
       </table>
     </div>
 
@@ -139,8 +149,24 @@
           <button class="ok" ${live && g.stats_count > 0 ? '' : 'disabled'} title="Nécessite des notes et un coup d'envoi passé" onclick="closeGw(${g.number})">⚙️ Calculer</button>
         </td></tr>`;
     }).join('');
+    leagueNames = Object.fromEntries(o.leagues.map((l) => [l.id, l.name]));
     const status = { mercato: 'Mercato', season: 'Saison en cours', finished: 'Terminée' };
-    $('leagues').innerHTML = o.leagues.map((l) => `<tr><td>${l.id}</td><td>${esc(l.name)}</td><td>${status[l.status] || l.status}</td><td>${l.members}/8</td><td><code>${l.invite_code}</code></td><td>${l.status === 'mercato' ? l.mercato_round : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucune ligue pour l’instant.</td></tr>';
+    $('leagues').innerHTML = o.leagues.map((l) => `<tr><td>${l.id}</td><td>${esc(l.name)}</td><td>${status[l.status] || l.status}</td><td>${l.members}/8</td><td><code>${l.invite_code}</code></td><td>${l.status === 'mercato' ? l.mercato_round : '—'}</td><td><button class="danger" title="Supprimer la ligue" onclick="deleteLeague(${l.id})">🗑️</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Aucune ligue pour l’instant.</td></tr>';
+    const users = await api('GET', '/users');
+    $('users').innerHTML = users.map((u) => `<tr><td>${u.id}</td><td>${esc(u.username)}</td><td>${esc(u.email)}</td><td>${u.leagues}</td><td>${new Date(u.created_at).toLocaleDateString('fr-FR')}</td><td><button class="secondary" onclick="resetPassword(${u.id})">🔑 Mot de passe provisoire</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucun compte.</td></tr>';
+  }
+  async function resetPassword(id) {
+    if (!confirm('Générer un mot de passe provisoire ? Le compte sera déconnecté de tous ses appareils.')) return;
+    try {
+      const r = await api('POST', `/users/${id}/reset-password`);
+      prompt(`Mot de passe provisoire pour ${r.username} (copie-le et envoie-le lui) :`, r.temporaryPassword);
+    } catch (e) { toast(e.message, false); }
+  }
+  let leagueNames = {};
+  async function deleteLeague(id) {
+    const name = leagueNames[id] ?? id;
+    if (prompt(`Supprimer définitivement la ligue « ${name} » (effectifs, matchs, messages) ?\nTape SUPPRIMER pour confirmer.`) !== 'SUPPRIMER') return;
+    try { await api('DELETE', `/leagues/${id}`); toast('Ligue supprimée'); load(); } catch (e) { toast(e.message, false); }
   }
   async function saveGw(n) {
     const v = $('date-' + n).value;

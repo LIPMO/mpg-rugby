@@ -1,5 +1,6 @@
 // Mercato à l'aveugle : enchères secrètes, résolues tour par tour par le président de la ligue.
 import { all, type Db, get, run, tx } from '../db.ts';
+import { postSystem } from './feed.ts';
 import { badRequest, notFound } from '../errors.ts';
 import { RULES } from '../rules/constants.ts';
 import { type LeagueRow, type MemberRow, nowIso, requireMembership, requireOwner } from './leagues.ts';
@@ -169,6 +170,7 @@ export function resolveRoundUnchecked(db: Db, league: LeagueRow) {
     sizes.set(m.id, rosterSize(db, m.id));
   }
   const taken = new Set<number>();
+  const deals: { member_id: number; player_id: number; amount: number }[] = [];
   let won = 0;
   for (const b of bids) {
     const budget = budgets.get(b.member_id) ?? 0;
@@ -183,11 +185,23 @@ export function resolveRoundUnchecked(db: Db, league: LeagueRow) {
     sizes.set(b.member_id, size + 1);
     run(db, "UPDATE mercato_bids SET status = 'won' WHERE id = ?", [b.id]);
     run(db, 'INSERT INTO league_rosters (league_id, member_id, player_id, price) VALUES (?, ?, ?, ?)', [league.id, b.member_id, b.player_id, b.amount]);
+    deals.push(b);
     won++;
   }
   for (const [id, budget] of budgets) run(db, 'UPDATE league_members SET budget_remaining = ? WHERE id = ?', [budget, id]);
   run(db, 'UPDATE leagues SET mercato_round = mercato_round + 1 WHERE id = ?', [league.id]);
+  postSystem(db, league.id, mercatoSummary(db, league.mercato_round, bids.length, deals));
   return { round: league.mercato_round, bids: bids.length, won };
+}
+
+function mercatoSummary(db: Db, round: number, bidCount: number, deals: { member_id: number; player_id: number; amount: number }[]) {
+  if (deals.length === 0) return `🔨 Tour ${round} du mercato clôturé : aucun transfert (${bidCount} enchère(s)).`;
+  const top = [...deals].sort((a, b) => b.amount - a.amount).slice(0, 5).map((d) => {
+    const p = get<{ first_name: string; last_name: string; club: string }>(db, 'SELECT first_name, last_name, club FROM real_players WHERE id = ?', [d.player_id])!;
+    const m = get<{ team_name: string }>(db, 'SELECT team_name FROM league_members WHERE id = ?', [d.member_id])!;
+    return `• ${m.team_name} s'offre ${p.first_name} ${p.last_name} (${p.club}) pour ${d.amount}`;
+  });
+  return `🔨 Tour ${round} du mercato clôturé : ${deals.length} joueur(s) recruté(s) sur ${bidCount} enchère(s).\nLes plus gros coups :\n${top.join('\n')}`;
 }
 
 export function getRoster(db: Db, userId: number, leagueId: number, memberId?: number) {
@@ -227,6 +241,8 @@ export function releasePlayer(db: Db, userId: number, leagueId: number, playerId
     const refund = Math.floor(row.price * RULES.RELEASE_REFUND_RATIO);
     run(db, 'DELETE FROM league_rosters WHERE id = ?', [row.id]);
     run(db, 'UPDATE league_members SET budget_remaining = budget_remaining + ? WHERE id = ?', [refund, member.id]);
+    const p = get<{ first_name: string; last_name: string }>(db, 'SELECT first_name, last_name FROM real_players WHERE id = ?', [playerId])!;
+    postSystem(db, leagueId, `📤 ${member.team_name} se sépare de ${p.first_name} ${p.last_name}, qui redevient libre.`);
     return { refund };
   });
 }

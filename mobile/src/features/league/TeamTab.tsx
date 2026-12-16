@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import { Badge, Button, Card, ErrorText, H2, InfoBox, Loading, P, Row, Segmented } from '../../components/ui';
@@ -109,14 +110,14 @@ export function TeamTab({ detail, reload }: { detail: LeagueDetail; reload: () =
             {roster.data.players.map((p) => (
               <Row key={p.id} style={{ paddingVertical: 7, borderTopWidth: 1, borderColor: colors.border }}>
                 <Text style={{ width: 40, color: colors.accent, fontWeight: '800', fontSize: 12 }}>{p.position}</Text>
-                <View style={{ flex: 1 }}>
+                <Pressable style={{ flex: 1 }} onPress={() => router.push(`/player/${league.id}/${p.id}`)}>
                   <Text style={{ color: colors.text }}>
                     {p.first_name} {p.last_name}
                   </Text>
                   <Text style={{ color: colors.muted, fontSize: 12 }}>
-                    {POSITION_LABELS[p.position]} • {p.club}
+                    {POSITION_LABELS[p.position]} • {p.club} • fiche ›
                   </Text>
-                </View>
+                </Pressable>
                 <Text style={{ color: colors.gold, fontWeight: '700', marginRight: spacing.sm }}>{p.paid}</Text>
                 {viewMember === me.id ? (
                   <Pressable onPress={() => release(p)} hitSlop={8}>

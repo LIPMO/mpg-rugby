@@ -37,6 +37,7 @@ function RootNavigator() {
         <Stack.Screen name="index" options={{ title: 'Mon Brémus' }} />
         <Stack.Screen name="league/[id]" options={{ title: 'Ligue' }} />
         <Stack.Screen name="match/[leagueId]/[fixtureId]" options={{ title: 'Feuille de match' }} />
+        <Stack.Screen name="player/[leagueId]/[playerId]" options={{ title: 'Fiche joueur' }} />
         <Stack.Screen name="settings" options={{ title: 'Réglages' }} />
         <Stack.Screen name="rules" options={{ title: 'Tutoriel & règles' }} />
       </Stack.Protected>

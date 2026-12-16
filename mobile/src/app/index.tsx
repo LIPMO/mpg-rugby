@@ -1,18 +1,35 @@
 // Accueil : mes ligues + créer / rejoindre une ligue
-import { Link, Stack, router } from 'expo-router';
-import { useState } from 'react';
+import { Link, Stack, router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { UpdateBanner } from '../components/UpdateBanner';
 import { Badge, Button, Card, ErrorText, H2, Input, Loading, P, Row, Screen } from '../components/ui';
 import { api } from '../lib/api';
-import { STATUS_LABEL } from '../lib/rules';
+import { formatDate, STATUS_LABEL } from '../lib/rules';
+import { getSeenMap } from '../lib/seen';
 import { useSession } from '../lib/session';
 import { colors, spacing } from '../lib/theme';
-import type { League } from '../lib/types';
+import type { League, LeagueSummary } from '../lib/types';
 import { useApi } from '../lib/useApi';
 
 export default function Home() {
   const { user } = useSession();
-  const { data, error, loading, reload } = useApi<League[]>('/leagues');
+  const { data, error, loading, reload } = useApi<LeagueSummary[]>('/leagues');
+  const [seen, setSeen] = useState<Record<number, number>>({});
+  const ids = (data ?? []).map((l) => l.id).join(',');
+  // Recharge en revenant sur l'accueil (compo validée, messages lus…).
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) firstFocus.current = false;
+      else void reload();
+    }, [reload]),
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (ids) void getSeenMap(ids.split(',').map(Number)).then(setSeen);
+    }, [ids]),
+  );
   const [form, setForm] = useState<'none' | 'create' | 'join'>('none');
   const [name, setName] = useState('');
   const [teamName, setTeamName] = useState('');
@@ -54,6 +71,7 @@ export default function Home() {
           ),
         }}
       />
+      <UpdateBanner />
       <P muted>Salut {user?.username} 👋</P>
       <H2>Mes ligues</H2>
       {loading && !data ? <Loading /> : null}
@@ -73,7 +91,9 @@ export default function Home() {
             </Row>
             <P muted style={{ marginTop: spacing.xs, marginBottom: 0 }}>
               {l.team_name} • {l.member_count}/{l.max_members} managers
+              {l.rank ? ` • ${['🥇 ', '🥈 ', '🥉 '][l.rank - 1] ?? ''}${l.rank === 1 ? '1er' : `${l.rank}e`}` : ''}
             </P>
+            <LeagueAlerts l={l} unread={l.last_message_id > (seen[l.id] ?? 0)} />
           </Card>
         </Pressable>
       ))}
@@ -99,5 +119,36 @@ export default function Home() {
       )}
       <View style={{ height: spacing.xl }} />
     </Screen>
+  );
+}
+
+/** Ce qui attend le manager dans cette ligue : compo à valider, enchères, messages. */
+function LeagueAlerts({ l, unread }: { l: LeagueSummary; unread: boolean }) {
+  const lines: { text: string; color: string }[] = [];
+  if (l.status === 'mercato') {
+    lines.push(
+      l.pending_bids > 0
+        ? { text: `🤫 ${l.pending_bids} enchère(s) secrète(s) en cours (tour ${l.mercato_round})`, color: colors.gold }
+        : { text: `💰 Mercato ouvert (tour ${l.mercato_round}) : place tes enchères !`, color: colors.warning },
+    );
+  }
+  if (l.status === 'season' && l.next_match) {
+    const nm = l.next_match;
+    lines.push(
+      nm.lineup_saved
+        ? { text: `✅ Compo prête pour la J${nm.gameweek} contre ${nm.opponent}`, color: colors.success }
+        : { text: `⚠️ Compo à valider avant ${formatDate(nm.first_kickoff)} contre ${nm.opponent}`, color: colors.warning },
+    );
+  }
+  if (unread) lines.push({ text: '🍺 Nouveaux messages au Comptoir', color: colors.accent });
+  if (lines.length === 0) return null;
+  return (
+    <View style={{ marginTop: spacing.sm, gap: 2 }}>
+      {lines.map((x) => (
+        <Text key={x.text} style={{ color: x.color, fontSize: 13, fontWeight: '600' }}>
+          {x.text}
+        </Text>
+      ))}
+    </View>
   );
 }

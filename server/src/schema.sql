@@ -140,3 +140,17 @@ CREATE INDEX IF NOT EXISTS idx_rosters_member ON league_rosters(member_id);
 CREATE INDEX IF NOT EXISTS idx_bids_league_round ON mercato_bids(league_id, round, status);
 CREATE INDEX IF NOT EXISTS idx_fixtures_league ON league_fixtures(league_id, gameweek);
 CREATE INDEX IF NOT EXISTS idx_stats_gameweek ON real_match_stats(gameweek);
+
+-- « Le Comptoir » : messages des managers + fil d'actu automatique (kind = 'system').
+-- ref (facultatif) identifie un message automatique pour le mettre à jour au lieu de le dupliquer.
+CREATE TABLE IF NOT EXISTS league_messages (
+  id         INTEGER PRIMARY KEY,
+  league_id  INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
+  member_id  INTEGER REFERENCES league_members(id) ON DELETE SET NULL,
+  kind       TEXT NOT NULL DEFAULT 'chat' CHECK (kind IN ('chat','system')),
+  body       TEXT NOT NULL,
+  ref        TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (league_id, ref)
+);
+CREATE INDEX IF NOT EXISTS idx_messages_league ON league_messages(league_id, id);

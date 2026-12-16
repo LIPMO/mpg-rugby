@@ -1,5 +1,6 @@
 import { generateInviteCode } from '../auth.ts';
 import { all, type Db, get, run, tx } from '../db.ts';
+import { postSystem } from './feed.ts';
 import { badRequest, forbidden, notFound } from '../errors.ts';
 import { RULES } from '../rules/constants.ts';
 import { roundRobin } from '../rules/fixtures.ts';
@@ -67,14 +68,46 @@ export function requireOwner(db: Db, userId: number, leagueId: number) {
 }
 
 export function listMyLeagues(db: Db, userId: number) {
-  return all<LeagueRow & { team_name: string; member_count: number }>(
+  const rows = all<LeagueRow & { team_name: string; member_count: number; member_id: number }>(
     db,
-    `SELECT l.*, m.team_name,
+    `SELECT l.*, m.team_name, m.id AS member_id,
             (SELECT COUNT(*) FROM league_members x WHERE x.league_id = l.id) AS member_count
        FROM leagues l JOIN league_members m ON m.league_id = l.id
       WHERE m.user_id = ? ORDER BY l.created_at DESC`,
     [userId],
   );
+  const now = nowIso();
+  return rows.map((l) => {
+    // Prochain match de mon équipe (saison en cours) et état de ma compo
+    const next = l.status === 'season'
+      ? get<{ gameweek: number; first_kickoff: string; opponent: string | null }>(
+          db,
+          `SELECT f.gameweek, g.first_kickoff,
+                  (SELECT team_name FROM league_members o WHERE o.id = CASE WHEN f.home_member_id = ? THEN f.away_member_id ELSE f.home_member_id END) AS opponent
+             FROM league_fixtures f JOIN gameweeks g ON g.number = f.gameweek
+            WHERE f.league_id = ? AND f.status = 'scheduled' AND g.first_kickoff > ? AND (f.home_member_id = ? OR f.away_member_id = ?)
+            ORDER BY f.gameweek LIMIT 1`,
+          [l.member_id, l.id, now, l.member_id, l.member_id],
+        )
+      : undefined;
+    const lineupSaved = next
+      ? !!get(db, 'SELECT 1 FROM weekly_lineups WHERE member_id = ? AND gameweek = ?', [l.member_id, next.gameweek])
+      : false;
+    const pendingBids = get<{ n: number }>(
+      db,
+      "SELECT COUNT(*) AS n FROM mercato_bids WHERE member_id = ? AND round = ? AND status = 'pending'",
+      [l.member_id, l.mercato_round],
+    )!.n;
+    const lastMessage = get<{ id: number | null }>(db, 'SELECT MAX(id) AS id FROM league_messages WHERE league_id = ?', [l.id])!.id ?? 0;
+    const rank = l.status === 'mercato' ? null : standings(db, l.id).findIndex((r) => r.member_id === l.member_id) + 1 || null;
+    return {
+      ...l,
+      next_match: next ? { ...next, lineup_saved: lineupSaved, opponent: next.opponent ?? 'Équipe supprimée' } : null,
+      pending_bids: pendingBids,
+      last_message_id: lastMessage,
+      rank,
+    };
+  });
 }
 
 export function createLeague(db: Db, userId: number, name: string, teamName: string): LeagueRow {
@@ -89,6 +122,7 @@ export function createLeague(db: Db, userId: number, name: string, teamName: str
     run(db, 'INSERT INTO league_members (league_id, user_id, team_name, budget_remaining) VALUES (?, ?, ?, ?)', [
       lastId, userId, teamName, RULES.DEFAULT_BUDGET,
     ]);
+    postSystem(db, lastId, `🏟️ Bienvenue au Comptoir de « ${name} » ! Partage le code d'invitation à tes potes (onglet 👥 Ligue).`);
     return get<LeagueRow>(db, 'SELECT * FROM leagues WHERE id = ?', [lastId])!;
   });
 }
@@ -106,6 +140,7 @@ export function joinLeague(db: Db, userId: number, inviteCode: string, teamName:
     run(db, 'INSERT INTO league_members (league_id, user_id, team_name, budget_remaining) VALUES (?, ?, ?, ?)', [
       league.id, userId, teamName, league.budget,
     ]);
+    postSystem(db, league.id, `👋 ${teamName} débarque dans la ligue (${n + 1}/${league.max_members}).`);
     return league;
   });
 }
@@ -196,6 +231,7 @@ export function leagueDetail(db: Db, userId: number, leagueId: number) {
     standings: standings(db, leagueId),
     nextGameweek: nextOpenGameweek(db) ?? null,
     pendingGameweeks: pendingGameweeks(db, leagueId),
+    lastMessageId: get<{ id: number | null }>(db, 'SELECT MAX(id) AS id FROM league_messages WHERE league_id = ?', [leagueId])!.id ?? 0,
   };
 }
 
@@ -233,6 +269,7 @@ export function startSeason(db: Db, userId: number, leagueId: number) {
     // Les enchères non résolues sont annulées au lancement.
     run(db, "UPDATE mercato_bids SET status = 'lost' WHERE league_id = ? AND status = 'pending'", [leagueId]);
     run(db, "UPDATE leagues SET status = 'season', start_gameweek = ?, mercato_round = mercato_round + 1 WHERE id = ?", [first.number, leagueId]);
+    postSystem(db, leagueId, `🚀 Coup d'envoi de la saison ! ${rounds} journées de duels aller-retour, la 1re se joue en J${first.number}. Pensez à valider vos compos !`);
     return { startGameweek: first.number, rounds };
   });
 }

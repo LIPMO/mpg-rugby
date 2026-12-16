@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { Badge, Button, Card, Checkbox, ErrorText, H2, InfoBox, Input, Loading, P, Row, Segmented } from '../../components/ui';
 import { api } from '../../lib/api';
@@ -11,6 +12,14 @@ import { useApi } from '../../lib/useApi';
 export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: () => void }) {
   const leagueId = detail.league.id;
   const mercato = useApi<MercatoState>(`/leagues/${leagueId}/mercato`);
+  // Recharge en revenant d'une fiche joueur (où l'on a pu enchérir).
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) firstFocus.current = false;
+      else void mercato.reload();
+    }, [mercato.reload]),
+  );
   const [position, setPosition] = useState<Position | 'ALL'>('ALL');
   const [search, setSearch] = useState('');
   const [availableOnly, setAvailableOnly] = useState(true);
@@ -185,13 +194,14 @@ function Stat({ label, value, color = colors.text }: { label: string; value: num
   );
 }
 
-function BidModal({
+export function BidModal({
   player,
   leagueId,
   available,
   currentBid,
   onClose,
   onDone,
+  showProfileLink = true,
 }: {
   player: Player | null;
   leagueId: number;
@@ -199,6 +209,8 @@ function BidModal({
   currentBid?: number;
   onClose: () => void;
   onDone: (s: MercatoState) => void;
+  /** Lien vers la fiche du joueur (absent quand on est déjà sur la fiche). */
+  showProfileLink?: boolean;
 }) {
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
@@ -244,6 +256,16 @@ function BidModal({
               <View style={{ height: spacing.md }} />
               <ErrorText>{error}</ErrorText>
               <Button title={currentBid ? 'Modifier mon enchère' : 'Placer l’enchère 🤫'} onPress={submit} loading={busy} />
+              {showProfileLink ? (
+                <Button
+                  title="📊 Voir la fiche du joueur"
+                  variant="ghost"
+                  onPress={() => {
+                    onClose();
+                    router.push(`/player/${leagueId}/${player.id}`);
+                  }}
+                />
+              ) : null}
               <Button title="Annuler" variant="ghost" onPress={onClose} />
             </Card>
           ) : null}

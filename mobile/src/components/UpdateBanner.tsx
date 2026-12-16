@@ -1,0 +1,54 @@
+// Bandeau « nouvelle version de l'APK disponible » (Android uniquement : sur le web, le site est toujours à jour).
+import Constants from 'expo-constants';
+import { useEffect, useState } from 'react';
+import { Linking, Platform, Pressable, Text, View } from 'react-native';
+import { api } from '../lib/api';
+import { colors, radius, spacing } from '../lib/theme';
+
+interface AppVersion {
+  latest: { version: string; apkUrl: string | null; releaseUrl: string } | null;
+}
+
+/** Compare deux versions « 1.2.3 » ; > 0 si a est plus récente que b. */
+export function compareVersions(a: string, b: string) {
+  const pa = a.replace(/^v/, '').split(/[.-]/).map((x) => Number.parseInt(x, 10) || 0);
+  const pb = b.replace(/^v/, '').split(/[.-]/).map((x) => Number.parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+export function UpdateBanner() {
+  const [latest, setLatest] = useState<AppVersion['latest']>(null);
+  const current = Constants.expoConfig?.version ?? '0.0.0';
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    api<AppVersion>('/app-version')
+      .then((r) => setLatest(r.latest))
+      .catch(() => undefined);
+  }, []);
+
+  if (!latest || compareVersions(latest.version, current) <= 0) return null;
+  return (
+    <Pressable onPress={() => void Linking.openURL(latest.apkUrl ?? latest.releaseUrl)}>
+      <View
+        style={{
+          backgroundColor: '#14532d',
+          borderColor: colors.success,
+          borderWidth: 1,
+          borderRadius: radius.md,
+          padding: spacing.md,
+          marginBottom: spacing.md,
+        }}
+      >
+        <Text style={{ color: colors.text, fontWeight: '800' }}>⬆️ Mise à jour {latest.version} disponible</Text>
+        <Text style={{ color: '#bbf7d0', fontSize: 13, marginTop: 2 }}>
+          Tu as la {current}. Touche ici pour télécharger le nouvel APK, puis installe-le par-dessus (tes données sont gardées).
+        </Text>
+      </View>
+    </Pressable>
+  );
+}

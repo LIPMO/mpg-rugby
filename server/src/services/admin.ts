@@ -1,4 +1,6 @@
 // Outils d'administration : import CSV des joueurs et des statistiques, gestion des journées.
+import { randomBytes } from 'node:crypto';
+import { hashPassword } from '../auth.ts';
 import { all, type Db, get, run, tx } from '../db.ts';
 import { badRequest } from '../errors.ts';
 import { POSITIONS, type Position } from '../rules/constants.ts';
@@ -108,4 +110,46 @@ export function overview(db: Db) {
     gameweeks: all(db, `SELECT g.*, (SELECT COUNT(*) FROM real_match_stats s WHERE s.gameweek = g.number) AS stats_count
                           FROM gameweeks g ORDER BY g.number`),
   };
+}
+
+/** Liste des comptes (pour aider un joueur qui a perdu son accès). */
+export function listUsers(db: Db) {
+  return all(
+    db,
+    `SELECT u.id, u.username, u.email, u.created_at,
+            (SELECT COUNT(*) FROM league_members m WHERE m.user_id = u.id) AS leagues
+       FROM users u ORDER BY u.created_at DESC`,
+  );
+}
+
+/** Génère un mot de passe provisoire (utile sans SMTP). Déconnecte les sessions en cours. */
+export function adminResetPassword(db: Db, userId: number) {
+  const user = get<{ id: number; username: string }>(db, 'SELECT id, username FROM users WHERE id = ?', [userId]);
+  if (!user) throw badRequest('Compte introuvable');
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const bytes = randomBytes(10);
+  const temp = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+  run(db, 'UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?', [hashPassword(temp), userId]);
+  return { username: user.username, temporaryPassword: temp };
+}
+
+/** Supprime une ligue et tout son contenu (effectifs, matchs, messages). */
+export function deleteLeague(db: Db, leagueId: number) {
+  const r = run(db, 'DELETE FROM leagues WHERE id = ?', [leagueId]);
+  if (r.changes === 0) throw badRequest('Ligue introuvable');
+  return { deleted: leagueId };
+}
+
+/** Journées à calculer automatiquement : coup d'envoi passé depuis `hours` heures, notes importées, pas encore calculées. */
+export function gameweeksReadyToClose(db: Db, hours: number) {
+  const limit = new Date(Date.now() - hours * 3600_000).toISOString();
+  return all<{ number: number }>(
+    db,
+    `SELECT g.number FROM gameweeks g
+      WHERE g.closed_at IS NULL AND g.first_kickoff <= ?
+        AND EXISTS (SELECT 1 FROM real_match_stats s WHERE s.gameweek = g.number)
+        AND EXISTS (SELECT 1 FROM league_fixtures f WHERE f.gameweek = g.number AND f.status = 'scheduled')
+      ORDER BY g.number`,
+    [limit],
+  ).map((g) => g.number);
 }

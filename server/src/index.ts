@@ -1,6 +1,8 @@
 import { buildApp } from './app.ts';
 import { config } from './config.ts';
 import { openDb } from './db.ts';
+import { gameweeksReadyToClose } from './services/admin.ts';
+import { closeGameweekAllLeagues } from './services/gameweeks.ts';
 import { seedDemoPlayers, seedGameweeks } from './seed.ts';
 
 const db = openDb(config.databasePath);
@@ -17,6 +19,21 @@ const app = buildApp({ db, webDir: process.env.WEB_DIR ?? '../mobile/dist', logg
 app.listen({ port: config.port, host: config.host }).then(() => {
   console.log(`✅ Mon Brémus sur ${config.publicUrl} (port ${config.port})`);
 });
+
+// Calcul automatique des journées (option AUTO_CLOSE_HOURS dans .env)
+if (config.autoCloseHours > 0) {
+  console.log(`⏰ Calcul automatique activé : ${config.autoCloseHours} h après le 1er coup d'envoi`);
+  setInterval(() => {
+    for (const n of gameweeksReadyToClose(db, config.autoCloseHours)) {
+      try {
+        closeGameweekAllLeagues(db, n);
+        console.log(`⏰ Journée ${n} calculée automatiquement`);
+      } catch (e) {
+        console.error(`⏰ Journée ${n} : ${(e as Error).message}`);
+      }
+    }
+  }, 10 * 60 * 1000).unref();
+}
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {

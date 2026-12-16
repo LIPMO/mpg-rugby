@@ -1,3 +1,4 @@
+import { colors } from './theme';
 import type { CardId, Position } from './types';
 
 export const POSITION_LABELS: Record<Position, string> = {
@@ -61,3 +62,12 @@ export const STATUS_LABEL: Record<'mercato' | 'season' | 'finished', { label: st
   season: { label: 'Saison en cours', color: '#22c55e' },
   finished: { label: 'Terminée', color: '#94a3b8' },
 };
+
+/** Couleur d'une note de match (vert ≥ 7,5 = essai virtuel possible, rouge < 4,5 = remplacé). */
+export function ratingColor(r: number | null | undefined) {
+  if (r == null) return colors.faint;
+  if (r >= 7.5) return colors.success;
+  if (r >= 6) return colors.accent;
+  if (r >= 4.5) return colors.warning;
+  return colors.danger;
+}

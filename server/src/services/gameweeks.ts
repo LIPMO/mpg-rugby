@@ -4,7 +4,8 @@ import { all, type Db, get, run, tx } from '../db.ts';
 import { badRequest, notFound } from '../errors.ts';
 import type { Position } from '../rules/constants.ts';
 import { computeMatch, type PlayerInfo, type PlayerStats } from '../rules/scoring.ts';
-import { getGameweek, isLocked, requireMembership, requireOwner } from './leagues.ts';
+import { postSystem } from './feed.ts';
+import { getGameweek, isLocked, requireMembership, requireOwner, standings } from './leagues.ts';
 import { effectiveLineup } from './lineups.ts';
 
 function loadPlayers(db: Db): Map<number, PlayerInfo> {
@@ -39,6 +40,10 @@ export function closeGameweekForLeague(db: Db, leagueId: number, gameweek: numbe
   );
 
   return tx(db, () => {
+    const lines: string[] = [];
+    let mvp: { name: string; team: string; points: number; rating: number } | null = null;
+    const teamName = (memberId: number | null) =>
+      (memberId && get<{ team_name: string }>(db, 'SELECT team_name FROM league_members WHERE id = ?', [memberId])?.team_name) || 'Équipe supprimée';
     for (const f of fixtures) {
       const home = f.home_member_id ? effectiveLineup(db, f.home_member_id, gameweek) : { slots: {}, card: null, inherited: false };
       const away = f.away_member_id ? effectiveLineup(db, f.away_member_id, gameweek) : { slots: {}, card: null, inherited: false };
@@ -49,6 +54,15 @@ export function closeGameweekForLeague(db: Db, leagueId: number, gameweek: numbe
            home_points = ?, away_points = ?, details = ?, played_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
         [result.home.score, result.away.score, result.home.tries, result.away.tries, result.homeTablePoints, result.awayTablePoints, JSON.stringify(result), f.id],
       );
+      const [hn, an] = [teamName(f.home_member_id), teamName(f.away_member_id)];
+      lines.push(`• ${hn} ${result.home.score} – ${result.away.score} ${an}`);
+      for (const [side, team] of [[result.home, hn], [result.away, an]] as const) {
+        for (const p of side.players) {
+          if (!p.played || p.slot > 15) continue;
+          const r = p.rating ?? 0;
+          if (!mvp || p.points > mvp.points || (p.points === mvp.points && r > mvp.rating)) mvp = { name: p.name, team, points: p.points, rating: r };
+        }
+      }
       // Statut des cartes : jouée (consommée) ou annulée (remboursée).
       for (const [memberId, side] of [[f.home_member_id, home], [f.away_member_id, away]] as const) {
         if (!memberId || !side.card || side.inherited) continue;
@@ -59,6 +73,18 @@ export function closeGameweekForLeague(db: Db, leagueId: number, gameweek: numbe
     }
     const remaining = get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM league_fixtures WHERE league_id = ? AND status = 'scheduled'", [leagueId])!.n;
     if (remaining === 0) run(db, "UPDATE leagues SET status = 'finished' WHERE id = ?", [leagueId]);
+    const best = mvp as { name: string; team: string; points: number; rating: number } | null;
+    postSystem(
+      db,
+      leagueId,
+      `🏉 Résultats de la J${gameweek} :\n${lines.join('\n')}` +
+        (best ? `\n⭐ Homme de la journée : ${best.name} (${best.team}) — ${best.points} pts, note ${best.rating.toFixed(1)}` : ''),
+      `gw:${gameweek}`,
+    );
+    if (remaining === 0) {
+      const champ = standings(db, leagueId)[0];
+      if (champ) postSystem(db, leagueId, `🏆 Saison terminée ! ${champ.team_name} soulève le Brémus avec ${champ.table_points} points. Tournée générale !`, 'champion');
+    }
     return { leagueId, gameweek, fixtures: fixtures.length, seasonFinished: remaining === 0 };
   });
 }

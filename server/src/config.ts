@@ -19,6 +19,10 @@ export const config = {
   publicUrl: (process.env.PUBLIC_URL ?? 'http://localhost:3000').replace(/\/$/, ''),
   contactEmail: process.env.CONTACT_EMAIL ?? 'contact@exemple.fr',
   seedDemo: (process.env.SEED_DEMO ?? 'true') === 'true',
+  /** Calcul automatique d'une journée N heures après son 1er coup d'envoi si les notes sont importées (0 = désactivé). */
+  autoCloseHours: Number(process.env.AUTO_CLOSE_HOURS ?? 0),
+  /** Dépôt GitHub dont les Releases contiennent l'APK (pour le bandeau « nouvelle version »). Vide = désactivé. */
+  appRepo: process.env.APP_REPO ?? 'LIPMO/mpg-rugby',
   smtp: {
     host: process.env.SMTP_HOST ?? '',
     port: Number(process.env.SMTP_PORT ?? 587),
