@@ -16,6 +16,7 @@ Ce guide part de zéro. À la fin, tu as :
 1. [Ce qu'il te faut](#1-ce-quil-te-faut)
 2. [Créer le tunnel Cloudflare (adresse https)](#2-créer-le-tunnel-cloudflare)
 3. [Installer le serveur en une commande](#3-installer-le-serveur-en-une-commande)
+   - [3 bis. Tu as déjà un domaine sur ce serveur](#3-bis-tu-as-déjà-un-domaine-sur-ce-serveur)
 4. [Vérifier que tout marche](#4-vérifier-que-tout-marche)
 5. [Créer la ligue et inviter les potes](#5-créer-la-ligue-et-inviter-les-potes)
 6. [Installer l'appli sur les téléphones](#6-installer-lappli-sur-les-téléphones)
@@ -47,7 +48,9 @@ Ce guide part de zéro. À la fin, tu as :
 
 ## 2. Créer le tunnel Cloudflare
 
-*(Tu n'as pas de domaine ? Saute à l'étape 3 et laisse les questions « adresse » et « jeton » vides.)*
+> ⏭️ **Ton serveur a déjà un nom de domaine qui marche** (tunnel Cloudflare déjà installé, nginx, Caddy, Apache, Nginx Proxy Manager…) ? **Saute cette étape** et va directement au [§3](#3-installer-le-serveur-en-une-commande) : le script détecte ce qui tourne et y branche le jeu (voir [§3 bis](#3-bis-tu-as-déjà-un-domaine-sur-ce-serveur)).
+>
+> Pas de domaine du tout ? Saute aussi à l'étape 3 et choisis « réseau local ».
 
 ### 2.1 — Mettre ton domaine sur Cloudflare (une seule fois)
 
@@ -85,6 +88,8 @@ Ce guide part de zéro. À la fin, tu as :
 
 Connecte-toi à ton serveur et colle ces deux lignes :
 
+> Tu as déjà téléchargé le projet (`git clone`) ? Lance simplement `bash installer.sh` dans son dossier : c'est le même script, et il installe le jeu sur place.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/LIPMO/mpg-rugby/claude/charming-carson-nei7t3/scripts/installer-serveur.sh -o installer-bremus.sh
 ```
@@ -95,25 +100,27 @@ bash installer-bremus.sh
 
 > Si `curl` n'existe pas : `sudo apt update && sudo apt install -y curl`, puis recommence.
 
-Le script te guide en 6 étapes et te pose **5 questions**. Appuie sur **Entrée** pour garder la réponse proposée entre crochets.
+Le script te guide en 7 étapes. Appuie sur **Entrée** pour garder la réponse proposée entre crochets.
 
 | Question | Quoi répondre |
 |---|---|
-| **Installer Docker ?** (seulement s'il manque) | `oui` |
-| **Adresse publique** | `https://bremus.ton-domaine.fr` (celle de l'étape 2). Pas de domaine → laisse vide. |
 | **E-mail de contact** (facultatif) | Une adresse affichée dans les pages légales. Peut rester vide. |
-| **Jeton du tunnel** | Colle le jeton `eyJ…` de l'étape 2.2. Tu peux coller la commande entière, le script retrouve le jeton tout seul. Pas de domaine → vide. |
 | **Créer 420 joueurs fictifs ?** | `oui` pour tester tout de suite. On passera aux vrais joueurs plus tard ([§7](#7-passer-aux-vrais-joueurs-du-top-14)). |
+| **Comment le jeu sera-t-il accessible ?** | Le script affiche d'abord ce qu'il a trouvé sur ton serveur (🔎) et propose le bon choix :<br>**1** nouveau tunnel Cloudflare (étape 2) · **2** tunnel Cloudflare déjà installé · **3** serveur web déjà en place (nginx, Caddy, Apache, Nginx Proxy Manager…) · **4** réseau local seulement |
+| **Adresse publique / Adresse du jeu** | `bremus.ton-domaine.fr`. Le script propose `bremus.` + le domaine qu'il a trouvé sur ton serveur. |
+| **Jeton du tunnel** (choix 1 seulement) | Colle le jeton `eyJ…` de l'étape 2.2. Tu peux coller la commande entière, le script retrouve le jeton tout seul. |
+| **Certificat HTTPS ?** (nginx / Apache seulement) | `oui` : certificat Let's Encrypt gratuit, renouvelé tout seul |
 | **Mises à jour automatiques ?** | `oui` (conseillé) |
 
 Ce que fait le script, dans l'ordre :
 
-1. **Vérifications** : installe ce qui manque (`git`, `curl`, `openssl`, `cron`, Docker). Il peut demander ton mot de passe `sudo`.
+1. **Vérifications** : installe ce qui manque (`git`, `curl`, `openssl`, `cron`, Docker) et démarre Docker s'il est arrêté. Il peut demander ton mot de passe `sudo`.
 2. **Téléchargement** du jeu dans `~/mon-bremus`.
-3. **Configuration** : crée le fichier `.env` avec des **secrets générés au hasard** (clé de connexion et clé admin). Toi seul peux le lire.
+3. **Configuration** : crée le fichier `.env` avec des **secrets générés au hasard** (clé de connexion et clé admin), que toi seul peux lire. Détecte ce qui tourne déjà sur le serveur. Si le **port 3000 est déjà pris**, il choisit tout seul le suivant (3001, 3002…).
 4. **Construction et lancement** : 3 à 10 minutes la première fois. Ensuite, le script vérifie que le jeu répond.
-5. **Mises à jour automatiques** : vérification sur GitHub toutes les 15 minutes.
-6. **Récapitulatif** : l'adresse du jeu, l'adresse admin et la **clé d'administration**.
+5. **Branchement de l'adresse** : relie ton domaine au jeu (détails au [§3 bis](#3-bis-tu-as-déjà-un-domaine-sur-ce-serveur)), puis teste `https://bremus.ton-domaine.fr`.
+6. **Mises à jour automatiques** : vérification sur GitHub toutes les 15 minutes.
+7. **Récapitulatif** : l'adresse du jeu, l'adresse admin et la **clé d'administration**.
 
 Le récapitulatif est aussi enregistré dans `~/mon-bremus/INFOS-INSTALLATION.txt`. Pour le revoir :
 
@@ -124,6 +131,33 @@ cat ~/mon-bremus/INFOS-INSTALLATION.txt
 > 🔁 **Tu peux relancer le script autant de fois que tu veux.** Il garde ton `.env` et tes données. C'est aussi la façon d'**ajouter le tunnel plus tard** : lance `BREMUS_TUNNEL_TOKEN=eyJ... bash installer-bremus.sh`.
 
 > 🔒 La **clé d'administration** est le mot de passe de la page `/admin`. Ne la donne à personne.
+
+---
+
+## 3 bis. Tu as déjà un domaine sur ce serveur
+
+Le script ne casse rien de ce qui existe : il **ajoute** seulement un site pour le jeu, sur un sous-domaine (ex. `bremus.ton-domaine.fr`). Avant chaque modification, il garde une copie du fichier d'origine. Si un test de configuration échoue, il remet tout comme avant.
+
+| Ce que tu as déjà | Ce que fait le script | Ce qui te reste à faire |
+|---|---|---|
+| **Tunnel Cloudflare réglé par fichier** (`/etc/cloudflared/config.yml` avec `ingress:`) | Ajoute la règle `bremus.ton-domaine.fr → http://localhost:PORT`, crée le DNS et redémarre cloudflared | Rien |
+| **Tunnel Cloudflare réglé sur le site Cloudflare** (installé avec un jeton, en service ou en conteneur Docker) | Lance le jeu et affiche **exactement** quoi remplir (sous-domaine, type `HTTP`, URL), puis attend que tu aies fini pour vérifier | 2 minutes sur one.dash.cloudflare.com → ton tunnel → **Public Hostname** → Add |
+| **nginx** | Ajoute `/etc/nginx/sites-available/mon-bremus.conf`, teste (`nginx -t`), recharge, puis demande le certificat HTTPS (certbot) | Créer le sous-domaine dans ton DNS si le script te le demande |
+| **Caddy** | Ajoute un bloc à la fin de `/etc/caddy/Caddyfile` (HTTPS automatique) | Idem (DNS) |
+| **Apache** | Ajoute le site `mon-bremus` (`a2ensite`), active `proxy`, puis certbot | Idem (DNS) |
+| **Nginx Proxy Manager / Traefik / autre proxy en Docker** | Relie le jeu au réseau Docker de ton proxy, puis affiche quoi remplir (pour NPM : `bremus` port `3000`, onglet SSL) | Ajouter le « Proxy Host » dans ton proxy |
+
+**Le DNS du sous-domaine** : avec Cloudflare Tunnel, il est créé tout seul. Avec nginx, Caddy ou Apache, ajoute chez ton fournisseur de domaine un enregistrement **A** `bremus` vers la même IP que ton domaine. Le script te le rappelle s'il ne le trouve pas.
+
+**Forcer un choix sans question**, par exemple avec ton tunnel existant :
+
+```bash
+BREMUS_ACCES=cloudflared BREMUS_ADRESSE=bremus.ton-domaine.fr bash installer-bremus.sh
+```
+
+(`BREMUS_ACCES` : `tunnel`, `cloudflared`, `proxy` ou `local`.)
+
+**Revenir en arrière** : supprime le fichier ajouté (`sudo rm /etc/nginx/sites-enabled/mon-bremus.conf` puis `sudo systemctl reload nginx`), ou remets la copie `….avant-bremus` créée à côté du fichier modifié (Cloudflare, Caddy).
 
 ---
 
@@ -353,7 +387,9 @@ La version installée s'affiche sur **/admin** et dans `bash scripts/bremus.sh e
 | `permission denied` avec docker | Déconnecte-toi et reconnecte-toi au serveur, pour que ton compte rejoigne le groupe `docker`. Le script utilise `sudo` en attendant. |
 | La construction échoue | Regarde `installation.log` (`tail -n 40 installation.log`). Souvent, c'est le disque plein (`df -h`) ou une coupure réseau. Relance alors `bash installer-bremus.sh`. |
 | « Le jeu ne répond pas » à la fin de l'installation | `bash scripts/bremus.sh logs`. Le message d'erreur du serveur dit quoi corriger dans `.env`. |
-| `https://bremus…` affiche une **erreur 502 / 1033** | Le tunnel ne trouve pas le jeu. Dans Cloudflare, le Public Hostname doit être `HTTP` + `bremus:3000`. Vérifie aussi `bash scripts/bremus.sh etat` : la ligne `bremus-tunnel` doit être « Up ». |
+| `https://bremus…` affiche une **erreur 502 / 1033** | Le tunnel ou le proxy ne trouve pas le jeu. L'adresse à mettre dans Cloudflare ou dans ton proxy est écrite dans `INFOS-INSTALLATION.txt` (ligne « Accès »). Avec le tunnel de Mon Brémus, c'est `HTTP` + `bremus:3000`, et la ligne `bremus-tunnel` de `bash scripts/bremus.sh etat` doit être « Up ». |
+| Le port 3000 est déjà utilisé par une autre appli | Rien à faire : l'installateur a choisi un autre port (`BREMUS_PORT` dans `.env`, rappelé dans `INFOS-INSTALLATION.txt`). |
+| « Arrêt inattendu (ligne …) » | Relance avec `bash -x installer-bremus.sh 2> trace.txt`, puis regarde la fin : `tail -n 30 trace.txt`. ⚠️ Ce fichier peut contenir ta clé admin et ton jeton de tunnel : efface ces valeurs avant de l'envoyer à quelqu'un, et ne le publie jamais. |
 | Erreur Cloudflare « tunnel inactif » | Jeton faux ou incomplet. Relance `BREMUS_TUNNEL_TOKEN=eyJ... bash installer-bremus.sh` avec le bon jeton. |
 | L'appli dit « Serveur injoignable » | Teste `https://bremus.ton-domaine.fr/api/health` dans le navigateur du téléphone. Vérifie que l'adresse commence par `https://` (ou `http://` en local). |
 | `adb devices` vide | Change de câble USB (certains ne font que la charge) et accepte la fenêtre sur le téléphone. |
@@ -393,7 +429,9 @@ BREMUS_OUI=1 BREMUS_ADRESSE=https://bremus.ton-domaine.fr BREMUS_TUNNEL_TOKEN=ey
 | `BREMUS_BRANCHE` | Branche GitHub suivie | branche principale du projet |
 | `BREMUS_ADRESSE` | Adresse publique | *(question)* |
 | `BREMUS_CONTACT` | E-mail des pages légales | *(vide)* |
-| `BREMUS_TUNNEL_TOKEN` | Jeton du tunnel Cloudflare | *(vide = pas de tunnel)* |
+| `BREMUS_ACCES` | `tunnel` / `cloudflared` / `proxy` / `local` | *(question, choix détecté)* |
+| `BREMUS_TUNNEL_TOKEN` | Jeton du tunnel Cloudflare (accès `tunnel`) | *(vide = pas de tunnel)* |
+| `BREMUS_HTTPS` | Certificat Let's Encrypt avec nginx / Apache `oui` / `non` | `oui` |
 | `BREMUS_DEMO` | Joueurs fictifs `oui` / `non` | `oui` |
 | `BREMUS_MAJ_AUTO` | Mises à jour auto `oui` / `non` | `oui` |
 | `BREMUS_OUI=1` | Répond « oui » / la valeur par défaut partout | — |

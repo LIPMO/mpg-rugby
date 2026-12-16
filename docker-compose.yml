@@ -14,9 +14,10 @@ services:
     volumes:
       - ./data:/data
     ports:
-      # Accessible seulement depuis la machine elle-même (le tunnel Cloudflare s'occupe de l'accès Internet).
-      # Pour tester depuis ton téléphone sur le même Wi-Fi, remplace par "3000:3000".
-      - "127.0.0.1:3000:3000"
+      # BREMUS_BIND / BREMUS_PORT sont réglés dans .env par l'installateur.
+      # 127.0.0.1 = accessible seulement depuis le serveur (tunnel ou nginx s'occupent d'Internet) ;
+      # 0.0.0.0 = ouvert aux autres appareils du réseau local.
+      - "${BREMUS_BIND:-127.0.0.1}:${BREMUS_PORT:-3000}:3000"
 
   cloudflared:
     image: cloudflare/cloudflared:latest

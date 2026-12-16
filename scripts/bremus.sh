@@ -20,6 +20,8 @@ PROFILE=(); [ -n "$(envval CLOUDFLARE_TUNNEL_TOKEN)" ] && PROFILE=(--profile tun
 SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO="sudo"
 if docker info >/dev/null 2>&1; then DOCKER=(docker); else DOCKER=($SUDO docker); fi
 dc() { "${DOCKER[@]}" compose "${PROFILE[@]}" "$@"; }
+HOTE="$(envval BREMUS_BIND)"; case "$HOTE" in "" | 0.0.0.0) HOTE=127.0.0.1 ;; esac
+SANTE="http://$HOTE:$(envval BREMUS_PORT | grep . || echo 3000)/api/health"
 
 sauvegarde() {
   local f="sauvegardes/manuelle-$(date +%Y%m%d-%H%M%S).db"
@@ -31,7 +33,7 @@ case "${1:-aide}" in
   etat)
     dc ps
     echo
-    echo "Santé : $(curl -fsS --max-time 5 http://127.0.0.1:3000/api/health 2>/dev/null || echo '❌ le jeu ne répond pas (bash scripts/bremus.sh logs)')"
+    echo "Santé : $(curl -fsS --max-time 5 "$SANTE" 2>/dev/null || echo '❌ le jeu ne répond pas (bash scripts/bremus.sh logs)')"
     echo "Code  : $(git rev-parse --short HEAD) ($(git log -1 --format=%cd --date=format:'%d/%m/%Y %H:%M'))"
     crontab -l 2>/dev/null | grep -q mon-bremus-maj-auto && echo "Mises à jour automatiques : ✔ activées" || echo "Mises à jour automatiques : désactivées (bash scripts/maj-auto.sh --installer)"
     ;;

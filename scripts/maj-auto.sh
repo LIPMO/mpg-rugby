@@ -27,7 +27,9 @@ MINUTES="${MAJ_AUTO_MINUTES:-$(envval MAJ_AUTO_MINUTES)}"; MINUTES="${MINUTES:-1
 BRANCH="${MAJ_AUTO_BRANCHE:-$(envval MAJ_AUTO_BRANCHE)}"
 BRANCH="${BRANCH:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)}"
 [ "$BRANCH" = "HEAD" ] && BRANCH="$(git config --get bremus.branche || echo main)"
-HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/api/health}"
+HOTE_SANTE="$(envval BREMUS_BIND)"; case "$HOTE_SANTE" in "" | 0.0.0.0) HOTE_SANTE=127.0.0.1 ;; esac
+PORT_SANTE="$(envval BREMUS_PORT)"
+HEALTH_URL="${HEALTH_URL:-http://$HOTE_SANTE:${PORT_SANTE:-3000}/api/health}"
 KEEP_BACKUPS=10
 
 log() { echo "[$(date '+%F %T')] $*"; }

@@ -132,6 +132,10 @@ curl -fsSL https://raw.githubusercontent.com/LIPMO/mpg-rugby/claude/charming-car
 bash installer-bremus.sh
 ```
 
+Déjà téléchargé avec `git clone` ? Lance `bash installer.sh` dans le dossier du projet.
+
+**Ton serveur a déjà un nom de domaine** (tunnel Cloudflare, nginx, Caddy, Apache, Nginx Proxy Manager…) ? Le script le détecte et y branche le jeu sur un sous-domaine, sans toucher à tes autres sites. Si le port 3000 est déjà pris, il en choisit un autre (voir [tuto §3 bis](docs/TUTO-SERVEUR.md#3-bis-tu-as-déjà-un-domaine-sur-ce-serveur)).
+
 Le script installe Docker si besoin, télécharge le jeu dans `~/mon-bremus` et génère les secrets. Il pose 5 questions simples (adresse, jeton du tunnel…), lance le jeu, active les mises à jour automatiques, puis affiche l'adresse et la clé admin. Ensuite, tout se gère avec `bash scripts/bremus.sh` (`etat`, `logs`, `sauvegarde`, `maj`…).
 
 Les étapes ci-dessous font la même chose **à la main**, si tu préfères comprendre chaque étape.
