@@ -1,0 +1,452 @@
+# 🏉 Mon Brémus
+
+Jeu de **fantasy rugby du Top 14** entre potes : ligues privées de 8 managers maximum, mercato à l'aveugle, duels 1 contre 1 chaque week-end, essais virtuels, remplacements automatiques et cartes bonus.
+
+Le jeu marche sur **téléphone Android** (APK installé avec ADB, sans Play Store), sur **PC** et sur **le web** (n'importe quel navigateur, iPhone compris). Tu héberges tout toi-même sur ton serveur, derrière un **tunnel Cloudflare**.
+
+| Premier lancement | Classement | Compo du XV | Feuille de match |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/01-assistant-bienvenue.png" width="190"> | <img src="docs/screenshots/07-classement.png" width="190"> | <img src="docs/screenshots/08-compo.png" width="190"> | <img src="docs/screenshots/10-feuille-de-match.png" width="190"> |
+
+---
+
+## Sommaire
+
+1. [Comment c'est construit](#1-comment-cest-construit)
+2. [Tester sur ton PC Windows (10 minutes)](#2-tester-sur-ton-pc-windows-10-minutes)
+3. [Mettre en ligne sur ton serveur (Docker + tunnel Cloudflare)](#3-mettre-en-ligne-sur-ton-serveur-docker--tunnel-cloudflare)
+4. [Installer l'application Android avec ADB](#4-installer-lapplication-android-avec-adb)
+5. [Jouer sur PC / navigateur](#5-jouer-sur-pc--navigateur)
+6. [Organiser une saison (page admin)](#6-organiser-une-saison-page-admin)
+7. [Règles du jeu](#7-règles-du-jeu)
+8. [Compiler une nouvelle version de l'APK (GitHub)](#8-compiler-une-nouvelle-version-de-lapk-github)
+9. [Sauvegardes et mises à jour](#9-sauvegardes-et-mises-à-jour)
+10. [Dépannage](#10-dépannage)
+
+---
+
+## 1. Comment c'est construit
+
+```
+mpg-rugby/
+├── server/          ← le serveur de jeu (Node.js + base SQLite dans un seul fichier)
+│   ├── src/rules/   ← le moteur de score (essais virtuels, remplacements, cartes…) + tests
+│   ├── public/      ← page /admin et pages légales (CGU, confidentialité, suppression de compte)
+│   └── test/        ← tests automatiques (npm test)
+├── mobile/          ← l'application (Expo / React Native) : Android + version web
+├── Dockerfile       ← construit le serveur + la version web en une seule image
+├── docker-compose.yml
+└── .github/workflows/  ← GitHub compile l'APK et le publie dans les Releases
+```
+
+- **Un seul serveur** sert l'API du jeu, le site web et la page d'administration.
+- **Pas de Supabase ni de service payant** : tout tient dans un fichier `data/bremus.db` sur ton serveur.
+- **Une seule APK pour tout le monde** : l'adresse du serveur se règle au premier lancement, dans l'assistant de configuration.
+- Au premier lancement, chaque joueur voit un **assistant façon « installation Windows »** : il choisit le serveur, puis un tuto en 6 étapes explique les règles, puis il crée son compte.
+
+---
+
+## 2. Tester sur ton PC Windows (10 minutes)
+
+### Prérequis
+
+1. **Node.js 24 LTS** (ou plus récent) → https://nodejs.org (bouton « LTS »). Pendant l'installation, garde les options par défaut.
+2. **Git** → https://git-scm.com/download/win
+3. Vérifie dans PowerShell :
+   ```powershell
+   node -v
+   git --version
+   ```
+   Il faut au moins `v22.18` pour Node.
+
+### Récupérer le projet
+
+```powershell
+cd $HOME
+git clone https://github.com/LIPMO/mpg-rugby.git
+cd mpg-rugby
+```
+
+### Lancer le serveur (fenêtre PowerShell n°1)
+
+```powershell
+cd $HOME\mpg-rugby\server
+npm install
+npm run dev
+```
+
+Tu dois voir `Server listening at http://0.0.0.0:3000`. Laisse cette fenêtre ouverte.
+Au premier démarrage, 420 **joueurs fictifs** et 26 journées sont créés pour tester tout de suite.
+
+### Lancer l'application (fenêtre PowerShell n°2)
+
+```powershell
+cd $HOME\mpg-rugby\mobile
+npm install
+npx expo start --web
+```
+
+Le navigateur s'ouvre sur http://localhost:8081 : l'assistant de bienvenue démarre, l'adresse `http://localhost:3000` est déjà remplie, clique **Tester la connexion** puis suis les étapes.
+
+> 💡 **Remplir une ligue de démo à 8 joueurs** (avec une journée déjà jouée), dans une 3ᵉ fenêtre :
+> ```powershell
+> cd $HOME\mpg-rugby\server
+> node scripts/demo-league.ts
+> ```
+> Connecte-toi ensuite avec `demo1@demo.local` / `motdepasse`.
+
+### Tester sur ton téléphone avec Expo Go (facultatif)
+
+1. Installe **Expo Go** sur le téléphone (ou passe directement à l'APK, section 4).
+2. Le téléphone et le PC doivent être **sur le même Wi-Fi**.
+3. Lance `npx expo start` (sans `--web`) et scanne le QR code avec Expo Go.
+4. Dans l'assistant, mets l'adresse de ton PC : `http://192.168.X.X:3000`. Pour la trouver, tape `ipconfig` et regarde « Adresse IPv4 ».
+5. Si Windows demande d'autoriser Node.js dans le pare-feu → **Autoriser** (réseaux privés).
+
+> Si le QR code ne marche pas (Wi-Fi d'entreprise, partage de connexion…) : `npx expo login` puis `npx expo start --tunnel`.
+
+---
+
+## 3. Mettre en ligne sur ton serveur (Docker + tunnel Cloudflare)
+
+Le serveur peut être un vieux PC, un mini-PC ou un VPS sous **Linux** (Ubuntu ou Debian conseillé). Avec le tunnel Cloudflare, **aucun port à ouvrir sur ta box** et le HTTPS est automatique.
+
+**Tu as besoin de :**
+- un nom de domaine géré par Cloudflare (gratuit à ajouter sur https://dash.cloudflare.com, le domaine coûte ~10 €/an) ;
+- un accès SSH ou un terminal sur le serveur.
+
+### Étape 1 — Installer Docker
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER
+```
+
+Déconnecte-toi puis reconnecte-toi, et vérifie avec `docker --version`.
+
+### Étape 2 — Récupérer le projet
+
+```bash
+git clone https://github.com/LIPMO/mpg-rugby.git
+cd mpg-rugby
+cp .env.example .env
+```
+
+### Étape 3 — Remplir le fichier `.env`
+
+Génère deux secrets :
+
+```bash
+echo "JWT_SECRET=$(openssl rand -hex 32)"
+```
+
+```bash
+echo "ADMIN_KEY=$(openssl rand -hex 16)"
+```
+
+Ouvre le fichier avec `nano .env`, colle les deux valeurs, puis remplis :
+- `PUBLIC_URL=https://bremus.ton-domaine.fr` (l'adresse que tu vas créer à l'étape 4) ;
+- `CONTACT_EMAIL=` ton adresse de contact (elle apparaît dans les pages légales).
+
+Pour enregistrer : `Ctrl+O`, `Entrée`, puis `Ctrl+X`.
+
+> 🔒 Garde `ADMIN_KEY` pour toi : c'est le mot de passe de la page d'administration.
+
+### Étape 4 — Créer le tunnel Cloudflare
+
+1. Va sur https://one.dash.cloudflare.com → **Networks** → **Tunnels** → **Create a tunnel**.
+2. Choisis **Cloudflared**, donne-lui le nom `bremus`, puis **Save tunnel**.
+3. Sur l'écran « Install and run a connector », choisis **Docker**. Copie le **long jeton** qui suit `--token` dans la commande affichée. Ne lance pas cette commande.
+4. Colle ce jeton dans `.env` : `CLOUDFLARE_TUNNEL_TOKEN=eyJh...`
+5. Clique **Next**, puis dans **Public Hostname** :
+   - **Subdomain** : `bremus`
+   - **Domain** : ton domaine
+   - **Service** : Type `HTTP`, URL `bremus:3000`
+6. **Save**.
+
+### Étape 5 — Lancer
+
+```bash
+docker compose --profile tunnel up -d --build
+```
+
+La première construction prend 3 à 5 minutes. Ensuite :
+- https://bremus.ton-domaine.fr → le jeu (version web)
+- https://bremus.ton-domaine.fr/admin → l'administration (clé = `ADMIN_KEY`)
+
+Commandes utiles :
+
+| Action | Commande |
+|---|---|
+| Voir l'état des conteneurs | `docker compose ps` |
+| Voir les logs | `docker compose logs -f bremus` |
+| Redémarrer | `docker compose restart bremus` |
+| Arrêter | `docker compose --profile tunnel down` |
+
+> **Sans tunnel Cloudflare** (test sur ton réseau local) : dans `docker-compose.yml`, remplace `"127.0.0.1:3000:3000"` par `"3000:3000"`, puis lance `docker compose up -d --build`. Le jeu est alors sur `http://IP-DU-SERVEUR:3000`.
+
+> **Sans Docker** : installe Node 24, puis :
+> ```bash
+> cd mobile && npm ci && npx expo export --platform web
+> ```
+> ```bash
+> cd ../server && npm ci --omit=dev && NODE_ENV=production npm start
+> ```
+> Dans ce cas, mets le `.env` dans `server/`. Le tunnel s'installe alors avec `cloudflared service install <jeton>`.
+
+### Étape 6 — Les vrais joueurs du Top 14
+
+Au départ, le serveur contient des **joueurs fictifs** (option `SEED_DEMO=true`) pour tester. Pour la vraie saison, importe la liste des joueurs du Top 14 depuis la page **/admin** (section 6). Pour repartir d'une base vide avant la saison, voici les étapes. ⚠️ Elles effacent les comptes et les ligues.
+
+1. Mets `SEED_DEMO=false` dans `.env`.
+2. Arrête le jeu :
+   ```bash
+   docker compose --profile tunnel down
+   ```
+3. Supprime l'ancienne base :
+   ```bash
+   sudo rm -rf data
+   ```
+4. Relance :
+   ```bash
+   docker compose --profile tunnel up -d
+   ```
+5. Importe tes joueurs via /admin.
+
+---
+
+## 4. Installer l'application Android avec ADB
+
+### Récupérer l'APK
+
+Va dans l'onglet **[Releases](https://github.com/LIPMO/mpg-rugby/releases)** du dépôt et télécharge le dernier fichier `mon-bremus-X.Y.Z.apk`.
+
+### Préparer le téléphone (une seule fois)
+
+1. **Paramètres → À propos du téléphone** → appuie **7 fois** sur « Numéro de build ». Le message « Vous êtes développeur » s'affiche.
+2. **Paramètres → Système → Options pour les développeurs** → active **Débogage USB**.
+
+### Installer ADB sur le PC Windows (une seule fois)
+
+1. Télécharge **SDK Platform-Tools for Windows** : https://developer.android.com/tools/releases/platform-tools
+2. Dézippe-le, par exemple dans `C:\platform-tools`.
+
+### Installer l'APK
+
+Branche le téléphone en USB, puis dans PowerShell :
+
+```powershell
+cd C:\platform-tools
+.\adb devices
+```
+
+Sur le téléphone, accepte « Autoriser le débogage USB ? ». La commande doit afficher ton appareil suivi de `device`. Ensuite :
+
+```powershell
+.\adb install -r "$HOME\Downloads\mon-bremus-0.1.0.apk"
+```
+
+`Success` = c'est installé ! L'option `-r` permet de **mettre à jour** par-dessus une ancienne version sans perdre tes réglages.
+
+**ADB sans câble (Android 11+)** : Options pour les développeurs → **Débogage sans fil** → « Associer avec un code ». Ensuite :
+
+```powershell
+.\adb pair 192.168.1.42:37000
+```
+
+Tape le code affiché sur le téléphone, puis connecte-toi au port affiché sur l'écran principal de « Débogage sans fil » :
+
+```powershell
+.\adb connect 192.168.1.42:41234
+```
+
+Enfin, lance `adb install -r` comme plus haut.
+
+**Sans PC** : télécharge l'APK directement depuis le téléphone, ouvre-le et autorise « Installer des applis inconnues » pour ton navigateur.
+
+### Premier lancement
+
+L'assistant demande **l'adresse du serveur** : `https://bremus.ton-domaine.fr`. Appuie sur **Tester la connexion**, puis suis le tuto. Si tu as défini la variable `BREMUS_SERVER_URL` (section 8), l'adresse est déjà pré-remplie.
+
+---
+
+## 5. Jouer sur PC / navigateur
+
+Ouvre simplement **https://bremus.ton-domaine.fr** dans Chrome, Firefox, Edge ou Safari. Ça marche aussi sur iPhone, sans App Store. L'adresse du serveur est automatique.
+
+Astuce : dans Chrome ou Edge, menu ⋮ → **« Installer la page en tant qu'application »** pour avoir une icône sur le bureau ou l'écran d'accueil.
+
+---
+
+## 6. Organiser une saison (page admin)
+
+### Dans l'application (le président de la ligue)
+
+1. **Créer la ligue** (bouton ➕), puis partager le **code d'invitation** (onglet 👥 Ligue).
+2. Les potes **rejoignent** avec le code (2 à 8 managers, nombre pair pour lancer la saison).
+3. **Mercato** : chacun pose ses enchères secrètes. Le président clique **« Clôturer le tour »** : les plus grosses offres gagnent, et un nouveau tour s'ouvre pour les joueurs restants. Recommence jusqu'à ce que tout le monde ait au moins 15 joueurs.
+4. **🚀 Lancer la saison** (onglet 👥 Ligue) : le calendrier aller-retour est généré.
+5. Chaque semaine, chaque manager aligne son XV + 8 remplaçants et choisit éventuellement une carte bonus, **avant le 1er coup d'envoi** de la journée.
+
+### Sur la page /admin (toi, l'hébergeur)
+
+<img src="docs/screenshots/15-admin.png" width="600">
+
+**Chaque week-end :**
+
+1. **Dates** : vérifie la date du 1er coup d'envoi de la journée, puis clique 💾. Les compositions se verrouillent à cette heure-là et les cartes sont révélées.
+2. **Après les matchs**, importe les notes de la journée en CSV. Tu peux le préparer dans Excel puis « Enregistrer sous → CSV » :
+   ```
+   journee;prenom;nom;club;minutes;note;essais;transformations;penalites;drops
+   1;Antoine;Dupont;Stade Toulousain;80;8.5;1;0;0;0
+   ```
+   - La note est sur 10 (par exemple les notes des journaux ou la tienne).
+   - Un joueur absent du fichier = n'a pas joué (il sera remplacé par un remplaçant de sa ligne).
+3. Clique **⚙️ Calculer** : tous les matchs de toutes les ligues sont calculés, et le classement se met à jour.
+
+Pour tester sans vraies notes : **🎲 Simuler**, qui génère des notes aléatoires.
+Le président d'une ligue peut aussi lancer le calcul depuis l'onglet 🏆 Classement.
+
+**Importer les joueurs** (avant la saison) :
+
+```
+prenom;nom;club;poste;prix
+Antoine;Dupont;Stade Toulousain;DM;45
+```
+
+- Postes : `PIL` (pilier), `TAL` (talonneur), `2L` (2ᵉ ligne), `3L` (3ᵉ ligne), `DM` (demi de mêlée), `DO` (demi d'ouverture), `CEN` (centre), `AIL` (ailier), `ARR` (arrière).
+- Les mots « pilier », « ailier »… sont aussi acceptés.
+- Le prix est l'enchère minimum, avec un budget de 500 par manager.
+
+---
+
+## 7. Règles du jeu
+
+| | |
+|---|---|
+| **Mercato à l'aveugle** | Enchères secrètes. La plus haute offre gagne (à égalité, la plus ancienne). Un joueur n'appartient qu'à un seul manager. Budget 500, 25 joueurs max. Libérer un joueur rembourse 50 % de son prix. |
+| **Points d'un joueur** | Essai 5, transformation 2, pénalité 3, drop 3. |
+| **Essai virtuel** | Note ≥ 7,5 **et** supérieure à la moyenne défensive de la ligne adverse (avants contre avants, trois-quarts contre trois-quarts) → +5 points (si pas déjà d'essai réel). |
+| **Remplacement auto** | Titulaire absent ou noté < 4,5 → remplacé par le meilleur remplaçant de la même ligne (s'il a mieux fait). |
+| **Classement** | Victoire 4, nul 2. Bonus offensif +1 (vainqueur avec 3 essais d'écart ou plus). Bonus défensif +1 (défaite de 5 points ou moins). |
+
+**Cartes bonus** (1 par journée, 2 utilisations de chaque par saison) :
+
+| Carte | Effet |
+|---|---|
+| 🌀 La Chistera | Double les points de la charnière (n°9 et n°10) |
+| 🚌 Le Bus devant l'en-but | +1,0 à ta moyenne défensive (bloque les essais virtuels adverses) |
+| 🟧 Le Carton Orange | −1,5 à la note du meilleur joueur adverse |
+| ⏱️ Le Coaching de la 50ᵉ | Seuil de remplacement auto relevé à 5,5 |
+| 🍻 La Troisième Mi-Temps | +1 point au classement en cas de victoire |
+
+Les cartes sont révélées au coup d'envoi. Si les deux adversaires jouent **la même carte**, elles s'annulent et sont remboursées.
+
+---
+
+## 8. Compiler une nouvelle version de l'APK (GitHub)
+
+GitHub compile l'APK tout seul, sans Android Studio et sans compte Expo :
+
+- **Publier une version** : onglet **Actions** → **APK Android** → **Run workflow** → mets une version (ex. `0.2.0`) → **Run**. Au bout d'environ 15 minutes, l'APK apparaît dans **Releases**.
+- Ou crée un tag :
+  ```bash
+  git tag v0.2.0
+  ```
+  ```bash
+  git push origin v0.2.0
+  ```
+- Sans version, l'APK est simplement disponible en « artifact » en bas de la page du run (pour tester).
+
+**Pré-remplir l'adresse du serveur dans l'APK** : sur GitHub, **Settings → Secrets and variables → Actions → onglet Variables → New repository variable**. Nom `BREMUS_SERVER_URL`, valeur `https://bremus.ton-domaine.fr`. Les APK suivants proposeront directement cette adresse.
+
+**Signature (facultatif)** : par défaut l'APK est signé avec la clé de debug standard d'Android. Ça suffit pour une bêta entre potes, et les mises à jour s'installent par-dessus. Pour signer avec ta propre clé :
+
+1. Génère la clé (Java requis) :
+   ```bash
+   keytool -genkeypair -v -keystore bremus.keystore -alias bremus -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. Encode-la en base64. Sous Windows :
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("bremus.keystore")) | Set-Clipboard
+   ```
+3. Ajoute 4 **secrets** (Settings → Secrets and variables → Actions → New repository secret) :
+   - `ANDROID_KEYSTORE_BASE64` : le contenu copié à l'étape 2
+   - `ANDROID_KEYSTORE_PASSWORD` : le mot de passe du keystore
+   - `ANDROID_KEY_ALIAS` : `bremus`
+   - `ANDROID_KEY_PASSWORD` : le mot de passe de la clé
+4. ⚠️ Change de clé une seule fois : les testeurs devront **désinstaller** l'ancienne version avant d'installer la première APK signée avec ta clé. Garde `bremus.keystore` précieusement et **ne le mets jamais dans Git**.
+
+---
+
+## 9. Sauvegardes et mises à jour
+
+**Sauvegarde** : toute la partie est dans le dossier `data/` à côté de `docker-compose.yml`. Pour en faire une copie datée :
+
+```bash
+docker compose stop bremus
+```
+
+```bash
+tar czf bremus-$(date +%F).tar.gz data
+```
+
+```bash
+docker compose start bremus
+```
+
+Copie ensuite le fichier `.tar.gz` ailleurs.
+
+**Mettre à jour le serveur** :
+
+```bash
+git pull
+```
+
+```bash
+docker compose --profile tunnel up -d --build
+```
+
+Tes données sont conservées.
+
+**Mettre à jour l'app Android** : télécharge la nouvelle APK depuis Releases, puis `adb install -r mon-bremus-X.Y.Z.apk`. La version web, elle, se met à jour toute seule avec le serveur.
+
+---
+
+## 10. Dépannage
+
+| Problème | Solution |
+|---|---|
+| `npx expo start` est très long puis plante | Vide le cache avec `npx expo start -c`. Vérifie `node -v` (≥ 22.18). Supprime `node_modules` puis relance `npm install`. Teste d'abord `npx expo start --web`. |
+| `--tunnel` refuse de démarrer | Il faut un compte Expo : `npx expo login`. Sinon, mets PC et téléphone sur le même Wi-Fi. |
+| L'app dit « Serveur injoignable » | Vérifie l'adresse (avec `https://`). Ouvre-la dans le navigateur du téléphone : `https://…/api/health` doit afficher `{"ok":true}`. |
+| `adb devices` n'affiche rien | Essaie un autre câble USB (certains ne font que la charge). Accepte la fenêtre sur le téléphone. Sous Windows, installe le pilote USB du fabricant si besoin. |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | L'ancienne version est signée avec une autre clé : `adb uninstall fr.monbremus.app`, puis réinstalle. |
+| Mot de passe oublié sans SMTP configuré | Le code à 6 chiffres s'affiche dans les logs : `docker compose logs bremus \| grep -i code`. |
+| Le conteneur redémarre en boucle | `docker compose logs bremus`. Souvent, `JWT_SECRET` ou `ADMIN_KEY` sont trop courts (le serveur le dit). |
+| « Il faut un nombre pair de managers » | Le calendrier en duels 1 contre 1 demande 2, 4, 6 ou 8 managers. |
+
+---
+
+## Développement
+
+```bash
+cd server
+npm test
+```
+
+Lance les tests du moteur de score et un scénario complet de ligue à 8.
+
+```bash
+cd server
+npm run typecheck
+```
+
+```bash
+cd mobile
+npx tsc --noEmit
+```
+
+---
+
+*Mon Brémus est un jeu indépendant, sans aucun lien avec la Ligue Nationale de Rugby (LNR), la Fédération Française de Rugby (FFR) ou les clubs du Top 14.*
