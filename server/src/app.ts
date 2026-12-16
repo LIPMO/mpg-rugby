@@ -19,6 +19,7 @@ import { getLineup, saveLineup } from './services/lineups.ts';
 import { cancelBid, getRoster, listClubs, listPlayers, mercatoState, placeBid, releasePlayer, resolveRound } from './services/mercato.ts';
 import { adminDeleteAccount, changePassword, deleteAccount, login, publicUser, register, type UserRow } from './services/users.ts';
 import { ancienneAdresseAppli, page404, registerSite } from './site.ts';
+import { MODULES } from './routes/index.ts';
 
 const publicDir = resolve(new URL('../public', import.meta.url).pathname);
 
@@ -75,6 +76,9 @@ export function buildApp(opts: AppOptions) {
     rateLimit(req, 'admin', 300, 10 * 60 * 1000);
     if (req.headers['x-admin-key'] !== config.adminKey) throw new HttpError(401, 'Clé admin invalide');
   }
+
+  // Modules de routes (src/routes/*.ts)
+  for (const register of MODULES) register(app, { db, currentUser, requireAdmin, rateLimit });
 
   // ---------- Infos générales ----------
   app.get('/api/health', async () => ({ ok: true, version: process.env.BREMUS_VERSION ?? 'dev' }));

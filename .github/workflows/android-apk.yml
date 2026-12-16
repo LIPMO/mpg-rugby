@@ -2,7 +2,8 @@
 #  - Crée un tag "v0.2.0" (ou lance le workflow à la main) → nouvelle Release avec :
 #      mon-bremus-<version>.apk  → à installer directement (ADB / téléchargement), signé avec la clé standard
 #      mon-bremus-<version>.aab  → à envoyer sur la Google Play Console, signé avec TA clé d'importation
-#  - Variable de dépôt facultative BREMUS_SERVER_URL : adresse du serveur pré-remplie dans l'app
+#  - Adresse du serveur intégrée à l'app (serveur par défaut) : champ « serveur » au lancement manuel,
+#    sinon variable de dépôt BREMUS_SERVER_URL (Settings → Secrets and variables → Actions → Variables)
 #  - Secrets pour l'AAB (clé créée avec scripts/creer-cle-android.sh) : ANDROID_KEYSTORE_BASE64,
 #    ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Sans eux, pas d'AAB (le Play Store
 #    refuse les fichiers signés avec la clé de debug), mais l'APK est quand même produit.
@@ -15,6 +16,10 @@ on:
     inputs:
       version:
         description: "Version (ex. 0.2.0) — crée la Release v<version>. Laisse vide pour un simple test."
+        required: false
+        default: ''
+      serveur:
+        description: "Adresse de ton serveur intégrée à l'appli (ex. https://bremus.mondomaine.fr). Vide = variable BREMUS_SERVER_URL."
         required: false
         default: ''
 
@@ -68,14 +73,14 @@ jobs:
       - name: Génération du projet Android
         run: npx expo prebuild --platform android --no-install
         env:
-          EXPO_PUBLIC_API_URL: ${{ vars.BREMUS_SERVER_URL }}
+          EXPO_PUBLIC_API_URL: ${{ inputs.serveur || vars.BREMUS_SERVER_URL }}
 
       # APK : toujours signé avec la clé standard (la même à chaque build), pour que tes potes
       # puissent mettre à jour par-dessus avec "adb install -r" sans jamais désinstaller.
       - name: Compilation de l'APK
         working-directory: mobile/android
         env:
-          EXPO_PUBLIC_API_URL: ${{ vars.BREMUS_SERVER_URL }}
+          EXPO_PUBLIC_API_URL: ${{ inputs.serveur || vars.BREMUS_SERVER_URL }}
           NODE_ENV: production
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
@@ -112,7 +117,7 @@ jobs:
         if: steps.key.outputs.path != ''
         working-directory: mobile/android
         env:
-          EXPO_PUBLIC_API_URL: ${{ vars.BREMUS_SERVER_URL }}
+          EXPO_PUBLIC_API_URL: ${{ inputs.serveur || vars.BREMUS_SERVER_URL }}
           NODE_ENV: production
           BREMUS_KEYSTORE: ${{ steps.key.outputs.path }}
           BREMUS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

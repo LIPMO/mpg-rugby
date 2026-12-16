@@ -15,7 +15,22 @@ export function openDb(path: string): Db {
   migrate(db);
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(readFileSync(schemaPath, 'utf8'));
+  addColumns(db);
   return db;
+}
+
+/**
+ * Colonnes ajoutées après coup à des tables existantes : [table, colonne, définition SQL].
+ * Ajoute une ligne ici au lieu de modifier un CREATE TABLE (les bases déjà créées seront mises à niveau).
+ */
+export const EXTRA_COLUMNS: [string, string, string][] = [
+];
+
+function addColumns(db: Db) {
+  for (const [table, column, def] of EXTRA_COLUMNS) {
+    const cols = (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+    if (!cols.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${def}`);
+  }
 }
 
 /** Met à niveau une base créée par une ancienne version (avant que les tables soient recréées). */
