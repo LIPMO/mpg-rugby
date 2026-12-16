@@ -156,3 +156,26 @@ export function gameweeksReadyToClose(db: Db, hours: number) {
     [limit],
   ).map((g) => g.number);
 }
+
+/** Modération du Comptoir : derniers messages écrits par les managers (toutes ligues). */
+export function listRecentMessages(db: Db, limit = 100) {
+  return all(
+    db,
+    `SELECT m.id, m.body, m.created_at, m.league_id, l.name AS league_name,
+            COALESCE(lm.team_name, 'Équipe supprimée') AS team_name, u.username
+       FROM league_messages m
+       JOIN leagues l ON l.id = m.league_id
+       LEFT JOIN league_members lm ON lm.id = m.member_id
+       LEFT JOIN users u ON u.id = lm.user_id
+      WHERE m.kind = 'chat'
+      ORDER BY m.id DESC LIMIT ?`,
+    [limit],
+  );
+}
+
+/** Retire un message du Comptoir (contenu contraire aux conditions d'utilisation, ou demande de son auteur). */
+export function deleteMessage(db: Db, messageId: number) {
+  const r = run(db, "DELETE FROM league_messages WHERE id = ? AND kind = 'chat'", [messageId]);
+  if (r.changes === 0) throw badRequest('Message introuvable');
+  return { deleted: messageId };
+}

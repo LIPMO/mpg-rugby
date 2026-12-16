@@ -173,6 +173,11 @@ if [ -z "$contact_actuel" ] || [ -n "${BREMUS_CONTACT:-}" ]; then
   contact="$(demander "E-mail de contact pour les pages légales (facultatif)" "${BREMUS_CONTACT:-}")"
   [ -n "$contact" ] && env_set CONTACT_EMAIL "$contact"
 fi
+if [ -z "$(env_get LEGAL_NOM)" ] || [ -n "${BREMUS_LEGAL_NOM:-}" ]; then
+  info "Les mentions légales du site doivent indiquer qui l'édite (ton nom, ou celui de ton asso)."
+  legal_nom="$(demander "Nom de l'éditeur du site (facultatif, modifiable plus tard dans .env)" "${BREMUS_LEGAL_NOM:-}")"
+  [ -n "$legal_nom" ] && env_set LEGAL_NOM "$legal_nom"
+fi
 
 if [ $NOUVEAU -eq 1 ]; then
   if oui_non "Créer 420 joueurs fictifs pour tester tout de suite ?" "${BREMUS_DEMO:-oui}"; then env_set SEED_DEMO true; else env_set SEED_DEMO false; fi
@@ -608,7 +613,8 @@ URL_JEU="${ADRESSE:-http://${IP_LOCALE:-IP-DU-SERVEUR}:$PORT}"
 {
   echo "Mon Brémus — installé le $(date '+%d/%m/%Y à %H:%M') dans $DIR"
   echo
-  echo "Le jeu (web, PC, téléphone)  : $URL_JEU"
+  echo "Site de présentation         : $URL_JEU"
+  echo "Le jeu (web, PC, téléphone)  : $URL_JEU/jouer/"
   echo "Administration               : $URL_JEU/admin"
   echo "Clé d'administration         : $ADMIN_KEY"
   echo "Adresse à taper dans l'appli : $URL_JEU"

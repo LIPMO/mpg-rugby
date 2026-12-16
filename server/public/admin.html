@@ -80,6 +80,15 @@
     </div>
 
     <div class="card">
+      <h2>💬 Modération du Comptoir</h2>
+      <p class="muted">Les 100 derniers messages écrits par les managers, toutes ligues confondues. Retire un message insultant, illicite, ou dont l'auteur demande l'effacement.</p>
+      <table>
+        <thead><tr><th>Date</th><th>Ligue</th><th>Auteur</th><th>Message</th><th></th></tr></thead>
+        <tbody id="messages"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
       <h2>👥 Importer des joueurs (CSV)</h2>
       <p class="muted">Colonnes : <code>prenom;nom;club;poste;prix</code>. Postes : PIL, TAL, 2L, 3L, DM, DO, CEN, AIL, ARR (ou « pilier », « talonneur », « ailier »…). Un joueur existant (même prénom + nom + club) est mis à jour. Séparateur <code>;</code> ou <code>,</code> (export Excel OK).</p>
       <div class="row" style="margin-bottom:8px"><input type="file" accept=".csv,text/csv" onchange="loadFile(this, 'playersCsv')"><button class="secondary" onclick="example('playersCsv')">Exemple</button></div>
@@ -154,7 +163,18 @@
     const status = { mercato: 'Mercato', season: 'Saison en cours', finished: 'Terminée' };
     $('leagues').innerHTML = o.leagues.map((l) => `<tr><td>${l.id}</td><td>${esc(l.name)}</td><td>${status[l.status] || l.status}</td><td>${l.members}/8</td><td><code>${l.invite_code}</code></td><td>${l.status === 'mercato' ? l.mercato_round : '—'}</td><td><button class="danger" title="Supprimer la ligue" onclick="deleteLeague(${l.id})">🗑️</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Aucune ligue pour l’instant.</td></tr>';
     const users = await api('GET', '/users');
-    $('users').innerHTML = users.map((u) => `<tr><td>${u.id}</td><td>${esc(u.username)}</td><td>${u.must_change_password ? '<span class="muted">⏳ provisoire, pas encore changé</span>' : '✅ personnel'}</td><td>${u.leagues}</td><td>${new Date(u.created_at).toLocaleDateString('fr-FR')}</td><td><button class="secondary" onclick="resetPassword(${u.id})">🔑 Mot de passe provisoire</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucun compte.</td></tr>';
+    $('users').innerHTML = users.map((u) => `<tr><td>${u.id}</td><td>${esc(u.username)}</td><td>${u.must_change_password ? '<span class="muted">⏳ provisoire, pas encore changé</span>' : '✅ personnel'}</td><td>${u.leagues}</td><td>${new Date(u.created_at).toLocaleDateString('fr-FR')}</td><td class="row"><button class="secondary" onclick="resetPassword(${u.id})">🔑 Mot de passe provisoire</button><button class="danger" title="Supprimer le compte" onclick="deleteUser(${u.id}, '${esc(u.username).replace(/'/g, '&#39;')}')">🗑️</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucun compte.</td></tr>';
+  }
+    const msgs = await api('GET', '/messages');
+    $('messages').innerHTML = msgs.map((m) => `<tr><td class="muted">${new Date(m.created_at).toLocaleString('fr-FR')}</td><td>${esc(m.league_name)}</td><td>${esc(m.team_name)}${m.username ? `<br><span class="muted">${esc(m.username)}</span>` : ''}</td><td style="white-space:pre-wrap;max-width:420px">${esc(m.body)}</td><td><button class="danger" title="Retirer ce message" onclick="deleteMsg(${m.id})">🗑️</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Aucun message.</td></tr>';
+  }
+  async function deleteMsg(id) {
+    if (!confirm('Retirer ce message du Comptoir ? Il disparaîtra pour tous les membres de la ligue.')) return;
+    try { await api('DELETE', `/messages/${id}`); toast('Message retiré'); load(); } catch (e) { toast(e.message, false); }
+  }
+  async function deleteUser(id, name) {
+    if (prompt(`Supprimer définitivement le compte « ${name} » ?\nSes équipes restent dans les ligues sous le nom « Équipe supprimée » (matchs joués conservés).\nTape SUPPRIMER pour confirmer.`) !== 'SUPPRIMER') return;
+    try { await api('DELETE', `/users/${id}`); toast('Compte supprimé'); load(); } catch (e) { toast(e.message, false); }
   }
   async function resetPassword(id) {
     if (!confirm('Générer un mot de passe provisoire ? Le compte sera déconnecté de tous ses appareils et devra choisir un nouveau mot de passe à la connexion.')) return;

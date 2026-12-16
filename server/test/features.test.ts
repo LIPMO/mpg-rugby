@@ -72,6 +72,18 @@ test('comptoir, fiches joueurs, stats, accueil et admin', async () => {
     assert.equal((await call('PUT', `/api/leagues/${league.id}/lineup`, t, { gameweek: gw, slots, card: null })).status, 200);
   }
   assert.equal((await call('GET', '/api/leagues', tokens[1])).json[0].next_match.lineup_saved, true);
+  // Un joueur libéré après l'enregistrement de la compo n'y figure plus (il ne peut plus marquer pour son ancien manager).
+  {
+    const before = (await call('GET', `/api/leagues/${league.id}/lineup`, tokens[1])).json;
+    const [slot, playerId] = Object.entries(before.slots as Record<string, number | null>).find(([, v]) => v)!;
+    assert.equal((await call('POST', `/api/leagues/${league.id}/release`, tokens[1], { playerId })).status, 200);
+    const after = (await call('GET', `/api/leagues/${league.id}/lineup`, tokens[1])).json;
+    assert.equal(after.slots[slot], null, 'place laissée vide');
+    // On le rachète pour la suite du test
+    const price = all<{ price: number }>(db, 'SELECT price FROM real_players WHERE id = ?', [playerId])[0].price;
+    assert.equal((await call('POST', `/api/leagues/${league.id}/bids`, tokens[1], { playerId, amount: price })).status, 200);
+    await call('POST', `/api/leagues/${league.id}/mercato/resolve`, tokens[0]);
+  }
   run(db, 'UPDATE gameweeks SET first_kickoff = ? WHERE number = ?', [new Date(Date.now() - 50 * 3600_000).toISOString(), gw]);
   await call('POST', '/api/admin/stats/simulate', undefined, { gameweek: gw }, admin);
   assert.deepEqual(gameweeksReadyToClose(db, 48), [gw], 'prête pour le calcul automatique');

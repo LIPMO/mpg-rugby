@@ -27,6 +27,16 @@ export const config = {
    * Appli TWA (site web emballé en appli Android) : nom du paquet et empreinte(s) SHA-256
    * de sa clé de signature, publiés dans /.well-known/assetlinks.json pour retirer la barre d'adresse.
    */
+  /**
+   * Site de présentation (/, /regles, /cgu…). SITE_ENABLED=false : l'accueil renvoie directement vers le jeu.
+   * SITE_INDEXABLE=false : demande aux moteurs de recherche de ne rien indexer (instance privée).
+   */
+  siteEnabled: (process.env.SITE_ENABLED ?? 'true') !== 'false',
+  siteIndexable: (process.env.SITE_INDEXABLE ?? 'true') !== 'false',
+  /** Mentions légales : qui édite le site (la personne qui héberge le jeu) et chez qui. Vide = « à compléter ». */
+  legalNom: (process.env.LEGAL_NOM ?? '').trim(),
+  legalAdresse: (process.env.LEGAL_ADRESSE ?? '').trim(),
+  legalHebergeur: (process.env.LEGAL_HEBERGEUR ?? '').trim(),
   twaPackage: process.env.TWA_PACKAGE ?? 'fr.monbremus.twa',
   twaFingerprints: (process.env.TWA_SHA256 ?? '')
     .split(/[\s,;]+/)

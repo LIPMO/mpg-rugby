@@ -1,7 +1,7 @@
 // Génère twa/projet/twa-manifest.json pour Bubblewrap (appli Android « TWA » = le site web en plein écran).
 // Usage : node twa/generer-manifeste.mjs https://bremus.mondomaine.fr 0.3.0 300 [http://localhost:8765]
 //   3e argument : versionCode (entier toujours croissant pour pouvoir mettre à jour l'appli)
-//   4e argument : où télécharger les icônes (par défaut : le serveur lui-même)
+//   4e argument : dossier où télécharger les icônes (par défaut : <adresse>/jouer, là où le serveur sert l'appli)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const [, , adresse, version = '0.1.0', versionCode = '1', iconBase] = process.argv;
@@ -21,7 +21,7 @@ if (url.protocol !== 'https:') {
   process.exit(1);
 }
 const host = url.host;
-const icons = (iconBase ?? url.origin).replace(/\/$/, '');
+const icons = (iconBase ?? `${url.origin}/jouer`).replace(/\/$/, '');
 const web = JSON.parse(readFileSync(new URL('../mobile/public/manifest.webmanifest', import.meta.url), 'utf8'));
 const color = web.theme_color.toUpperCase();
 
@@ -40,7 +40,7 @@ const manifest = {
   navigationDividerColorDark: color,
   backgroundColor: web.background_color.toUpperCase(),
   enableNotifications: true,
-  startUrl: '/?source=twa',
+  startUrl: '/jouer/?source=twa',
   iconUrl: `${icons}/icons/icon-512.png`,
   maskableIconUrl: `${icons}/icons/maskable-512.png`,
   splashScreenFadeOutDuration: 300,

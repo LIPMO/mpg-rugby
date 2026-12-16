@@ -311,7 +311,9 @@ Pas besoin de Firebase ni de compte Google : les rappels sont programmés dans l
 
 ## 5. Jouer sur PC / navigateur (et appli installable)
 
-Ouvre simplement **https://bremus.ton-domaine.fr** dans Chrome, Firefox, Edge ou Safari. Ça marche aussi sur iPhone, sans App Store. L'adresse du serveur est automatique.
+**https://bremus.ton-domaine.fr** ouvre le **site de présentation** (accueil, règles, installation, FAQ, pages légales). Le jeu lui-même est à **https://bremus.ton-domaine.fr/jouer/** (bouton « Jouer » en haut du site) : ouvre-le dans Chrome, Firefox, Edge ou Safari. Ça marche aussi sur iPhone, sans App Store. L'adresse du serveur est automatique.
+
+Le site est prêt pour Google (titres, descriptions, `sitemap.xml`, `robots.txt`, aperçus de partage). Avant de l'ouvrir au public, remplis dans `.env` : `LEGAL_NOM`, `LEGAL_ADRESSE`, `LEGAL_HEBERGEUR` (mentions légales obligatoires) et `CONTACT_EMAIL`, puis `bash scripts/bremus.sh redemarrer`. Pour une ligue discrète : `SITE_INDEXABLE=false` (pas de référencement) ou `SITE_ENABLED=false` (l'adresse principale ouvre directement le jeu). Le détail est dans [docs/SITE.md](docs/SITE.md).
 
 Le site est une **appli web installable** (PWA) : dans Chrome ou Edge, un bandeau **📲 Installer Mon Brémus** apparaît sur l'accueil (ou menu ⋮ → **« Installer Mon Brémus »**). Tu obtiens une icône sur le bureau / l'écran d'accueil et une fenêtre plein écran, sans barre d'adresse. Sans réseau, une page « Pas de réseau » s'affiche au lieu de l'erreur du navigateur.
 
@@ -482,8 +484,8 @@ Le workflow vérifie que l'AAB n'est pas signé avec la clé de debug, sinon il 
 2. **Créer une application** → nom « Mon Brémus », langue française, **Jeu**, **Gratuit**.
 3. Laisse activée la **signature d'application par Google Play** (proposée par défaut) : Google garde la clé finale, et la tienne sert seulement à « importer ».
 4. Remplis les fiches obligatoires du tableau de bord :
-   - **Règles de confidentialité** : `https://ton-domaine/legal/privacy.html`
-   - **Suppression du compte** : `https://ton-domaine/legal/delete-account.html` (et la suppression existe aussi dans l'app : Réglages)
+   - **Règles de confidentialité** : `https://ton-domaine/confidentialite`
+   - **Suppression du compte** : `https://ton-domaine/suppression-compte` (et la suppression existe aussi dans l'app : Réglages)
    - **Accès à l'application** : l'app demande un compte → fournis un compte de test (pseudo + mot de passe) et l'adresse du serveur
    - **Sécurité des données** : seuls un nom d'utilisateur et un mot de passe sont collectés (pas d'e-mail), aucune donnée partagée avec des tiers, chiffrement en transit (HTTPS via Cloudflare), suppression possible
    - **Classification du contenu** : jeu, sans violence, sans argent réel (pas de pari, pas d'achat)

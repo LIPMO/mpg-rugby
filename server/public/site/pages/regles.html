@@ -1,0 +1,359 @@
+<!--
+titre: Règles du jeu — Mon Brémus, le fantasy rugby entre potes
+description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du XV, essais virtuels, remplacements auto, bonus au classement et les 5 cartes bonus détaillées.
+-->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Règles du jeu Mon Brémus",
+  "description": "Règles complètes du fantasy rugby Mon Brémus : ligue privée, mercato à l'aveugle, composition du XV, barème des points, essais virtuels, remplacements automatiques, classement, bonus et cartes bonus.",
+  "url": "{{SITE_URL}}/regles",
+  "image": "{{SITE_URL}}/site/img/partage.png",
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "isPartOf": { "@type": "WebSite", "name": "Mon Brémus", "url": "{{SITE_URL}}/" },
+  "about": { "@type": "Thing", "name": "Fantasy rugby" }
+}
+</script>
+<section class="page-titre">
+  <div class="conteneur">
+    <nav class="fil" aria-label="Fil d'Ariane"><a href="/">Accueil</a> › Règles</nav>
+    <h1>Règles du jeu</h1>
+    <p>Tout ce qu'il faut savoir pour recruter, aligner ton XV et chambrer tes potes au Comptoir. Les règles décrites ici sont exactement celles que le serveur applique.</p>
+  </div>
+</section>
+
+<div class="conteneur">
+  <div class="mise-en-page">
+    <nav class="sommaire" aria-label="Sommaire">
+      <strong>Sommaire</strong>
+      <ol>
+        <li><a href="#en-bref">L'essentiel en 1 minute</a></li>
+        <li><a href="#ligue">La ligue</a></li>
+        <li><a href="#mercato">Le mercato à l'aveugle</a></li>
+        <li><a href="#effectif">Ton effectif</a></li>
+        <li><a href="#composition">La compo du XV</a></li>
+        <li><a href="#points">Les points d'un joueur</a></li>
+        <li><a href="#essais-virtuels">Les essais virtuels</a></li>
+        <li><a href="#remplacements">Les remplacements auto</a></li>
+        <li><a href="#match">Le calcul d'un match</a></li>
+        <li><a href="#exemple">Exemple chiffré</a></li>
+        <li><a href="#classement">Le classement</a></li>
+        <li><a href="#cartes">Les cartes bonus</a></li>
+        <li><a href="#saison">La saison</a></li>
+      </ol>
+    </nav>
+
+    <article class="prose">
+      <h2 id="en-bref">1. L'essentiel en 1 minute</h2>
+      <ol class="etapes">
+        <li><strong>Monte ta ligue</strong> privée avec tes potes (jusqu'à 8 managers) grâce à un code d'invitation.</li>
+        <li><strong>Recrute</strong> de vrais joueurs du Top 14 au mercato à l'aveugle : enchères secrètes, budget de 500, un joueur n'appartient qu'à un seul manager.</li>
+        <li><strong>Aligne ton XV</strong> et 8 remplaçants avant le premier coup d'envoi de chaque journée, et joue une carte bonus si tu veux.</li>
+        <li><strong>Affronte un pote</strong> en 1 contre 1 : les vraies stats (essais, coups de pied) et les notes de tes joueurs décident du score.</li>
+        <li><strong>Grimpe au classement</strong> d'un championnat aller-retour, bonus compris. Le premier soulève le Brémus.</li>
+      </ol>
+      <div class="encadre encadre-vert">
+        <p>Mon Brémus est <strong>gratuit</strong> : pas d'argent réel, pas de pari, pas d'achat intégré. Le « budget » et les « enchères » sont des points de jeu, rien de plus.</p>
+      </div>
+
+      <h2 id="ligue">2. La ligue</h2>
+      <ul>
+        <li>Une ligue est <strong>privée</strong>. Celui qui la crée en devient le <strong>président</strong> et choisit le nom de la ligue (3 à 40 caractères) et celui de son équipe (2 à 40 caractères).</li>
+        <li>La ligue reçoit un <strong>code d'invitation</strong> de 6 caractères (lettres et chiffres, sans les caractères qu'on confond comme O/0 ou I/1). Tes potes le saisissent dans l'appli pour rejoindre la ligue avec leur propre nom d'équipe.</li>
+        <li>Une ligue accueille <strong>jusqu'à 8 managers</strong>. On ne peut la rejoindre que <strong>pendant la phase de mercato</strong>, avant le lancement de la saison.</li>
+        <li>Pour lancer la saison, il faut un <strong>nombre pair</strong> de managers : 2, 4, 6 ou 8.</li>
+      </ul>
+      <h3>Le rôle du président</h3>
+      <p>Le président a trois boutons que les autres n'ont pas :</p>
+      <ul>
+        <li><strong>Clôturer un tour de mercato</strong> (résoudre les enchères) ;</li>
+        <li><strong>Lancer la saison</strong> (le calendrier est alors généré) ;</li>
+        <li><strong>Calculer une journée</strong> pour sa ligue, depuis l'onglet Classement, une fois les notes importées par l'administrateur du serveur.</li>
+      </ul>
+      <p>Si le président supprime son compte, la présidence passe automatiquement au manager arrivé le plus tôt dans la ligue.</p>
+
+      <h2 id="mercato">3. Le mercato à l'aveugle</h2>
+      <p>Pas de draft, pas de liste d'attente : chacun enchérit en secret, et c'est la plus grosse offre qui emporte le joueur.</p>
+
+      <h3>Le budget</h3>
+      <p>Chaque manager démarre avec un <strong>budget de 500</strong>. Chaque joueur réel a un <strong>prix</strong> (sa cote), fixé par l'administrateur du serveur : c'est l'<strong>enchère minimum</strong> pour ce joueur. Le budget qui te reste après un tour est conservé pour les tours suivants.</p>
+
+      <h3>Poser une enchère</h3>
+      <ul>
+        <li>Une enchère est un <strong>nombre entier</strong>, au moins égal au prix du joueur.</li>
+        <li>Le <strong>total de tes enchères en cours</strong> ne peut pas dépasser ton budget restant. L'appli t'affiche ton budget, le montant « engagé » et ce qui reste « disponible ».</li>
+        <li>Tu peux <strong>modifier</strong> le montant d'une enchère (une seule enchère par joueur et par tour) ou l'<strong>annuler</strong> tant que le tour n'est pas clôturé.</li>
+        <li>Impossible d'enchérir sur un joueur qui appartient déjà à un manager de ta ligue.</li>
+        <li>Garde-fou : ton effectif plus tes enchères en cours ne peuvent pas dépasser 35 (soit 10 de plus que l'effectif maximum).</li>
+      </ul>
+      <div class="encadre">
+        <p><strong>Ce que voient les autres pendant le tour :</strong> seulement le <em>nombre</em> d'enchères posées par chaque équipe. Ni les joueurs visés, ni les montants.</p>
+      </div>
+
+      <h3>La résolution d'un tour</h3>
+      <p>Quand le président clique sur « Clôturer le tour », le serveur prend <strong>toutes les enchères du tour</strong>, de la plus grosse à la plus petite, et les traite une par une :</p>
+      <ol>
+        <li>Si le joueur est encore libre, que le manager a assez de budget et que son effectif n'est pas plein (moins de 25 joueurs), l'enchère est <strong>gagnée</strong> : le joueur rejoint son effectif et le manager paie <strong>exactement le montant de son enchère</strong>.</li>
+        <li>Sinon, l'enchère est <strong>perdue</strong> et ne coûte rien. Si c'était la meilleure offre sur ce joueur (par exemple parce que l'effectif de son auteur est plein), c'est l'enchère suivante sur ce même joueur qui a sa chance.</li>
+      </ol>
+      <p>Une fois le tour clôturé, <strong>toutes les enchères du tour sont dévoilées</strong> (qui a misé combien sur qui), le speaker annonce les plus gros coups au Comptoir et un nouveau tour s'ouvre pour les joueurs restés libres.</p>
+
+      <h3>Égalité</h3>
+      <p>À montant égal, c'est l'<strong>enchère la plus ancienne</strong> qui gagne. Attention : modifier le montant d'une enchère la date à nouveau, elle perd donc son ancienneté.</p>
+
+      <h3>Un joueur, un seul manager</h3>
+      <p>Dans une ligue, un joueur réel n'appartient qu'à <strong>un seul manager</strong>. Le même joueur peut en revanche être dans ton équipe dans une ligue et chez quelqu'un d'autre dans une autre ligue.</p>
+
+      <h3>Combien de tours ?</h3>
+      <p>Autant que le président le souhaite. Le mercato <strong>reste ouvert pendant la saison</strong> : tu peux continuer à enchérir sur les joueurs libres, et le président continue de clôturer des tours. Au lancement de la saison, les enchères encore en attente sont annulées. Le mercato ferme quand la saison est terminée.</p>
+
+      <h2 id="effectif">4. Ton effectif</h2>
+      <ul>
+        <li><strong>25 joueurs maximum</strong>.</li>
+        <li>Le jeu ne bloque pas en dessous d'un minimum, mais vise <strong>au moins 15 joueurs</strong> couvrant tous les postes, et idéalement 23 pour avoir un banc complet.</li>
+        <li><strong>Libérer un joueur</strong> te rembourse <strong>50 % du prix que tu l'as payé</strong>, arrondi à l'unité inférieure (un joueur payé 25 rapporte 12). Le joueur redevient libre pour tout le monde. C'est impossible pendant une journée en cours (coup d'envoi passé, journée pas encore calculée).</li>
+      </ul>
+
+      <h2 id="composition">5. La compo du XV</h2>
+      <p>Pour chaque journée, tu alignes <strong>15 titulaires (n°1 à 15)</strong> et <strong>8 remplaçants (n°16 à 23)</strong> choisis dans ton effectif. Un joueur n'occupe qu'un seul numéro.</p>
+
+      <h3>Les postes et les lignes</h3>
+      <p>Le jeu compte neuf postes : pilier, talonneur, 2<sup>e</sup> ligne, 3<sup>e</sup> ligne, demi de mêlée, demi d'ouverture, centre, ailier, arrière. Ils se répartissent en deux <strong>lignes</strong> :</p>
+      <ul>
+        <li><strong>Avants</strong> : piliers, talonneurs, 2<sup>es</sup> lignes et 3<sup>es</sup> lignes (n°1 à 8) ;</li>
+        <li><strong>Trois-quarts</strong> : demis de mêlée, demis d'ouverture, centres, ailiers et arrières (n°9 à 15).</li>
+      </ul>
+      <p>Chaque numéro accepte certains postes, avec un peu de souplesse :</p>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">N°</th><th scope="col">Place</th><th scope="col">Postes acceptés</th><th scope="col">Ligne</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>Pilier gauche</td><td>Pilier</td><td>Avants</td></tr>
+            <tr><td>2</td><td>Talonneur</td><td>Talonneur, pilier</td><td>Avants</td></tr>
+            <tr><td>3</td><td>Pilier droit</td><td>Pilier</td><td>Avants</td></tr>
+            <tr><td>4 et 5</td><td>2<sup>e</sup> ligne</td><td>2<sup>e</sup> ligne, 3<sup>e</sup> ligne</td><td>Avants</td></tr>
+            <tr><td>6, 7 et 8</td><td>Flankers et n°8</td><td>3<sup>e</sup> ligne, 2<sup>e</sup> ligne</td><td>Avants</td></tr>
+            <tr><td>9</td><td>Demi de mêlée</td><td>Demi de mêlée</td><td>Trois-quarts</td></tr>
+            <tr><td>10</td><td>Ouvreur</td><td>Demi d'ouverture, centre, arrière</td><td>Trois-quarts</td></tr>
+            <tr><td>11 et 14</td><td>Ailiers</td><td>Ailier, arrière, centre</td><td>Trois-quarts</td></tr>
+            <tr><td>12 et 13</td><td>Centres</td><td>Centre, demi d'ouverture, ailier</td><td>Trois-quarts</td></tr>
+            <tr><td>15</td><td>Arrière</td><td>Arrière, ailier, demi d'ouverture</td><td>Trois-quarts</td></tr>
+            <tr><td>16 à 23</td><td>Banc</td><td>Tous les postes</td><td>Selon le poste du joueur</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Pas de capitaine dans Mon Brémus : tous les titulaires comptent pareil (sauf la charnière n°9-n°10 si tu joues <a href="#carte-chistera">la Chistera</a>).</p>
+
+      <h3>La date limite</h3>
+      <p>Tu peux enregistrer et modifier ta compo (et ta carte bonus) jusqu'au <strong>premier coup d'envoi de la journée</strong>, fixé par l'administrateur du serveur. À cette heure-là, tout est verrouillé, et les compos et cartes des deux adversaires sont dévoilées. Tu peux préparer à l'avance la compo de n'importe quelle journée à venir de ta ligue.</p>
+      <div class="encadre encadre-or">
+        <p><strong>Tu as oublié ta compo ?</strong> Pas de panique : c'est ta <strong>dernière compo enregistrée</strong> (celle d'une journée précédente) qui est reprise, <strong>sans la carte bonus</strong>. Si tu n'as jamais enregistré de compo, ton équipe joue… à vide.</p>
+      </div>
+      <p>Un numéro de titulaire laissé vide est traité comme un titulaire absent : un remplaçant peut prendre la place (voir <a href="#remplacements">remplacements</a>).</p>
+
+      <h2 id="points">6. Les points d'un joueur</h2>
+      <p>Après chaque journée de Top 14, l'administrateur du serveur importe pour chaque joueur ses <strong>minutes jouées</strong>, sa <strong>note sur 10</strong> (par exemple d'après la presse) et ses actions de jeu. Seuls les 15 numéros de ton XV (après remplacements) marquent des points ; les remplaçants non utilisés ne rapportent rien.</p>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">Action</th><th scope="col">Points</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Essai réel</td><td><strong>5</strong></td></tr>
+            <tr><td><a href="#essais-virtuels">Essai virtuel</a></td><td><strong>5</strong></td></tr>
+            <tr><td>Transformation</td><td><strong>2</strong></td></tr>
+            <tr><td>Pénalité</td><td><strong>3</strong></td></tr>
+            <tr><td>Drop</td><td><strong>3</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Et la note ?</strong> Elle ne rapporte aucun point directement, mais elle pèse partout : elle décide des essais virtuels, de la solidité de ta défense et des remplacements automatiques. Un joueur est considéré comme <strong>ayant joué</strong> s'il a au moins une minute de jeu ; sinon il est absent.</p>
+
+      <h2 id="essais-virtuels">7. Les essais virtuels</h2>
+      <p>Le rugby, ce n'est pas que les marqueurs : un pilier qui a tout donné en mêlée mérite d'être récompensé. D'où l'essai virtuel, qui vaut <strong>5 points</strong>, comme un vrai.</p>
+      <h3>La moyenne défensive</h3>
+      <p>Pour chaque équipe, le jeu calcule deux moyennes défensives, une par ligne :</p>
+      <ul>
+        <li><strong>avants</strong> : moyenne des notes des n°1 à 8 de ton XV (après remplacements) ;</li>
+        <li><strong>trois-quarts</strong> : moyenne des notes des n°9 à 15 de ton XV (après remplacements).</li>
+      </ul>
+      <p>Un titulaire absent et non remplacé (ou un numéro vide) compte pour <strong>2,5</strong>. La moyenne est arrondie au dixième. La carte <a href="#carte-bus">le Bus</a> y ajoute 1,0, et <a href="#carte-carton">le Carton Orange</a> adverse peut faire baisser une note avant le calcul.</p>
+      <h3>La règle</h3>
+      <div class="encadre">
+        <p>Un joueur de ton XV marque un essai virtuel si <strong>les trois conditions</strong> sont réunies :</p>
+        <ol>
+          <li>il n'a <strong>marqué aucun essai réel</strong> ce week-end ;</li>
+          <li>sa note est <strong>supérieure ou égale à 7,5</strong> ;</li>
+          <li>sa note est <strong>strictement supérieure</strong> à la moyenne défensive de la <strong>même ligne</strong> chez l'adversaire : un avant (n°1 à 8) se mesure aux avants adverses, un trois-quarts (n°9 à 15) aux trois-quarts adverses.</li>
+        </ol>
+      </div>
+      <p>Un joueur marque au maximum <strong>un</strong> essai virtuel par match. C'est le numéro occupé qui compte, pas le poste : un remplaçant entré au n°7 est jugé comme un avant. À égalité parfaite (7,5 contre une défense à 7,5), pas d'essai : il faut faire <em>mieux</em> que la défense.</p>
+
+      <h2 id="remplacements">8. Les remplacements automatiques</h2>
+      <p>Pas besoin de surveiller le banc le dimanche soir : le jeu remplace tout seul tes titulaires défaillants.</p>
+      <ul>
+        <li><strong>Quand ?</strong> Si un titulaire <strong>n'a pas joué</strong> (ou si le numéro est vide), ou s'il a une <strong>note strictement inférieure à 4,5</strong> (5,5 avec <a href="#carte-coaching">le Coaching de la 50<sup>e</sup></a>).</li>
+        <li><strong>Par qui ?</strong> Par le <strong>remplaçant le mieux noté de la même ligne</strong> (avants ou trois-quarts, selon le poste du remplaçant) qui <strong>a joué</strong> et n'est pas déjà entré. Le poste exact n'importe pas : un ailier du banc peut remplacer un centre.</li>
+        <li><strong>Pour une mauvaise note</strong>, le changement n'a lieu que si le remplaçant a une note <strong>strictement meilleure</strong> que le titulaire. Sinon le titulaire reste.</li>
+        <li><strong>Pour un absent</strong>, n'importe quel remplaçant de la ligne qui a joué fait l'affaire. Si aucun n'est disponible, le numéro reste occupé par l'absent : 0 point et 2,5 dans la moyenne défensive.</li>
+        <li>Les numéros sont traités <strong>dans l'ordre, du n°1 au n°15</strong>. Chaque remplaçant n'entre qu'une fois : le premier titulaire à remplacer prend le meilleur remplaçant disponible, le suivant prend le meilleur restant, etc.</li>
+        <li>Le remplaçant prend le numéro du titulaire, avec tout ce qui va avec (ligne pour les essais virtuels, charnière pour la Chistera).</li>
+      </ul>
+
+      <h2 id="match">9. Le calcul d'un match</h2>
+      <p>Chaque journée, tu affrontes un autre manager de ta ligue. Le serveur calcule le match dans cet ordre précis :</p>
+      <ol class="etapes">
+        <li><strong>Cartes</strong> : si les deux managers ont joué la même carte, elles s'annulent (voir <a href="#cartes">cartes bonus</a>).</li>
+        <li><strong>Remplacements automatiques</strong> de chaque côté (seuil 4,5, ou 5,5 avec le Coaching).</li>
+        <li><strong>Carton Orange</strong> : −1,5 sur la note du meilleur joueur adverse.</li>
+        <li><strong>Moyennes défensives</strong> des avants et des trois-quarts de chaque équipe (+1,0 avec le Bus).</li>
+        <li><strong>Points de chaque joueur</strong> : essais réels, essais virtuels, coups de pied ; ×2 pour la charnière avec la Chistera.</li>
+        <li><strong>Score</strong> de l'équipe = somme des points de ses 15 numéros. Nombre d'essais = essais réels + essais virtuels.</li>
+        <li><strong>Points au classement</strong> et bonus.</li>
+      </ol>
+
+      <h2 id="exemple">10. Exemple chiffré</h2>
+      <p>Journée 5 : <strong>Les Piliers de Comptoir</strong> (domicile, carte <em>la Chistera</em>) reçoivent <strong>Les Gazelles du Dimanche</strong> (extérieur, carte <em>le Bus</em>). Les cartes sont différentes, elles s'appliquent toutes les deux.</p>
+
+      <h3>Les Piliers de Comptoir</h3>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">N°</th><th scope="col">Joueur</th><th scope="col">Note</th><th scope="col">Ce qui se passe</th><th scope="col">Points</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1 à 5</td><td>Avants</td><td>6,0 · 5,5 · 6,0 · 7,0 · 6,0</td><td>Notes sous 7,5 : pas d'essai virtuel</td><td>0</td></tr>
+            <tr><td>6</td><td>Flanker</td><td>7,5</td><td>7,5 n'est pas strictement supérieur à la défense adverse (7,5 grâce au Bus) : essai refusé</td><td>0</td></tr>
+            <tr><td>7</td><td>Flanker</td><td>8,5</td><td>8,5 &gt; 7,5 : essai virtuel</td><td>5</td></tr>
+            <tr><td>8</td><td>N°8</td><td>5,5</td><td>Au-dessus de 4,5 : reste titulaire</td><td>0</td></tr>
+            <tr><td>9</td><td>Demi de mêlée</td><td>7,0</td><td>Rien marqué (0 × 2)</td><td>0</td></tr>
+            <tr><td>10</td><td>Ouvreur</td><td>6,5</td><td>1 transformation + 2 pénalités = 8, doublé par la Chistera</td><td>16</td></tr>
+            <tr><td>11</td><td>Ailier</td><td>8,0</td><td>Essai réel (donc pas d'essai virtuel en plus)</td><td>5</td></tr>
+            <tr><td>12</td><td>Ailier remplaçant (entré)</td><td>6,5</td><td>Le centre titulaire, noté 4,0, est remplacé par le meilleur trois-quarts du banc</td><td>0</td></tr>
+            <tr><td>13</td><td>Centre</td><td>6,0</td><td>—</td><td>0</td></tr>
+            <tr><td>14</td><td>Centre remplaçant (entré)</td><td>5,5</td><td>L'ailier titulaire n'a pas joué : le trois-quarts restant du banc entre</td><td>0</td></tr>
+            <tr><td>15</td><td>Arrière</td><td>6,5</td><td>—</td><td>0</td></tr>
+            <tr><th scope="row" colspan="4">Total : 2 essais (1 réel, 1 virtuel)</th><td><strong>26</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Moyennes défensives : avants (6,0 + 5,5 + 6,0 + 7,0 + 6,0 + 7,5 + 8,5 + 5,5) ÷ 8 = <strong>6,5</strong> ; trois-quarts (7,0 + 6,5 + 8,0 + 6,5 + 6,0 + 5,5 + 6,5) ÷ 7 = 6,57, arrondi à <strong>6,6</strong>.</p>
+
+      <h3>Les Gazelles du Dimanche</h3>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">N°</th><th scope="col">Joueur</th><th scope="col">Note</th><th scope="col">Ce qui se passe</th><th scope="col">Points</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1 à 8</td><td>Avants</td><td>6,0 · 6,0 · 6,5 · 6,5 · 6,0 · 7,0 · 7,0 · 7,0</td><td>Aucun n'atteint 7,5</td><td>0</td></tr>
+            <tr><td>9</td><td>Demi de mêlée</td><td>6,0</td><td>—</td><td>0</td></tr>
+            <tr><td>10</td><td>Ouvreur</td><td>7,0</td><td>1 transformation + 2 pénalités</td><td>8</td></tr>
+            <tr><td>11</td><td>Ailier</td><td>6,5</td><td>—</td><td>0</td></tr>
+            <tr><td>12</td><td>Centre</td><td>8,0</td><td>Essai réel</td><td>5</td></tr>
+            <tr><td>13</td><td>Centre</td><td>7,5</td><td>7,5 &gt; 6,6 (trois-quarts adverses) : essai virtuel</td><td>5</td></tr>
+            <tr><td>14</td><td>Ailier</td><td>6,0</td><td>Essai réel</td><td>5</td></tr>
+            <tr><td>15</td><td>Arrière</td><td>absent</td><td>Aucun trois-quarts du banc n'a joué : compte 2,5 en défense</td><td>0</td></tr>
+            <tr><th scope="row" colspan="4">Total : 3 essais (2 réels, 1 virtuel)</th><td><strong>23</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Moyennes défensives, Bus compris : avants 52 ÷ 8 = 6,5 + 1,0 = <strong>7,5</strong> ; trois-quarts (6,0 + 7,0 + 6,5 + 8,0 + 7,5 + 6,0 + 2,5) ÷ 7 = 6,21 + 1,0 = 7,21, arrondi à <strong>7,2</strong>. Côté Piliers, aucun trois-quarts sans essai réel n'atteint 7,5 : pas d'essai virtuel derrière.</p>
+
+      <h3>Le résultat</h3>
+      <div class="encadre encadre-vert">
+        <p><strong>Les Piliers de Comptoir 26 – 23 Les Gazelles du Dimanche</strong></p>
+        <ul>
+          <li>Les Piliers gagnent : <strong>4 points</strong>. Pas de bonus offensif : ils ont marqué 2 essais contre 3, il en faudrait 3 de plus que l'adversaire.</li>
+          <li>Les Gazelles perdent de 3 points (5 ou moins) : <strong>1 point</strong> de bonus défensif.</li>
+          <li>Sans la Chistera, l'ouvreur n'aurait rapporté que 8 points : défaite 18 – 23. Sans le Bus, le flanker n°6 (7,5 &gt; 6,5) aurait marqué un essai virtuel de plus.</li>
+        </ul>
+      </div>
+
+      <h2 id="classement">11. Le classement</h2>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">Résultat</th><th scope="col">Points au classement</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Victoire</td><td><strong>4</strong></td></tr>
+            <tr><td>Match nul (scores égaux)</td><td><strong>2</strong> chacun, sans aucun bonus</td></tr>
+            <tr><td>Défaite</td><td><strong>0</strong></td></tr>
+            <tr><td>Bonus offensif</td><td><strong>+1</strong> pour le vainqueur s'il a marqué au moins <strong>3 essais de plus</strong> que le perdant (essais réels et virtuels confondus)</td></tr>
+            <tr><td>Bonus défensif</td><td><strong>+1</strong> pour le perdant s'il s'incline de <strong>5 points ou moins</strong></td></tr>
+            <tr><td>Carte la Troisième Mi-Temps</td><td><strong>+1</strong> pour le vainqueur qui l'a jouée</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Une victoire rapporte donc de 4 à 6 points (bonus offensif et Troisième Mi-Temps), une défaite 0 ou 1.</p>
+      <h3>Les départages</h3>
+      <p>À égalité de points au classement, les équipes sont départagées dans cet ordre :</p>
+      <ol>
+        <li>la <strong>différence de points</strong> (points marqués moins points encaissés sur la saison) ;</li>
+        <li>le plus grand nombre de <strong>points marqués</strong> ;</li>
+        <li>en dernier recours, l'<strong>ordre alphabétique</strong> du nom d'équipe.</li>
+      </ol>
+
+      <h2 id="cartes">12. Les cartes bonus</h2>
+      <p>Cinq cartes pour pimenter tes duels. Chacune est utilisable <strong>2 fois par saison</strong>, et tu peux en jouer <strong>une seule par journée</strong>, en la choisissant avec ta compo.</p>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">Carte</th><th scope="col">Effet exact</th></tr>
+          </thead>
+          <tbody>
+            <tr id="carte-chistera"><td>🌀 <strong>La Chistera</strong></td><td>Double <strong>tous les points</strong> (essais réels, essais virtuels, coups de pied) des numéros <strong>9 et 10</strong> de ton XV, y compris d'un remplaçant entré à l'un de ces numéros.</td></tr>
+            <tr id="carte-bus"><td>🚌 <strong>Le Bus devant l'en-but</strong></td><td><strong>+1,0</strong> à tes <strong>deux</strong> moyennes défensives (avants et trois-quarts). Les joueurs adverses ont plus de mal à marquer des essais virtuels. Aucun effet sur les essais réels.</td></tr>
+            <tr id="carte-carton"><td>🟧 <strong>Le Carton Orange</strong></td><td><strong>−1,5</strong> sur la note du joueur <strong>le mieux noté du XV adverse</strong> (après remplacements, banc non concerné ; à égalité, celui qui porte le plus petit numéro). Cette baisse peut lui coûter son essai virtuel et fait baisser la moyenne défensive adverse. Elle ne retire ni ses essais réels ni ses points au pied, et ne déclenche pas de remplacement.</td></tr>
+            <tr id="carte-coaching"><td>📋 <strong>Le Coaching de la 50<sup>e</sup></strong></td><td>Ton seuil de remplacement automatique passe de <strong>4,5 à 5,5</strong> : un titulaire noté sous 5,5 est remplacé, si un remplaçant de sa ligne a fait strictement mieux.</td></tr>
+            <tr id="carte-mi-temps"><td>🍻 <strong>La Troisième Mi-Temps</strong></td><td><strong>+1 point au classement</strong> si tu gagnes le match. Rien en cas de nul ou de défaite.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Révélation au coup d'envoi</h3>
+      <p>Ta carte reste secrète jusqu'au <strong>premier coup d'envoi de la journée</strong>. À ce moment, les compos et les cartes des deux adversaires sont dévoilées sur la feuille de match.</p>
+      <h3>Annulation mutuelle et remboursement</h3>
+      <div class="encadre encadre-or">
+        <p>Si ton adversaire et toi jouez <strong>la même carte</strong> la même journée, les deux cartes sont <strong>annulées</strong> : aucune ne produit d'effet. Elles sont <strong>remboursées</strong> : elles ne comptent pas dans tes 2 utilisations de la saison.</p>
+      </div>
+      <p>Une compo reprise automatiquement (parce que tu as oublié la tienne) ne reprend jamais la carte : aucune carte n'est jouée ni consommée cette journée-là.</p>
+
+      <h2 id="saison">13. La saison</h2>
+      <h3>Le calendrier</h3>
+      <p>Quand le président lance la saison (avec 2, 4, 6 ou 8 managers), le serveur génère un <strong>championnat aller-retour</strong> : chaque équipe affronte chaque autre équipe deux fois, une fois à domicile et une fois à l'extérieur. Chaque équipe joue un match à chaque journée.</p>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">Managers</th><th scope="col">Journées aller</th><th scope="col">Journées retour</th><th scope="col">Total</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>2</td><td>1</td><td>1</td><td>2</td></tr>
+            <tr><td>4</td><td>3</td><td>3</td><td>6</td></tr>
+            <tr><td>6</td><td>5</td><td>5</td><td>10</td></tr>
+            <tr><td>8</td><td>7</td><td>7</td><td>14</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>La phase retour reprend les mêmes affiches que l'aller, dans le même ordre, en inversant domicile et extérieur.</p>
+      <h3>Les journées</h3>
+      <p>Les journées suivent le calendrier réel du Top 14, programmé par l'administrateur du serveur (numéro et heure du premier coup d'envoi). La 1<sup>re</sup> journée de ta ligue est la prochaine journée dont le coup d'envoi n'est pas encore passé au moment du lancement ; les suivantes s'enchaînent sur les journées programmées après elle. Il faut donc assez de journées au calendrier pour lancer la saison.</p>
+      <h3>Le calcul des résultats</h3>
+      <p>Après les vrais matchs, l'administrateur importe les notes et statistiques, puis lance le calcul (le président peut aussi le lancer pour sa ligue, et le serveur peut le faire tout seul quelques heures après le coup d'envoi si c'est configuré). Les scores et le classement se mettent à jour, et le speaker annonce les résultats et l'<strong>homme de la journée</strong> au Comptoir (le joueur titulaire qui a rapporté le plus de points, départagé par la note). Une journée peut être recalculée si une statistique est corrigée.</p>
+      <p>Quand le dernier match de la saison est calculé, la saison est terminée : le premier du classement <strong>soulève le Brémus</strong>. Tournée générale !</p>
+
+      <div class="appel centre">
+        <h2>Prêt à recruter ton XV ?</h2>
+        <p class="doux">Crée ta ligue, envoie le code à tes potes et que le meilleur manager gagne.</p>
+        <div class="boutons">
+          <a class="btn btn-primaire" href="{{APP_URL}}">🏉 Jouer maintenant</a>
+          <a class="btn btn-secondaire" href="/faq">❓ Questions fréquentes</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</div>

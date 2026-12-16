@@ -1,0 +1,300 @@
+<!--
+titre: Politique de confidentialité — Mon Brémus
+description: Confidentialité de Mon Brémus : données collectées, finalités, bases légales, durées de conservation, destinataires, droits RGPD. Ni e-mail, ni pub, ni traceur.
+-->
+<section class="page-titre">
+  <div class="conteneur">
+    <nav class="fil" aria-label="Fil d'Ariane"><a href="/">Accueil</a> › Politique de confidentialité</nav>
+    <h1>Politique de confidentialité</h1>
+    <p>Quelles données ce serveur Mon Brémus traite, pourquoi, combien de temps, et comment exercer vos droits.</p>
+    <p class="mise-a-jour">Dernière mise à jour : {{DATE_MAJ}}</p>
+  </div>
+</section>
+
+<div class="conteneur">
+  <div class="mise-en-page">
+    <nav class="sommaire" aria-label="Sommaire">
+      <strong>Sommaire</strong>
+      <ol>
+        <li><a href="#en-bref">En bref</a></li>
+        <li><a href="#responsable">Responsable du traitement</a></li>
+        <li><a href="#donnees">Données collectées</a></li>
+        <li><a href="#non-collecte">Ce que nous ne collectons pas</a></li>
+        <li><a href="#bases-legales">Bases légales</a></li>
+        <li><a href="#destinataires">Destinataires</a></li>
+        <li><a href="#transferts">Transferts hors de l'UE</a></li>
+        <li><a href="#conservation">Durées de conservation</a></li>
+        <li><a href="#securite">Sécurité</a></li>
+        <li><a href="#droits">Vos droits</a></li>
+        <li><a href="#suppression">Suppression du compte</a></li>
+        <li><a href="#mineurs">Mineurs</a></li>
+        <li><a href="#stockage-local">Stockage local sur l'appareil</a></li>
+        <li><a href="#notifications">Notifications locales</a></li>
+        <li><a href="#cnil">Réclamation auprès de la CNIL</a></li>
+        <li><a href="#modifications">Modifications</a></li>
+      </ol>
+    </nav>
+
+    <article class="prose">
+
+      <div class="encadre encadre-vert" id="en-bref">
+        <p><strong>En bref</strong></p>
+        <ul>
+          <li>Pour jouer, il suffit d'un <strong>nom d'utilisateur</strong> et d'un <strong>mot de passe</strong>. Aucune adresse e-mail, aucun nom réel, aucun numéro de téléphone.</li>
+          <li>Le mot de passe n'est jamais stocké en clair : seule une empreinte (scrypt) est conservée.</li>
+          <li>Nous conservons vos données de jeu (ligues, équipe, enchères, compositions, messages du Comptoir) pour faire fonctionner le jeu, et l'adresse IP dans les journaux techniques pour la sécurité.</li>
+          <li><strong>Pas de publicité, pas de traceur, pas de cookie, pas de mesure d'audience, aucune revente.</strong></li>
+          <li>Vous pouvez supprimer votre compte vous-même à tout moment depuis l'application (<a href="/suppression-compte">voir comment</a>).</li>
+        </ul>
+      </div>
+
+      <p>Mon Brémus est un jeu libre et <strong>auto-hébergé</strong> : chaque serveur est installé et géré par une personne différente. La présente politique s'applique au serveur accessible à l'adresse <strong>{{SITE_URL}}</strong>. Les auteurs du code source publié sur GitHub n'ont aucun accès aux données de ce serveur.</p>
+
+      <h2 id="responsable">1. Responsable du traitement</h2>
+      <p>Le responsable du traitement est <strong>{{EDITEUR_NOM}}</strong>, éditeur de ce site et administrateur de ce serveur (voir les <a href="/mentions-legales">mentions légales</a>).</p>
+      <p>Pour toute question sur vos données ou pour exercer vos droits : <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p>
+      <p>Compte tenu de la nature du service (jeu gratuit entre amis, traitement non à grande échelle), aucun délégué à la protection des données n'a été désigné.</p>
+
+      <h2 id="donnees">2. Données collectées</h2>
+      <p>Les données ci-dessous sont celles que le logiciel enregistre réellement. Les « bases légales » sont détaillées à la <a href="#bases-legales">section 4</a> et les durées à la <a href="#conservation">section 7</a>.</p>
+
+      <h3>2.1 Données que vous fournissez ou que vous créez en jouant</h3>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">Donnée</th><th scope="col">Finalité</th><th scope="col">Base légale</th><th scope="col">Durée de conservation</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Nom d'utilisateur (pseudo, 3 à 24 caractères)</td>
+              <td>Vous identifier, vous connecter, vous présenter aux autres membres de vos ligues</td>
+              <td>Exécution du contrat (CGU)</td>
+              <td>Jusqu'à la suppression du compte</td>
+            </tr>
+            <tr>
+              <td>Empreinte du mot de passe (scrypt salé ; le mot de passe lui-même n'est jamais enregistré)</td>
+              <td>Vérifier votre identité à la connexion</td>
+              <td>Exécution du contrat</td>
+              <td>Jusqu'à la suppression du compte</td>
+            </tr>
+            <tr>
+              <td>Date d'acceptation des CGU et de la présente politique, date de création du compte</td>
+              <td>Prouver l'acceptation des conditions ; administration des comptes</td>
+              <td>Intérêt légitime (preuve)</td>
+              <td>Jusqu'à la suppression du compte</td>
+            </tr>
+            <tr>
+              <td>Indicateurs techniques du compte (numéro de version des sessions, obligation de changer un mot de passe provisoire)</td>
+              <td>Déconnecter vos autres appareils après un changement de mot de passe ; imposer le changement d'un mot de passe provisoire</td>
+              <td>Exécution du contrat ; intérêt légitime (sécurité)</td>
+              <td>Jusqu'à la suppression du compte</td>
+            </tr>
+            <tr>
+              <td>Ligues créées ou rejointes (nom de ligue, code d'invitation, présidence de la ligue, date d'arrivée)</td>
+              <td>Organiser les ligues privées entre amis</td>
+              <td>Exécution du contrat</td>
+              <td>Tant que la ligue existe (voir <a href="#suppression">section 10</a> pour ce qui se passe à la suppression du compte)</td>
+            </tr>
+            <tr>
+              <td>Nom d'équipe, budget, effectif, enchères du mercato, compositions, cartes bonus, résultats et classements</td>
+              <td>Faire fonctionner le jeu (mercato, matchs, classement)</td>
+              <td>Exécution du contrat</td>
+              <td>Tant que la ligue existe ; anonymisés à la suppression du compte</td>
+            </tr>
+            <tr>
+              <td>Messages publiés au « Comptoir » (500 caractères maximum) et leur date</td>
+              <td>Permettre la discussion entre membres d'une ligue</td>
+              <td>Exécution du contrat</td>
+              <td>Tant que la ligue existe (voir <a href="#suppression">section 10</a>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.2 Données techniques collectées automatiquement</h3>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">Donnée</th><th scope="col">Finalité</th><th scope="col">Base légale</th><th scope="col">Durée de conservation</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Journal des requêtes du serveur : date et heure, adresse IP de votre appareil (transmise par le tunnel ou le proxy), port, méthode et adresse demandée (sans le contenu de vos envois, donc sans mot de passe ni jeton), nom de domaine, code de réponse, temps de réponse ; messages d'erreur</td>
+              <td>Sécurité, détection des abus, diagnostic des pannes</td>
+              <td>Intérêt légitime (sécurité et bon fonctionnement)</td>
+              <td>Jusqu'à la recréation du conteneur du jeu (voir <a href="#conservation">section 7</a>)</td>
+            </tr>
+            <tr>
+              <td>Compteurs anti-abus : adresse IP associée à un nombre de tentatives (inscription, connexion, changement de mot de passe, suppression de compte, code d'invitation, administration)</td>
+              <td>Limiter les tentatives répétées (attaques par force brute)</td>
+              <td>Intérêt légitime (sécurité)</td>
+              <td>Mémoire vive uniquement, jamais écrits sur disque ; fenêtre de 10 minutes à 1 heure ; effacés au redémarrage du serveur</td>
+            </tr>
+            <tr>
+              <td>Copies de sauvegarde de la base de données (contenant toutes les données du tableau 2.1)</td>
+              <td>Pouvoir restaurer le jeu après une panne ou une mise à jour ratée</td>
+              <td>Intérêt légitime (continuité du service)</td>
+              <td>Voir <a href="#conservation">section 7</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Les statistiques des joueurs du Top 14 (noms, clubs, postes, notes) sont des faits sportifs publics. Elles ne concernent pas les utilisateurs du jeu et ne sont pas traitées ici.</p>
+
+      <h2 id="non-collecte">3. Ce que nous ne collectons pas</h2>
+      <ul>
+        <li><strong>Pas d'adresse e-mail</strong>, pas de numéro de téléphone : en cas d'oubli du mot de passe, l'administrateur du serveur vous remet un mot de passe provisoire que vous changez ensuite.</li>
+        <li><strong>Pas de nom réel</strong>, pas de date de naissance, pas de photo, pas d'adresse postale. Le pseudo est libre : évitez d'y mettre votre nom complet si vous ne le souhaitez pas.</li>
+        <li><strong>Pas de géolocalisation</strong>, pas d'accès à vos contacts, photos, micro ou caméra.</li>
+        <li><strong>Pas de publicité</strong> et aucune régie publicitaire.</li>
+        <li><strong>Pas de traceur</strong>, pas de pixel, pas de kit de développement tiers d'analyse ou de suivi.</li>
+        <li><strong>Pas de cookie</strong> : le jeu utilise uniquement le stockage local de l'appareil (voir <a href="#stockage-local">section 12</a>).</li>
+        <li><strong>Pas d'analyse d'audience</strong> (ni Google Analytics ni équivalent).</li>
+        <li><strong>Pas de revente</strong>, de location ou d'échange de vos données, et aucune utilisation commerciale.</li>
+        <li><strong>Pas de service de notifications push</strong> de Google (Firebase) ou d'un tiers.</li>
+        <li><strong>Pas de paiement</strong> : le jeu est gratuit, sans argent réel ni achat intégré.</li>
+      </ul>
+
+      <h2 id="bases-legales">4. Bases légales</h2>
+      <ul>
+        <li><strong>Exécution du contrat</strong> (article 6.1.b du RGPD) : en créant un compte, vous acceptez les <a href="/cgu">conditions générales d'utilisation</a>. Le traitement de votre pseudo, de votre mot de passe (sous forme d'empreinte) et de vos données de jeu est nécessaire pour vous fournir le jeu.</li>
+        <li><strong>Intérêt légitime</strong> (article 6.1.f du RGPD) : sécuriser le serveur, prévenir les abus (limitation des tentatives par adresse IP, journaux techniques), conserver la preuve de l'acceptation des conditions et réaliser des sauvegardes. Ces traitements sont limités au strict nécessaire ; vous pouvez vous y opposer (voir <a href="#droits">section 9</a>).</li>
+      </ul>
+      <p>Le stockage local sur votre appareil est strictement nécessaire au fonctionnement du service demandé et n'exige donc pas de consentement (article 82 de la loi Informatique et Libertés). Les notifications ne s'affichent que si vous les autorisez sur votre téléphone.</p>
+
+      <h2 id="destinataires">5. Destinataires</h2>
+      <p>Vos données ne sont ni vendues ni cédées. Elles ne sont accessibles qu'aux personnes suivantes, chacune pour ce qui la concerne :</p>
+      <ul>
+        <li><strong>L'éditeur, administrateur du serveur</strong> ({{EDITEUR_NOM}}) : il a accès à la base de données et aux journaux. Sa page d'administration affiche la liste des comptes (pseudo, date de création, nombre de ligues) lui permet de générer un mot de passe provisoire si vous avez oublié le vôtre, de supprimer un compte à la demande de son titulaire, et de lire puis retirer les messages du Comptoir (modération). Il ne connaît jamais votre mot de passe.</li>
+        <li><strong>L'hébergeur du serveur</strong> : {{HEBERGEUR}}. Il fournit la machine ou le réseau et n'utilise pas vos données pour son propre compte.</li>
+        <li><strong>Les autres membres de vos ligues</strong> : ils voient votre pseudo, votre nom d'équipe, votre effectif, vos résultats, les feuilles de match et vos messages du Comptoir. Vos enchères en cours pendant le mercato restent secrètes jusqu'à leur résolution.</li>
+        <li><strong>Cloudflare, Inc.</strong> (sous-traitant, uniquement si ce serveur est publié par un tunnel Cloudflare) : toutes les connexions au jeu transitent alors par son réseau. Cloudflare termine le chiffrement HTTPS puis achemine les requêtes par un tunnel chiffré jusqu'au serveur ; il traite donc techniquement, pendant leur transit, votre adresse IP et le contenu des requêtes.</li>
+        <li><strong>GitHub, Inc.</strong> (filiale de Microsoft), pour la vérification des nouvelles versions de l'appli Android :
+          <ul>
+            <li>l'appli Android demande au <em>serveur du jeu</em> (adresse <code>/api/app-version</code>) s'il existe une nouvelle version ; votre téléphone ne contacte pas GitHub à cette occasion ;</li>
+            <li>c'est le <em>serveur du jeu</em> qui interroge <code>https://api.github.com/repos/…/releases/latest</code> (le dépôt qui publie l'appli), au plus une fois par heure, avec un simple identifiant de logiciel (« mon-bremus-server »). Cette requête ne contient <strong>aucune donnée vous concernant</strong> : GitHub ne voit que l'adresse IP du serveur ;</li>
+            <li>si vous touchez le bandeau « Mise à jour disponible », ou si vous téléchargez l'APK depuis la page <a href="/installer">Installer</a>, votre téléphone ouvre le lien de téléchargement hébergé sur GitHub : GitHub reçoit alors votre adresse IP et les informations habituelles de votre navigateur, selon sa propre politique de confidentialité.</li>
+          </ul>
+        </li>
+        <li><strong>Autorités</strong> : uniquement sur demande légale (réquisition judiciaire, par exemple).</li>
+      </ul>
+
+      <h2 id="transferts">6. Transferts hors de l'Union européenne</h2>
+      <p>La base de données est stockée sur le serveur de l'éditeur décrit dans les <a href="/mentions-legales">mentions légales</a>. Des données peuvent toutefois transiter par des prestataires établis aux États-Unis :</p>
+      <ul>
+        <li><strong>Cloudflare, Inc.</strong>, si le tunnel Cloudflare est utilisé ;</li>
+        <li><strong>GitHub, Inc.</strong>, uniquement lorsque vous téléchargez vous-même l'APK (la vérification de version faite par le serveur ne transmet aucune donnée vous concernant).</li>
+      </ul>
+      <p>À la connaissance de l'éditeur à la date de mise à jour, ces sociétés déclarent adhérer au cadre de protection des données UE–États-Unis (<em>EU-U.S. Data Privacy Framework</em>), reconnu par la décision d'adéquation de la Commission européenne du 10 juillet 2023, et proposent des clauses contractuelles types adoptées par la Commission européenne dans leurs conditions de traitement des données. Ces garanties peuvent évoluer ; vous pouvez en obtenir le détail en écrivant à <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p>
+
+      <h2 id="conservation">7. Durées de conservation</h2>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">Données</th><th scope="col">Durée</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Compte (pseudo, empreinte du mot de passe, dates, indicateurs techniques)</td>
+              <td>Jusqu'à ce que vous supprimiez votre compte, ou jusqu'à la fermeture du serveur. Il n'y a pas de suppression automatique des comptes inactifs : supprimez votre compte si vous ne jouez plus.</td>
+            </tr>
+            <tr>
+              <td>Données de jeu et messages du Comptoir</td>
+              <td>Tant que la ligue existe. Une ligue est supprimée avec tout son contenu (effectifs, matchs, messages) lorsque l'administrateur la supprime ou lorsque son dernier membre supprime son compte. À la suppression de votre compte, ce qui reste dans une ligue encore active n'est plus rattaché à vous (voir <a href="#suppression">section 10</a>).</td>
+            </tr>
+            <tr>
+              <td>Journaux techniques du serveur (adresses IP, requêtes)</td>
+              <td>Ils sont écrits dans le journal du conteneur Docker du jeu, limité à 30 Mo (les lignes les plus anciennes s'effacent automatiquement), et effacés chaque fois que ce conteneur est recréé : installation d'une mise à jour, redémarrage complet ou arrêt du jeu. En cas d'échec d'une mise à jour automatique, les 15 dernières lignes de ce journal peuvent être recopiées dans le journal des mises à jour du serveur. L'éditeur veille à ce que ces journaux ne soient pas conservés plus de 6 mois.</td>
+            </tr>
+            <tr>
+              <td>Compteurs anti-abus (adresse IP)</td>
+              <td>En mémoire vive seulement, pour une fenêtre de 10 minutes à 1 heure ; ils disparaissent au redémarrage du serveur.</td>
+            </tr>
+            <tr>
+              <td>Sauvegardes automatiques</td>
+              <td>Une copie complète de la base est faite sur le même serveur avant chaque mise à jour du jeu. Seules les <strong>10 plus récentes</strong> sont gardées : les plus anciennes sont effacées automatiquement. La durée dépend donc du rythme des mises à jour : une donnée supprimée du jeu disparaît des sauvegardes après 10 nouvelles mises à jour.</td>
+            </tr>
+            <tr>
+              <td>Sauvegardes manuelles</td>
+              <td>Faites par l'administrateur (par exemple avant une restauration), elles sont effacées automatiquement 6 mois après leur création (lors du passage des mises à jour automatiques) ; l'éditeur peut les supprimer plus tôt.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Si une sauvegarde devait être restaurée, l'éditeur supprime à nouveau les comptes dont la suppression avait été demandée entre-temps.</p>
+
+      <h2 id="securite">8. Sécurité</h2>
+      <ul>
+        <li><strong>Mot de passe haché</strong> : il est transformé avec l'algorithme scrypt et un sel aléatoire propre à chaque compte. Le mot de passe en clair n'est jamais enregistré ni écrit dans les journaux, et la comparaison se fait en temps constant.</li>
+        <li><strong>HTTPS</strong> : l'adresse publique du jeu est servie en HTTPS (par le tunnel Cloudflare ou par un proxy muni d'un certificat). Le serveur du jeu lui-même n'écoute par défaut que sur la machine locale.</li>
+        <li><strong>Jetons de connexion</strong> : après connexion, votre appareil reçoit un jeton signé (HMAC-SHA256), valable 30 jours. Changer votre mot de passe, ou la remise d'un mot de passe provisoire par l'administrateur, invalide tous vos jetons sur tous vos appareils.</li>
+        <li><strong>Limitation des tentatives</strong> : le nombre d'essais d'inscription, de connexion, de changement de mot de passe et de suppression de compte est limité par adresse IP.</li>
+        <li><strong>Administration protégée</strong> par une clé secrète longue, elle aussi soumise à la limitation des tentatives.</li>
+        <li><strong>Pas de mise en cache des données de jeu</strong> par la version web : elles viennent toujours du serveur.</li>
+      </ul>
+      <p>Aucun système n'est infaillible. En cas de violation de données présentant un risque pour vous, l'éditeur la notifie à la CNIL dans les 72 heures et vous en informe lorsque la loi l'exige.</p>
+
+      <h2 id="droits">9. Vos droits</h2>
+      <p>Conformément au RGPD et à la loi Informatique et Libertés, vous disposez des droits suivants :</p>
+      <ul>
+        <li><strong>Accès</strong> : obtenir la confirmation que des données vous concernant sont traitées et en recevoir une copie. L'essentiel est déjà visible dans l'application.</li>
+        <li><strong>Rectification</strong> : faire corriger une donnée inexacte (par exemple votre pseudo ou votre nom d'équipe).</li>
+        <li><strong>Effacement</strong> : supprimer votre compte vous-même (<a href="/suppression-compte">voir comment</a>) ou demander l'effacement de données précises, comme vos anciens messages du Comptoir.</li>
+        <li><strong>Limitation</strong> : demander le gel temporaire d'un traitement, par exemple le temps de vérifier une contestation.</li>
+        <li><strong>Opposition</strong> : vous opposer aux traitements fondés sur l'intérêt légitime (journaux, sauvegardes), pour des raisons tenant à votre situation particulière ; l'éditeur peut les poursuivre s'il justifie de motifs légitimes et impérieux (notamment la sécurité du serveur).</li>
+        <li><strong>Portabilité</strong> : recevoir les données que vous avez fournies (pseudo, ligues, équipe, compositions, messages…) dans un format structuré et lisible par machine (JSON ou CSV).</li>
+        <li><strong>Directives post-mortem</strong> : définir ce que deviendront vos données après votre décès (article 85 de la loi Informatique et Libertés). Sans directive, vos héritiers peuvent demander la suppression du compte.</li>
+      </ul>
+      <p><strong>Comment les exercer :</strong> écrivez à <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a> en indiquant votre <strong>nom d'utilisateur</strong> et la ligue concernée. Comme le jeu ne connaît aucune adresse e-mail, l'éditeur peut vous demander une preuve raisonnable que le compte est bien le vôtre (par exemple un message publié depuis votre compte au Comptoir). Une réponse vous est apportée dans un délai d'un mois, prolongeable de deux mois pour une demande complexe ; vous en êtes alors informé. L'exercice de vos droits est gratuit.</p>
+
+      <h2 id="suppression">10. Suppression du compte</h2>
+      <p>Vous pouvez supprimer votre compte à tout moment depuis l'application (Réglages), en confirmant avec votre mot de passe. La marche à suivre détaillée figure sur la page <a href="/suppression-compte">Supprimer son compte</a>. Si vous avez perdu l'accès à votre compte, écrivez à <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p>
+      <p>La suppression est <strong>immédiate et définitive</strong> dans la base du jeu :</p>
+      <ul>
+        <li>votre compte (pseudo, empreinte du mot de passe, dates) est effacé ;</li>
+        <li>vos enchères en cours sont effacées ;</li>
+        <li>la présidence de vos ligues passe au membre le plus ancien ;</li>
+        <li>les ligues dont vous étiez le dernier membre sont supprimées avec tout leur contenu ;</li>
+        <li>dans les ligues où d'autres joueurs restent, votre équipe est renommée « Équipe supprimée » et n'est plus rattachée à aucun compte. Ses résultats, son effectif et ses compositions restent visibles sous ce nom, pour ne pas fausser le calendrier et le classement de vos amis. Les messages que vous avez écrits au Comptoir sont effacés.</li>
+      </ul>
+      <p>Les données supprimées peuvent subsister dans les sauvegardes pendant la durée indiquée à la <a href="#conservation">section 7</a>, puis disparaissent avec elles.</p>
+
+      <h2 id="mineurs">11. Mineurs</h2>
+      <p>Le jeu ne demande pas l'âge et ne collecte aucune donnée d'identité. Il est destiné aux personnes âgées d'au moins <strong>15 ans</strong>, âge à partir duquel un mineur peut consentir seul au traitement de ses données en France (article 45 de la loi Informatique et Libertés). Si vous avez moins de 15 ans, vous devez obtenir l'accord d'un titulaire de l'autorité parentale avant de créer un compte. Un parent peut demander la suppression du compte de son enfant en écrivant à <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p>
+
+      <h2 id="stockage-local">12. Stockage local sur l'appareil</h2>
+      <p>Le jeu n'utilise <strong>aucun cookie</strong>. L'application (ou le navigateur, pour la version web) garde sur votre appareil, et nulle part ailleurs :</p>
+      <ul>
+        <li>l'adresse du serveur de jeu ;</li>
+        <li>votre jeton de connexion (pour ne pas avoir à vous reconnecter à chaque ouverture) ;</li>
+        <li>le fait d'avoir vu l'écran d'accueil ;</li>
+        <li>vos préférences de notifications, le dernier message lu au Comptoir de chaque ligue et le dernier message déjà notifié ;</li>
+        <li>pour la version web installable, les fichiers de l'application (pour l'ouvrir plus vite et afficher une page hors connexion), jamais vos données de jeu.</li>
+      </ul>
+      <p>La déconnexion efface le jeton, les notifications programmées et le suivi des messages notifiés. Désinstaller l'appli ou effacer les données du site dans votre navigateur efface tout le reste. Le détail figure sur la page <a href="/cookies">Cookies et stockage local</a>.</p>
+
+      <h2 id="notifications">13. Notifications locales</h2>
+      <p>Sur l'appli Android, et seulement si vous l'autorisez, Mon Brémus affiche des notifications : rappels de composition à valider (24 h et 2 h avant le premier coup d'envoi), résultats et annonces de la ligue, nouveaux messages du Comptoir.</p>
+      <ul>
+        <li>Ces notifications sont <strong>créées sur votre téléphone</strong> : l'appli interroge elle-même le serveur du jeu à l'ouverture et en arrière-plan (environ toutes les 15 minutes, au rythme décidé par Android).</li>
+        <li><strong>Aucun service de notification de Google (Firebase) ni d'un tiers</strong> n'est utilisé : aucun identifiant d'appareil n'est transmis à qui que ce soit, et le serveur ne garde aucune trace de vos notifications.</li>
+        <li>Vous pouvez choisir les types de notifications dans les réglages de l'appli, ou les couper entièrement dans les réglages d'Android.</li>
+        <li>La version web (navigateur, PC, iPhone) n'envoie pas de notifications.</li>
+      </ul>
+
+      <h2 id="cnil">14. Réclamation auprès de la CNIL</h2>
+      <p>Si vous estimez, après nous avoir contactés, que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la Commission nationale de l'informatique et des libertés (CNIL) :</p>
+      <ul>
+        <li>en ligne : <a href="https://www.cnil.fr" rel="noopener">www.cnil.fr</a> ;</li>
+        <li>par courrier : CNIL, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07.</li>
+      </ul>
+      <p>Si vous résidez dans un autre pays de l'Union européenne, vous pouvez aussi saisir l'autorité de protection des données de votre pays.</p>
+
+      <h2 id="modifications">15. Modifications</h2>
+      <p>Cette politique peut évoluer, notamment lorsque le logiciel change. La date de dernière mise à jour figure en haut et en bas de cette page. En cas de changement important (nouvelle donnée collectée, nouveau destinataire), l'information sera donnée dans le jeu, par exemple au Comptoir.</p>
+
+      <p class="mise-a-jour">Dernière mise à jour : {{DATE_MAJ}}</p>
+      <p class="petit doux">Voir aussi : <a href="/cgu">Conditions d'utilisation</a> · <a href="/cookies">Cookies et stockage local</a> · <a href="/suppression-compte">Supprimer son compte</a> · <a href="/mentions-legales">Mentions légales</a></p>
+    </article>
+  </div>
+</div>

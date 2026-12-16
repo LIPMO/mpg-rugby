@@ -14,7 +14,7 @@ export function installPwa() {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+      navigator.serviceWorker.register('/jouer/sw.js', { scope: '/jouer/' }).catch(() => undefined);
     });
   }
   window.addEventListener('beforeinstallprompt', (e) => {

@@ -26,9 +26,19 @@ export function parseSlots(json: string | null | undefined): Slots {
 /** Compo d'une journée ; à défaut, la dernière compo précédente est reprise (sans la carte bonus). */
 export function effectiveLineup(db: Db, memberId: number, gameweek: number): { slots: Slots; card: Card | null; inherited: boolean } {
   const own = get<LineupRow>(db, 'SELECT * FROM weekly_lineups WHERE member_id = ? AND gameweek = ?', [memberId, gameweek]);
-  if (own) return { slots: parseSlots(own.slots), card: own.card, inherited: false };
+  if (own) return { slots: onlyOwned(db, memberId, parseSlots(own.slots)), card: own.card, inherited: false };
   const prev = get<LineupRow>(db, 'SELECT * FROM weekly_lineups WHERE member_id = ? AND gameweek < ? ORDER BY gameweek DESC LIMIT 1', [memberId, gameweek]);
-  return { slots: parseSlots(prev?.slots), card: null, inherited: !!prev };
+  return { slots: onlyOwned(db, memberId, parseSlots(prev?.slots)), card: null, inherited: !!prev };
+}
+
+/**
+ * Un joueur libéré (ou parti chez un autre manager) depuis l'enregistrement de la compo laisse sa place vide :
+ * il ne peut ni marquer pour son ancien manager, ni compter dans deux équipes la même journée.
+ * (Les libérations sont bloquées entre le coup d'envoi et le calcul : l'effectif actuel est celui du match.)
+ */
+function onlyOwned(db: Db, memberId: number, slots: Slots): Slots {
+  const owned = new Set(all<{ player_id: number }>(db, 'SELECT player_id FROM league_rosters WHERE member_id = ?', [memberId]).map((r) => r.player_id));
+  return Object.fromEntries(Object.entries(slots).map(([slot, id]) => [slot, id !== null && owned.has(id) ? id : null]));
 }
 
 export function cardInventory(db: Db, league: LeagueRow, member: MemberRow, excludeGameweek?: number) {

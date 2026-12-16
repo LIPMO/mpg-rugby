@@ -1,0 +1,353 @@
+<!--
+titre: Installer Mon Brémus — Android, PC, Mac et iPhone
+description: Installe Mon Brémus sur Android (APK, ADB ou appli légère), PC, Mac ou iPhone : étapes pas à pas, premier lancement, mises à jour, notifications, dépannage.
+-->
+<section class="page-titre">
+  <div class="conteneur">
+    <nav class="fil" aria-label="Fil d'Ariane"><a href="/">Accueil</a> › Installer</nav>
+    <h1>Installer Mon Brémus</h1>
+    <p>Quelques minutes pour rejoindre la bande : choisis ton appareil, suis les étapes, et file au mercato. Gratuit, sans publicité, sans achat intégré.</p>
+  </div>
+</section>
+
+<div class="conteneur">
+  <section class="section" aria-labelledby="choix">
+    <h2 id="choix">Choisis ton appareil</h2>
+    <div class="grille grille-4">
+      <a class="carte carte-lien" href="#android">
+        <span class="icone" aria-hidden="true">🤖</span>
+        <h3>Android : l'appli</h3>
+        <p class="doux">L'appli complète, avec les notifications (rappel de compo, Comptoir). Recommandée.</p>
+        <span class="badge badge-vert">Recommandé</span>
+      </a>
+      <a class="carte carte-lien" href="#twa">
+        <span class="icone" aria-hidden="true">🪶</span>
+        <h3>Android : l'appli légère</h3>
+        <p class="doux">L'appli « TWA » : le site en plein écran, toujours à jour, environ 1 Mo. Internet obligatoire.</p>
+        <span class="badge">TWA</span>
+      </a>
+      <a class="carte carte-lien" href="#pc">
+        <span class="icone" aria-hidden="true">💻</span>
+        <h3>PC / Mac</h3>
+        <p class="doux">Dans le navigateur, ou installé comme une appli avec Chrome ou Edge (icône sur le bureau).</p>
+        <span class="badge">Navigateur</span>
+      </a>
+      <a class="carte carte-lien" href="#iphone">
+        <span class="icone" aria-hidden="true">🍏</span>
+        <h3>iPhone / iPad</h3>
+        <p class="doux">Dans Safari, avec une icône sur l'écran d'accueil. Pas d'appli iOS.</p>
+        <span class="badge badge-or">Safari</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="mise-en-page">
+    <nav class="sommaire" aria-label="Sommaire de la page">
+      <strong>Sur cette page</strong>
+      <ol>
+        <li><a href="#android">Android : l'appli</a></li>
+        <li><a href="#adb">Android par câble (ADB)</a></li>
+        <li><a href="#twa">Android : l'appli légère</a></li>
+        <li><a href="#pc">PC / Mac</a></li>
+        <li><a href="#iphone">iPhone / iPad</a></li>
+        <li><a href="#premier-lancement">Au premier lancement</a></li>
+        <li><a href="#mise-a-jour">Mettre à jour l'appli</a></li>
+        <li><a href="#notifications">Activer les notifications</a></li>
+        <li><a href="#depannage">Dépannage</a></li>
+        <li><a href="#hebergeurs">Tu héberges le jeu ?</a></li>
+      </ol>
+    </nav>
+
+    <article class="prose">
+      <!-- ============ ANDROID APK ============ -->
+      <h2 id="android">Android : l'appli complète</h2>
+      <p>Mon Brémus n'est pas sur le Play Store : on installe le fichier <code>.apk</code> à la main, une seule fois. Il faut <strong>Android 7 ou plus récent</strong>. Deux façons de faire : directement depuis le téléphone (le plus simple), ou depuis un PC avec un câble (ADB).</p>
+
+      <h3 id="apk-telephone">Depuis le téléphone (sans PC)</h3>
+      <ol class="etapes">
+        <li>
+          <strong>Télécharge l'APK.</strong> Sur ton téléphone, ouvre <a href="{{APK_URL}}" rel="noopener">la page de téléchargement</a>. Dans la liste des fichiers (rubrique <em>Assets</em>), touche <code>mon-bremus-X.Y.Z.apk</code> (par exemple <code>mon-bremus-0.3.0.apk</code>).
+          <p class="petit doux">Ne prends ni le fichier <code>.aab</code> (il sert uniquement au Play Store et ne s'installe pas sur un téléphone), ni <code>mon-bremus-twa-….apk</code> (c'est l'<a href="#twa">appli légère</a>).</p>
+        </li>
+        <li>
+          <strong>Autorise l'installation.</strong> Ouvre le fichier téléchargé (notification de téléchargement ou appli « Fichiers »). Android affiche que ton navigateur n'a pas le droit d'installer des applis : touche <strong>Paramètres</strong>, active <strong>« Installer des applis inconnues »</strong> (ou « Autoriser cette source ») pour Chrome — ou le navigateur que tu utilises — puis reviens en arrière.
+          <p class="petit doux">Sur Android 7, l'option s'appelle « Sources inconnues », dans Paramètres → Sécurité.</p>
+        </li>
+        <li><strong>Installe.</strong> Touche <strong>Installer</strong> et patiente quelques secondes.</li>
+        <li>
+          <strong>Passe l'avertissement Play Protect.</strong> Google ne connaît pas le développeur (normal : l'appli ne passe pas par le Play Store). Touche <strong>« Plus de détails »</strong> puis <strong>« Installer quand même »</strong>. Le libellé peut varier un peu selon ton téléphone.
+        </li>
+        <li>
+          <strong>Lance Mon Brémus.</strong> Un assistant s'ouvre et te demande l'<strong>adresse du serveur</strong> : tape <code>{{SITE_URL}}</code>, touche <strong>Tester la connexion</strong>, puis laisse-toi guider (voir <a href="#premier-lancement">Au premier lancement</a>).
+        </li>
+      </ol>
+      <p class="petit doux">Une fois l'appli installée, tu peux désactiver « Installer des applis inconnues » pour ton navigateur : il faudra simplement la réactiver pour la prochaine mise à jour.</p>
+
+      <h3 id="adb">Depuis un PC Windows, par câble (ADB)</h3>
+      <p>Pratique pour installer l'appli sur le téléphone de tout le club depuis un seul PC, ou si le téléphone refuse les téléchargements. Les deux premières étapes ne se font qu'une fois.</p>
+      <ol class="etapes">
+        <li>
+          <strong>Active les options développeur.</strong> Sur le téléphone : <strong>Paramètres → À propos du téléphone</strong>, puis appuie <strong>7 fois</strong> sur « Numéro de build ». Le message « Vous êtes développeur » s'affiche.
+        </li>
+        <li>
+          <strong>Active le débogage USB.</strong> <strong>Paramètres → Système → Options pour les développeurs</strong> → active <strong>Débogage USB</strong>.
+        </li>
+        <li>
+          <strong>Installe ADB sur le PC.</strong> Télécharge <strong>SDK Platform-Tools for Windows</strong> sur <a href="https://developer.android.com/tools/releases/platform-tools" rel="noopener">le site Android de Google</a>, puis dézippe-le, par exemple dans <code>C:\platform-tools</code>. Télécharge aussi <code>mon-bremus-X.Y.Z.apk</code> depuis <a href="{{APK_URL}}" rel="noopener">la page de téléchargement</a> (il arrive dans ton dossier « Téléchargements »).
+        </li>
+        <li>
+          <strong>Branche le téléphone et vérifie qu'il est vu.</strong> Branche-le en USB, ouvre <strong>PowerShell</strong> et tape :
+<pre><code>cd C:\platform-tools
+.\adb devices</code></pre>
+          Sur le téléphone, accepte la fenêtre <strong>« Autoriser le débogage USB ? »</strong>. La commande doit afficher ton appareil suivi du mot <code>device</code> :
+<pre><code>List of devices attached
+R58M12ABCDE     device</code></pre>
+        </li>
+        <li>
+          <strong>Installe l'APK</strong> (remplace <code>0.3.0</code> par le numéro du fichier téléchargé) :
+<pre><code>.\adb install -r "$HOME\Downloads\mon-bremus-0.3.0.apk"</code></pre>
+          <code>Success</code> = c'est installé ! L'option <code>-r</code> permet aussi de <strong>mettre à jour</strong> par-dessus une ancienne version sans rien perdre.
+        </li>
+        <li>Lance Mon Brémus sur le téléphone : l'assistant demande l'adresse du serveur, <code>{{SITE_URL}}</code>.</li>
+      </ol>
+
+      <div class="encadre encadre-or">
+        <p><strong>Ça coince avec ADB ?</strong></p>
+        <ul>
+          <li><strong><code>adb devices</code> n'affiche rien</strong> : essaie un autre câble USB (certains ne font que la charge), déverrouille le téléphone et accepte la fenêtre de débogage. Sous Windows, installe le pilote USB du fabricant si besoin.</li>
+          <li><strong>Le téléphone apparaît avec <code>unauthorized</code></strong> : la fenêtre « Autoriser le débogage USB ? » n'a pas été acceptée. Débranche, rebranche, accepte.</li>
+          <li><strong>« adb n'est pas reconnu »</strong> : tu n'es pas dans le bon dossier. Refais <code>cd C:\platform-tools</code> et garde bien le <code>.\</code> devant <code>adb</code>.</li>
+          <li><strong><code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code></strong> : l'appli déjà installée a été signée avec une autre clé. Désinstalle-la, puis recommence l'installation :
+<pre><code>.\adb uninstall fr.monbremus.app</code></pre>
+          Ton compte, tes ligues et ton équipe sont sur le serveur : tu les retrouves en te reconnectant.</li>
+        </ul>
+      </div>
+
+      <!-- ============ TWA ============ -->
+      <h2 id="twa">Android : l'appli légère (TWA)</h2>
+      <p>L'appli « TWA » est une vraie appli Android qui affiche <strong>le site du serveur en plein écran</strong>, avec une icône et un écran de démarrage, sans barre d'adresse. Elle s'installe <strong>à côté</strong> de l'appli complète : tu peux avoir les deux.</p>
+
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col"></th><th scope="col">Appli complète</th><th scope="col">Appli légère (TWA)</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Fichier</th><td><code>mon-bremus-X.Y.Z.apk</code></td><td><code>mon-bremus-twa-X.Y.Z.apk</code></td></tr>
+            <tr><th scope="row">Taille</th><td>Plus lourde</td><td>Environ 1 Mo</td></tr>
+            <tr><th scope="row">Mises à jour</th><td>Réinstaller le nouvel APK</td><td>Toujours à jour, dès que le serveur l'est</td></tr>
+            <tr><th scope="row">Notifications</th><td>Oui (compo, résultats, Comptoir)</td><td>Non</td></tr>
+            <tr><th scope="row">Besoin de</th><td>Internet pour jouer</td><td>Internet + Chrome (ou Edge, Samsung Internet…) sur le téléphone</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ol class="etapes">
+        <li>
+          <strong>Télécharge l'APK TWA.</strong> Sur <a href="{{APK_URL}}" rel="noopener">la page de téléchargement</a>, prends <code>mon-bremus-twa-X.Y.Z.apk</code> (pas le <code>.aab</code>).
+          <p class="petit doux">Une appli TWA est fabriquée pour <strong>un serveur précis</strong> : elle n'ouvre que celui-là. Si tu ne trouves pas ce fichier, c'est que l'hébergeur de ton serveur ne l'a pas (encore) publiée : demande-lui, ou prends l'<a href="#android">appli complète</a>.</p>
+        </li>
+        <li><strong>Installe-la</strong> exactement comme l'appli complète : <a href="#apk-telephone">depuis le téléphone</a> (« Installer des applis inconnues », puis « Installer quand même » si Play Protect râle) ou <a href="#adb">par ADB</a> :
+<pre><code>.\adb install -r "$HOME\Downloads\mon-bremus-twa-0.3.0.apk"</code></pre>
+        </li>
+        <li><strong>Lance-la.</strong> L'adresse du serveur est déjà remplie dans l'assistant : touche simplement <strong>Tester la connexion</strong>.</li>
+      </ol>
+      <p class="petit doux">Si une barre d'adresse reste visible en haut de l'appli légère, le jeu marche quand même ; préviens l'hébergeur, c'est un réglage à faire de son côté.</p>
+
+      <!-- ============ PC ============ -->
+      <h2 id="pc">PC / Mac : dans le navigateur</h2>
+      <p>Rien à télécharger : ouvre <a href="{{SITE_URL}}{{APP_URL}}"><code>{{SITE_URL}}{{APP_URL}}</code></a> dans Chrome, Edge, Firefox ou Safari. L'adresse du serveur est remplie automatiquement.</p>
+      <p>Tu préfères une vraie fenêtre, sans barre d'adresse, avec une icône sur le bureau ? Le jeu est une <strong>appli web installable</strong> :</p>
+      <ol class="etapes">
+        <li>Ouvre <a href="{{SITE_URL}}{{APP_URL}}"><code>{{SITE_URL}}{{APP_URL}}</code></a> dans <strong>Chrome</strong> ou <strong>Edge</strong>.</li>
+        <li>Clique sur l'<strong>icône d'installation</strong> à droite de la barre d'adresse (un petit écran avec une flèche), ou sur le bandeau <strong>« 📲 Installer Mon Brémus »</strong> qui apparaît sur l'écran « Mes ligues ». Autre chemin : menu <strong>⋮</strong> (ou <strong>…</strong> dans Edge) → <strong>Installer Mon Brémus</strong>.</li>
+        <li>Valide avec <strong>Installer</strong> : Mon Brémus s'ouvre dans sa propre fenêtre et une icône est ajoutée au bureau ou au menu Démarrer.</li>
+      </ol>
+      <p class="petit doux">Firefox ne sait pas installer les applis web : joue simplement dans l'onglet. Sans réseau, une page « Pas de réseau » s'affiche à la place de l'erreur du navigateur. Ça marche aussi sur un téléphone Android sans APK : Chrome propose le même bouton d'installation.</p>
+
+      <!-- ============ IPHONE ============ -->
+      <h2 id="iphone">iPhone / iPad : dans Safari</h2>
+      <p>Il n'y a <strong>pas d'appli iOS</strong> : pour distribuer une appli sur iPhone, Apple exige une licence de développeur payante chaque année, ce qui ne colle pas avec un jeu gratuit et auto-hébergé entre potes. Bonne nouvelle : le jeu marche très bien dans Safari, avec une icône comme une vraie appli.</p>
+      <ol class="etapes">
+        <li>Ouvre <strong>Safari</strong> et va sur <a href="{{SITE_URL}}{{APP_URL}}"><code>{{SITE_URL}}{{APP_URL}}</code></a>.</li>
+        <li>Touche le bouton <strong>Partager</strong> (le carré avec une flèche vers le haut).</li>
+        <li>Fais défiler et choisis <strong>« Sur l'écran d'accueil »</strong>, puis <strong>Ajouter</strong>.</li>
+        <li>Lance Mon Brémus depuis la nouvelle icône : il s'ouvre en plein écran. L'adresse du serveur est déjà remplie.</li>
+      </ol>
+      <p class="petit doux">Sur iPhone, pas de notifications : pense à passer voir ta ligue avant le coup d'envoi !</p>
+
+      <!-- ============ PREMIER LANCEMENT ============ -->
+      <h2 id="premier-lancement">Au premier lancement</h2>
+      <p>Que ce soit sur Android, PC ou iPhone, un <strong>assistant de configuration</strong> te prend par la main.</p>
+      <ol class="etapes">
+        <li><strong>Bienvenue.</strong> L'assistant annonce le programme : te connecter au serveur de ta bande, t'expliquer les règles en 2 minutes, te lancer dans le jeu. Touche <strong>Suivant ▶</strong>.</li>
+        <li><strong>Adresse du serveur.</strong> Tape <code>{{SITE_URL}}</code> (dans le navigateur et l'appli légère, elle est déjà remplie), puis <strong>Tester la connexion</strong>. Quand « ✅ Serveur trouvé » s'affiche, continue.</li>
+        <li><strong>Petit tuto.</strong> Quelques écrans sur les règles, puis <strong>« C'est parti ! 🏉 »</strong>. Tu pourras le revoir dans <strong>Réglages → Tutoriel &amp; règles</strong>.</li>
+        <li><strong>Ton compte.</strong> Onglet <strong>Créer un compte</strong> : un <strong>nom d'utilisateur</strong> (3 à 24 caractères : lettres, chiffres, « _ », « . » ou « - », sans espace) et un mot de passe de <strong>8 caractères minimum</strong>. <strong>Aucune adresse e-mail</strong> n'est demandée. Coche l'acceptation des <a href="/cgu">conditions d'utilisation</a> et de la <a href="/confidentialite">politique de confidentialité</a>.</li>
+        <li><strong>Ta ligue.</strong> Sur l'écran « Mes ligues », touche <strong>🔑 Rejoindre</strong> et tape le <strong>code d'invitation</strong> que t'a envoyé le président de la ligue (6 caractères, par exemple <code>ABC123</code>). Ou crée ta propre ligue avec <strong>➕ Créer une ligue</strong> et partage ton code aux potes (jusqu'à 8 managers).</li>
+      </ol>
+
+      <div class="captures" role="list" aria-label="Captures de l'assistant et de la connexion">
+        <figure role="listitem">
+          <img src="/site/img/captures/bienvenue.webp" width="520" height="1125" loading="lazy" alt="Écran « Bienvenue dans Mon Brémus ! » de l'assistant de configuration, avec ses trois étapes.">
+          <figcaption>1. Bienvenue</figcaption>
+        </figure>
+        <figure role="listitem">
+          <img src="/site/img/captures/assistant-serveur.webp" width="520" height="1125" loading="lazy" alt="Étape « Connexion au serveur » : champ Adresse du serveur et bouton Tester la connexion.">
+          <figcaption>2. L'adresse du serveur</figcaption>
+        </figure>
+        <figure role="listitem">
+          <img src="/site/img/captures/connexion.webp" width="520" height="1125" loading="lazy" alt="Écran de connexion avec les onglets Connexion, Créer un compte et Oublié, et les champs nom d'utilisateur et mot de passe.">
+          <figcaption>3. Ton compte, sans e-mail</figcaption>
+        </figure>
+        <figure role="listitem">
+          <img src="/site/img/captures/invitation.webp" width="520" height="1125" loading="lazy" alt="Écran d'une ligue affichant le code d'invitation à partager aux autres managers.">
+          <figcaption>4. Le code d'invitation</figcaption>
+        </figure>
+      </div>
+
+      <p class="petit doux">Tu t'es trompé de serveur ? Sur l'écran de connexion, touche <strong>« Changer de serveur / revoir le tutoriel »</strong>. Une fois connecté : <strong>Réglages → Serveur → Tester et utiliser ce serveur</strong>.</p>
+
+      <!-- ============ MISE A JOUR ============ -->
+      <h2 id="mise-a-jour">Mettre à jour l'appli</h2>
+      <ul>
+        <li><strong>Appli complète (Android)</strong> : quand une nouvelle version sort, un bandeau vert <strong>« ⬆️ Mise à jour … disponible »</strong> apparaît sur l'écran « Mes ligues ». Touche-le pour télécharger le nouvel APK, puis installe-le <strong>par-dessus</strong> l'ancien, sans désinstaller : tes données sont gardées. Par ADB, c'est la même commande <code>.\adb install -r …</code>.</li>
+        <li><strong>Appli légère (TWA), PC, Mac, iPhone</strong> : rien à faire, c'est toujours la dernière version du serveur.</li>
+      </ul>
+      <p class="petit doux">Ne désinstalle pas avant de mettre à jour : ce n'est pas nécessaire. Et même en cas de désinstallation, ton compte, tes ligues et ton équipe restent sur le serveur ; il faudra juste redonner l'adresse du serveur et te reconnecter.</p>
+
+      <!-- ============ NOTIFICATIONS ============ -->
+      <h2 id="notifications">Activer les notifications</h2>
+      <p>Les notifications existent uniquement dans l'<strong>appli Android complète</strong>. Elles sont programmées dans le téléphone lui-même : aucun compte Google ni service Firebase.</p>
+      <ol class="etapes">
+        <li>Après ta première connexion, Android demande l'autorisation d'afficher des notifications : <strong>accepte</strong>. Si tu as refusé : <strong>⚙️ Réglages → Notifications → Activer les notifications</strong>.</li>
+        <li>Choisis ce que tu veux recevoir : ⏰ rappel <strong>24 h et 2 h</strong> avant le coup d'envoi si ta compo n'est pas validée, 📣 résultats, mercato et annonces du speaker, 🍺 messages du Comptoir.</li>
+        <li>Touche <strong>« Envoyer une notification d'essai »</strong> pour vérifier.</li>
+        <li>Rien n'arrive ? Retire Mon Brémus de l'optimisation de la batterie : <strong>Paramètres Android → Applis → Mon Brémus → Batterie → Sans restriction</strong>. Les nouveautés sont relevées environ toutes les 15 minutes (Android choisit le moment exact).</li>
+      </ol>
+      <p class="petit doux">Dans le navigateur, l'appli légère et sur iPhone, pas de notifications : garde un œil sur le Comptoir avant chaque journée.</p>
+
+      <!-- ============ DEPANNAGE ============ -->
+      <h2 id="depannage">Dépannage</h2>
+      <div class="faq">
+        <details>
+          <summary>« Application non installée »</summary>
+          <div>
+            <p>Les causes les plus fréquentes :</p>
+            <ul>
+              <li><strong>Une version signée avec une autre clé est déjà installée</strong> (par exemple récupérée ailleurs) : désinstalle Mon Brémus, puis réinstalle le nouvel APK. Ton compte et ton équipe restent sur le serveur.</li>
+              <li><strong>Le fichier est incomplet</strong> : supprime-le et télécharge-le à nouveau, en Wi-Fi si possible.</li>
+              <li><strong>Mauvais fichier</strong> : le <code>.aab</code> ne s'installe jamais sur un téléphone. Prends le <code>.apk</code>.</li>
+              <li><strong>Plus de place</strong> sur le téléphone, ou Android plus ancien que la version 7.</li>
+              <li><strong>Play Protect a bloqué l'installation</strong> : recommence et choisis « Plus de détails » → « Installer quand même ».</li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary>« Impossible de joindre ce serveur » : adresse du serveur incorrecte</summary>
+          <div>
+            <ul>
+              <li>Tape l'adresse exacte, avec <code>https://</code> : <code>{{SITE_URL}}</code>. Sans <code>/jouer/</code> à la fin, ni espace.</li>
+              <li>Vérifie ta connexion internet (Wi-Fi ou données mobiles).</li>
+              <li>Ouvre <code>{{SITE_URL}}/api/health</code> dans le navigateur du téléphone : si tu vois <code>{"ok":true}</code>, le serveur répond et c'est l'adresse tapée dans l'appli qui cloche. Sinon, le serveur est peut-être éteint : préviens son hébergeur.</li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary>J'ai oublié mon mot de passe</summary>
+          <div>
+            <p>Pas d'e-mail dans Mon Brémus, donc pas de lien de réinitialisation : c'est l'<strong>administrateur du serveur</strong> (la personne qui a installé le jeu) qui s'en occupe.</p>
+            <ol>
+              <li>Envoie-lui ton nom d'utilisateur (SMS, WhatsApp…).</li>
+              <li>Il te génère un <strong>mot de passe provisoire</strong> depuis sa page d'administration.</li>
+              <li>Connecte-toi avec : l'appli te demande aussitôt d'en choisir un nouveau.</li>
+            </ol>
+            <p>L'onglet <strong>« 🔑 Oublié ? »</strong> de l'écran de connexion rappelle la marche à suivre.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Je ne trouve pas l'option « Installer » dans mon navigateur</summary>
+          <div>
+            <p>L'installation en appli marche avec Chrome et Edge. Si l'icône n'apparaît pas dans la barre d'adresse, passe par le menu ⋮ → « Installer Mon Brémus ». Si le jeu est déjà installé, l'option disparaît : cherche l'icône sur ton bureau. Avec Firefox, joue simplement dans l'onglet.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Je ne reçois pas les notifications</summary>
+          <div>
+            <p>Elles n'existent que dans l'appli Android complète. Dans l'appli : ⚙️ Réglages → Notifications → « Envoyer une notification d'essai ». Rien ? Autorise les notifications dans les paramètres Android et mets la batterie de Mon Brémus en « Sans restriction ».</p>
+          </div>
+        </details>
+      </div>
+      <p>D'autres questions sur le jeu ? Jette un œil à la <a href="/faq">FAQ</a> et aux <a href="/regles">règles</a>.</p>
+
+      <!-- ============ HEBERGEURS ============ -->
+      <div class="encadre encadre-vert" id="hebergeurs">
+        <h2>Tu veux héberger ton propre serveur ?</h2>
+        <p>Cette page est pour les joueurs. Si tu veux installer Mon Brémus pour ta propre bande, sur ton propre serveur, le tuto pas à pas part de zéro (compte 30 minutes la première fois). Le code source est ouvert.</p>
+        <div class="boutons">
+          <a class="btn btn-vert btn-petit" href="{{DEPOT_URL}}/blob/HEAD/docs/TUTO-SERVEUR.md" rel="noopener">Tuto : installer le serveur</a>
+          <a class="btn btn-secondaire btn-petit" href="{{DEPOT_URL}}" rel="noopener">Voir le code source</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</div>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "Installer l'appli Android Mon Brémus",
+  "description": "Installer l'appli Android du jeu de fantasy rugby Mon Brémus à partir du fichier APK, sans passer par le Play Store.",
+  "inLanguage": "fr",
+  "totalTime": "PT5M",
+  "url": "{{SITE_URL}}/installer#android",
+  "image": "{{SITE_URL}}/site/img/captures/assistant-serveur.webp",
+  "supply": [
+    { "@type": "HowToSupply", "name": "Un téléphone Android 7 ou plus récent" },
+    { "@type": "HowToSupply", "name": "Le fichier mon-bremus-X.Y.Z.apk" }
+  ],
+  "tool": [
+    { "@type": "HowToTool", "name": "Un navigateur web sur le téléphone (Chrome par exemple)" }
+  ],
+  "step": [
+    {
+      "@type": "HowToStep",
+      "position": 1,
+      "name": "Télécharger l'APK",
+      "text": "Sur le téléphone, ouvrir la page de téléchargement et télécharger le fichier mon-bremus-X.Y.Z.apk (pas le fichier .aab).",
+      "url": "{{SITE_URL}}/installer#apk-telephone"
+    },
+    {
+      "@type": "HowToStep",
+      "position": 2,
+      "name": "Autoriser les applis inconnues",
+      "text": "Ouvrir le fichier, puis dans Paramètres activer « Installer des applis inconnues » pour le navigateur utilisé.",
+      "url": "{{SITE_URL}}/installer#apk-telephone"
+    },
+    {
+      "@type": "HowToStep",
+      "position": 3,
+      "name": "Installer l'appli",
+      "text": "Toucher Installer. Si Play Protect affiche un avertissement, toucher « Plus de détails » puis « Installer quand même ».",
+      "url": "{{SITE_URL}}/installer#apk-telephone"
+    },
+    {
+      "@type": "HowToStep",
+      "position": 4,
+      "name": "Configurer le serveur",
+      "text": "Lancer Mon Brémus : l'assistant demande l'adresse du serveur. Saisir {{SITE_URL}} puis toucher Tester la connexion.",
+      "url": "{{SITE_URL}}/installer#premier-lancement",
+      "image": "{{SITE_URL}}/site/img/captures/assistant-serveur.webp"
+    },
+    {
+      "@type": "HowToStep",
+      "position": 5,
+      "name": "Créer son compte et rejoindre sa ligue",
+      "text": "Créer un compte avec un nom d'utilisateur et un mot de passe (sans e-mail), puis toucher Rejoindre et saisir le code d'invitation de la ligue.",
+      "url": "{{SITE_URL}}/installer#premier-lancement",
+      "image": "{{SITE_URL}}/site/img/captures/invitation.webp"
+    }
+  ]
+}
+</script>

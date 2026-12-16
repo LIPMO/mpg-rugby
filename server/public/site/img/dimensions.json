@@ -1,0 +1,94 @@
+{
+  "logo.png": [
+    512,
+    512
+  ],
+  "logo-192.png": [
+    192,
+    192
+  ],
+  "icone-180.png": [
+    180,
+    180
+  ],
+  "favicon-32.png": [
+    32,
+    32
+  ],
+  "favicon.ico": [
+    48,
+    48
+  ],
+  "partage.png": [
+    1200,
+    630
+  ],
+  "captures/bienvenue.webp": [
+    520,
+    1125
+  ],
+  "captures/assistant-serveur.webp": [
+    520,
+    1125
+  ],
+  "captures/tuto-mercato.webp": [
+    520,
+    1125
+  ],
+  "captures/connexion.webp": [
+    520,
+    1125
+  ],
+  "captures/mes-ligues.webp": [
+    520,
+    1125
+  ],
+  "captures/classement.webp": [
+    520,
+    1125
+  ],
+  "captures/compo.webp": [
+    520,
+    1313
+  ],
+  "captures/matchs.webp": [
+    520,
+    1125
+  ],
+  "captures/feuille-de-match.webp": [
+    520,
+    1125
+  ],
+  "captures/mercato.webp": [
+    520,
+    1125
+  ],
+  "captures/invitation.webp": [
+    520,
+    1125
+  ],
+  "captures/reglages.webp": [
+    520,
+    1118
+  ],
+  "captures/pc-feuille-de-match.webp": [
+    1200,
+    750
+  ],
+  "captures/comptoir.webp": [
+    520,
+    1125
+  ],
+  "captures/stats.webp": [
+    520,
+    1125
+  ],
+  "captures/fiche-joueur.webp": [
+    520,
+    1125
+  ],
+  "captures/mot-de-passe-oublie.webp": [
+    520,
+    1118
+  ]
+}

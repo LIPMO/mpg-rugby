@@ -1,0 +1,117 @@
+<!--
+titre: Cookies et stockage local — Mon Brémus
+description: Mon Brémus ne dépose aucun cookie, aucun traceur ni mesure d'audience. Liste des seules données gardées sur votre appareil et comment les effacer.
+-->
+<section class="page-titre">
+  <div class="conteneur">
+    <nav class="fil" aria-label="Fil d'Ariane"><a href="/">Accueil</a> › Cookies et stockage local</nav>
+    <h1>Cookies et stockage local</h1>
+    <p>Aucun cookie, aucun traceur : seulement ce qui est indispensable pour que le jeu fonctionne.</p>
+  </div>
+</section>
+<div class="conteneur">
+  <div class="prose">
+    <p class="mise-a-jour">Dernière mise à jour : {{DATE_MAJ}}</p>
+
+    <div class="encadre encadre-vert">
+      <p><strong>En bref :</strong> le site et l'application Mon Brémus ne déposent <strong>aucun cookie</strong>, n'utilisent <strong>aucun traceur</strong>, <strong>aucun outil de mesure d'audience</strong> et <strong>aucune publicité</strong>. Seules quelques informations techniques, nécessaires au fonctionnement du jeu, sont conservées sur votre appareil. C'est pourquoi aucun bandeau de consentement ne vous est présenté.</p>
+    </div>
+
+    <h2>Pourquoi aucun bandeau de consentement ?</h2>
+    <p>L'article 82 de la loi n° 78-17 du 6 janvier 1978 relative à l'informatique, aux fichiers et aux libertés (transposant la directive « ePrivacy ») impose de recueillir votre consentement avant de lire ou d'écrire des informations sur votre appareil. Il prévoit toutefois une exception lorsque ce stockage est <strong>strictement nécessaire à la fourniture d'un service que vous avez expressément demandé</strong>.</p>
+    <p>Les lignes directrices et la recommandation de la CNIL sur les « cookies et autres traceurs » rangent dans cette catégorie, notamment, les éléments servant à l'authentification, à la mémorisation de choix d'interface faits par l'utilisateur, ou à la sécurité. Les éléments décrits ci-dessous relèvent tous de cette exception : ils servent uniquement à vous connecter au serveur de votre ligue, à garder votre session ouverte et à retenir vos réglages. Aucun n'est transmis à un tiers ni utilisé pour vous suivre.</p>
+
+    <h2>Ce que Mon Brémus n'utilise pas</h2>
+    <ul>
+      <li>Aucun cookie, ni du site, ni de l'application, ni de tiers.</li>
+      <li>Aucun outil de mesure d'audience ou de statistiques de visite (pas de Google Analytics ni d'équivalent).</li>
+      <li>Aucune régie publicitaire, aucun pixel, aucun bouton de réseau social.</li>
+      <li>Aucune police, image ou script chargé depuis un autre site.</li>
+      <li>Aucun service de notification Google ou Firebase : les notifications de l'application Android sont créées localement, sur le téléphone.</li>
+    </ul>
+
+    <h2>Ce qui est enregistré sur votre appareil</h2>
+    <p>Dans le navigateur (site, version installable, application « TWA »), ces informations sont rangées dans le <strong>stockage local</strong> (<em>localStorage</em>) propre à l'adresse du serveur. Dans l'application Android installée (APK), elles sont rangées dans l'espace de stockage privé de l'application, inaccessible aux autres applications. Elles ne quittent pas votre appareil, à l'exception du jeton de connexion, renvoyé au serveur de votre ligue à chaque requête pour prouver que vous êtes connecté.</p>
+
+    <div class="tableau-defile">
+      <table class="tableau">
+        <thead>
+          <tr>
+            <th scope="col">Nom technique</th>
+            <th scope="col">Rôle</th>
+            <th scope="col">Durée de conservation</th>
+            <th scope="col">Comment l'effacer</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>bremus.token</code></td>
+            <td>Jeton de connexion : vous évite de saisir votre mot de passe à chaque ouverture.</td>
+            <td>Jusqu'à la déconnexion. Le serveur le refuse au bout de 30 jours ou après un changement de mot de passe ; il est alors effacé.</td>
+            <td>Réglages → « Se déconnecter ».</td>
+          </tr>
+          <tr>
+            <td><code>bremus.serverUrl</code></td>
+            <td>Adresse du serveur de votre ligue, choisie au premier lancement.</td>
+            <td>Jusqu'à ce que vous changiez de serveur ou effaciez les données.</td>
+            <td>Vider les données du site ou de l'application.</td>
+          </tr>
+          <tr>
+            <td><code>bremus.onboarded</code></td>
+            <td>Retient que le tutoriel d'accueil a déjà été vu, pour ne pas le réafficher.</td>
+            <td>Jusqu'à ce que vous demandiez à revoir le tutoriel ou effaciez les données.</td>
+            <td>Écran de connexion → « Changer de serveur / revoir le tutoriel », ou vider les données.</td>
+          </tr>
+          <tr>
+            <td><code>bremus.seen.&lt;n°&nbsp;de&nbsp;ligue&gt;</code></td>
+            <td>Numéro du dernier message lu au Comptoir de chaque ligue, pour afficher la pastille « nouveaux messages ».</td>
+            <td>Jusqu'à l'effacement des données.</td>
+            <td>Vider les données du site ou de l'application.</td>
+          </tr>
+          <tr>
+            <td><code>bremus.notifPrefs</code></td>
+            <td>Android uniquement : vos choix de notifications (rappels de composition, résultats et mercato, messages du Comptoir).</td>
+            <td>Jusqu'à l'effacement des données.</td>
+            <td>Vider les données de l'application ou la désinstaller.</td>
+          </tr>
+          <tr>
+            <td><code>bremus.notified.&lt;n°&nbsp;de&nbsp;ligue&gt;</code></td>
+            <td>Android uniquement : dernier message déjà signalé par une notification, pour ne pas vous prévenir deux fois.</td>
+            <td>Jusqu'à la déconnexion.</td>
+            <td>Réglages → « Se déconnecter » (effacé automatiquement, avec les notifications programmées).</td>
+          </tr>
+          <tr>
+            <td><code>bremus.admin</code></td>
+            <td>Administrateur du serveur uniquement : clé d'accès à la page d'administration, gardée dans le stockage de session (<em>sessionStorage</em>).</td>
+            <td>Jusqu'à la fermeture de l'onglet.</td>
+            <td>Fermer l'onglet ou se déconnecter de l'administration.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="petit doux">Aucune de ces informations ne contient votre mot de passe. Les données de jeu (ligues, équipes, compositions, messages) ne sont pas conservées sur l'appareil : elles sont demandées au serveur à chaque affichage.</p>
+
+    <h2>Le cache du « service worker » (version navigateur)</h2>
+    <p>Lorsque vous jouez depuis un navigateur ou installez le jeu comme application sur ordinateur (PWA), un petit programme appelé <em>service worker</em> est enregistré par le navigateur. Il rend le jeu installable et conserve dans un cache nommé <code>bremus-jouer-v1</code> :</p>
+    <ul>
+      <li>une page « Pas de réseau », affichée à la place de l'écran d'erreur du navigateur si vous perdez la connexion ;</li>
+      <li>les fichiers de l'application elle-même (code, images, icônes), pour accélérer les ouvertures suivantes.</li>
+    </ul>
+    <p>Ce cache ne contient <strong>aucune donnée personnelle ni aucune donnée de jeu</strong> : les échanges avec le serveur (compte, ligues, compositions, messages) ne sont jamais mis en cache et viennent toujours du serveur. Le jeu ne fonctionne donc pas hors ligne ; seule la page « Pas de réseau » s'affiche. L'ancien cache est supprimé automatiquement lorsqu'une nouvelle version le remplace. L'application Android installée (APK) n'utilise pas de service worker.</p>
+
+    <h2>Comment tout effacer</h2>
+    <ul>
+      <li><strong>Se déconnecter</strong> (Réglages → « Se déconnecter ») efface le jeton de connexion et, sur Android, les notifications programmées. L'adresse du serveur et vos réglages restent mémorisés pour la prochaine fois.</li>
+      <li><strong>Dans un navigateur</strong> : ouvrez les paramètres du site (icône à gauche de la barre d'adresse) puis choisissez « Effacer les données » ou « Supprimer les données du site ». Cela efface le stockage local et le cache du service worker. Vous pouvez aussi passer par les paramètres de confidentialité de votre navigateur (« Cookies et données de site »).</li>
+      <li><strong>Sur Android</strong> : Paramètres du téléphone → Applications → Mon Brémus → Stockage → « Effacer les données ». Pour l'application « TWA », les données sont celles du site dans Chrome : effacez-les depuis Chrome ou effacez les données de l'application.</li>
+      <li><strong>Désinstaller l'application</strong> supprime toutes les données qu'elle avait enregistrées sur le téléphone.</li>
+    </ul>
+    <p>Effacer ces données ne supprime pas votre compte : votre équipe et vos ligues restent sur le serveur. Pour supprimer le compte lui-même, consultez la page <a href="/suppression-compte">Supprimer son compte</a>.</p>
+
+    <h2>Si cela devait changer</h2>
+    <p>Si un jour des cookies ou traceurs non indispensables au service (mesure d'audience non exemptée, publicité, partage sur les réseaux sociaux, etc.) devaient être ajoutés, ils ne seraient déposés qu'<strong>après votre consentement préalable</strong>, recueilli au moyen d'un bandeau vous permettant d'accepter ou de refuser aussi facilement l'un que l'autre, et de revenir sur votre choix à tout moment. Cette page serait mise à jour avant tout changement.</p>
+
+    <h2>Pour en savoir plus</h2>
+    <p>Le traitement de vos données sur le serveur (compte, ligues, messages, journaux techniques) est décrit dans la <a href="/confidentialite">politique de confidentialité</a>. Pour toute question, vous pouvez écrire à l'éditeur, {{EDITEUR_NOM}}, à l'adresse <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p>
+  </div>
+</div>

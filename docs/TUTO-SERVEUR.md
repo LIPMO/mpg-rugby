@@ -168,7 +168,8 @@ Depuis ton PC ou ton téléphone :
 | Adresse | Tu dois voir |
 |---|---|
 | `https://bremus.ton-domaine.fr/api/health` | `{"ok":true,"version":"…"}` |
-| `https://bremus.ton-domaine.fr` | L'assistant de bienvenue de Mon Brémus |
+| `https://bremus.ton-domaine.fr` | Le site de présentation de Mon Brémus |
+| `https://bremus.ton-domaine.fr/jouer/` | Le jeu : l'assistant de bienvenue |
 | `https://bremus.ton-domaine.fr/admin` | La page d'administration (colle ta clé admin) |
 
 Sans domaine, remplace l'adresse par `http://IP-DU-SERVEUR:3000` (l'IP s'affiche à la fin de l'installation).
@@ -180,6 +181,15 @@ cd ~/mon-bremus && bash scripts/bremus.sh etat
 ```
 
 Ça ne marche pas ? Va au [§11 Dépannage](#11-dépannage).
+
+**Les pages légales.** Le site contient les CGU, la politique de confidentialité, les cookies, les mentions légales et la page de suppression de compte. Il te reste à indiquer qui édite le site. Ouvre `.env` (`nano ~/mon-bremus/.env`), remplis les lignes suivantes, puis relance avec `bash scripts/bremus.sh redemarrer` :
+
+- `LEGAL_NOM` : ton nom, ou celui de ton asso ;
+- `LEGAL_ADRESSE` : ton adresse postale ; `|` sert à aller à la ligne ;
+- `LEGAL_HEBERGEUR` : qui héberge le serveur. Chez toi, c'est encore ton nom et ton adresse ;
+- `CONTACT_EMAIL` : l'adresse où on peut te joindre.
+
+Tant que ces lignes sont vides, la page « Mentions légales » affiche « à compléter ».
 
 ---
 

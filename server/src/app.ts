@@ -9,7 +9,7 @@ import { config } from './config.ts';
 import { all, type Db, get } from './db.ts';
 import { HttpError } from './errors.ts';
 import { CARD_INFO, CARDS, POSITION_LABELS, POSITIONS, RULES, SLOT_POSITIONS } from './rules/constants.ts';
-import { adminResetPassword, deleteLeague, importPlayers, importStats, listUsers, overview, updateGameweek } from './services/admin.ts';
+import { adminResetPassword, deleteLeague, deleteMessage, importPlayers, importStats, listRecentMessages, listUsers, overview, updateGameweek } from './services/admin.ts';
 import { latestAppVersion } from './services/appVersion.ts';
 import { listMessages, postMessage } from './services/social.ts';
 import { leagueStats, playerDetail } from './services/stats.ts';
@@ -17,7 +17,8 @@ import { closeGameweekAllLeagues, closeGameweekAsOwner, fixtureDetail, simulateS
 import { createLeague, joinLeague, leagueDetail, listFixtures, listMyLeagues, startSeason } from './services/leagues.ts';
 import { getLineup, saveLineup } from './services/lineups.ts';
 import { cancelBid, getRoster, listClubs, listPlayers, mercatoState, placeBid, releasePlayer, resolveRound } from './services/mercato.ts';
-import { changePassword, deleteAccount, login, publicUser, register, type UserRow } from './services/users.ts';
+import { adminDeleteAccount, changePassword, deleteAccount, login, publicUser, register, type UserRow } from './services/users.ts';
+import { ancienneAdresseAppli, page404, registerSite } from './site.ts';
 
 const publicDir = resolve(new URL('../public', import.meta.url).pathname);
 
@@ -83,9 +84,10 @@ export function buildApp(opts: AppOptions) {
     cards: CARDS.map((c) => ({ id: c, ...CARD_INFO[c] })),
     rules: RULES,
     legal: {
-      privacy: `${config.publicUrl}/legal/privacy.html`,
-      terms: `${config.publicUrl}/legal/terms.html`,
-      deleteAccount: `${config.publicUrl}/legal/delete-account.html`,
+      privacy: `${config.publicUrl}/confidentialite`,
+      terms: `${config.publicUrl}/cgu`,
+      deleteAccount: `${config.publicUrl}/suppression-compte`,
+      legalNotice: `${config.publicUrl}/mentions-legales`,
     },
   }));
   app.get('/api/app-version', async () => ({ latest: await latestAppVersion() }));
@@ -293,6 +295,20 @@ export function buildApp(opts: AppOptions) {
     requireAdmin(req);
     return adminResetPassword(db, z.object({ id }).parse(req.params).id);
   });
+  app.delete('/api/admin/users/:id', async (req) => {
+    requireAdmin(req);
+    const { id: userId } = z.object({ id }).parse(req.params);
+    return adminDeleteAccount(db, userId);
+  });
+  app.get('/api/admin/messages', async (req) => {
+    requireAdmin(req);
+    return listRecentMessages(db);
+  });
+  app.delete('/api/admin/messages/:id', async (req) => {
+    requireAdmin(req);
+    const { id: messageId } = z.object({ id }).parse(req.params);
+    return deleteMessage(db, messageId);
+  });
   app.delete('/api/admin/leagues/:id', async (req) => {
     requireAdmin(req);
     return deleteLeague(db, z.object({ id }).parse(req.params).id);
@@ -304,15 +320,11 @@ export function buildApp(opts: AppOptions) {
     return updateGameweek(db, number, body.firstKickoff, body.label);
   });
 
-  // ---------- Pages légales (l'e-mail de contact est injecté depuis la config) ----------
-  app.get('/legal/:page', async (req: FastifyRequest, reply: FastifyReply) => {
-    const { page } = z.object({ page: z.enum(['privacy.html', 'terms.html', 'delete-account.html']) }).parse(req.params);
-    const html = readFileSync(join(publicDir, 'legal', page), 'utf8')
-      .replaceAll('{{CONTACT_EMAIL}}', config.contactEmail)
-      .replaceAll('{{PUBLIC_URL}}', config.publicUrl);
-    return reply.type('text/html; charset=utf-8').send(html);
-  });
-  app.get('/admin', async (_req, reply) => reply.type('text/html; charset=utf-8').send(readFileSync(join(publicDir, 'admin.html'), 'utf8')));
+  // ---------- Site de présentation (accueil, règles, pages légales, robots.txt, sitemap.xml) ----------
+  registerSite(app);
+  app.get('/admin', async (_req, reply) =>
+    reply.header('x-robots-tag', 'noindex, nofollow').type('text/html; charset=utf-8').send(readFileSync(join(publicDir, 'admin.html'), 'utf8')),
+  );
 
   // ---------- Appli Android TWA : lien vérifié site ↔ appli (plein écran, sans barre d'adresse) ----------
   app.get('/.well-known/assetlinks.json', async () =>
@@ -326,23 +338,37 @@ export function buildApp(opts: AppOptions) {
       : [],
   );
 
-  // ---------- Version web de l'application (export Expo) ----------
+  // ---------- Version web de l'application (export Expo), servie sous /jouer/ ----------
   const webDir = opts.webDir && existsSync(join(opts.webDir, 'index.html')) ? resolve(opts.webDir) : null;
   if (webDir) {
-    app.register(fastifyStatic, { root: webDir, prefix: '/' });
-    app.setNotFoundHandler((req, reply) => {
-      const path = req.url.split('?')[0];
-      // Les routes de l'app (ex. /league/3) renvoient index.html ; un fichier manquant (.js, .png…) reste un 404.
-      if (req.method === 'GET' && !path.startsWith('/api/') && !/\.[a-z0-9]+$/i.test(path)) {
-        return reply.type('text/html; charset=utf-8').send(readFileSync(join(webDir, 'index.html')));
-      }
-      return reply.status(404).send({ error: 'Introuvable' });
+    app.register(fastifyStatic, {
+      root: webDir,
+      prefix: '/jouer/',
+      setHeaders: (res, chemin) => {
+        res.setHeader('x-robots-tag', 'noindex');
+        // Fichiers dont le nom change à chaque version : cache long. Le reste : toujours revérifié.
+        if (/[\\/]_expo[\\/]|[\\/]assets[\\/]/.test(chemin)) res.setHeader('cache-control', 'public, max-age=31536000, immutable');
+        else res.setHeader('cache-control', 'no-cache');
+      },
     });
+    app.get('/jouer', async (req, reply) => reply.redirect(`/jouer/${req.url.slice('/jouer'.length)}`, 301));
   } else {
-    app.get('/', async (_req, reply) =>
-      reply.type('text/html; charset=utf-8').send('<h1>Mon Brémus — API</h1><p>Version web non construite. Voir le README.</p>'),
+    app.get('/jouer/', async (_req, reply) =>
+      reply.type('text/html; charset=utf-8').send('<h1>Mon Brémus</h1><p>Version web du jeu non construite. Voir le README.</p>'),
     );
   }
+  app.setNotFoundHandler((req, reply) => {
+    const chemin = req.url.split('?')[0];
+    if (chemin.startsWith('/api/') || req.method !== 'GET') return reply.status(404).send({ error: 'Introuvable' });
+    const estFichier = /\.[a-z0-9]+$/i.test(chemin);
+    // Les routes de l'appli (ex. /jouer/league/3) renvoient index.html ; un fichier manquant (.js, .png…) reste un 404.
+    if (webDir && chemin.startsWith('/jouer/') && !estFichier) {
+      return reply.header('x-robots-tag', 'noindex').header('cache-control', 'no-cache').type('text/html; charset=utf-8').send(readFileSync(join(webDir, 'index.html')));
+    }
+    const nouvelle = !estFichier ? ancienneAdresseAppli(chemin) : null;
+    if (nouvelle) return reply.redirect(nouvelle + req.url.slice(chemin.length), 301);
+    return page404(reply);
+  });
 
   return app;
 }

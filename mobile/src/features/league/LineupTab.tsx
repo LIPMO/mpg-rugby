@@ -7,6 +7,7 @@ import { CARD_INFO, formatDate, playerName, POSITION_LABELS, SLOT_NAMES, SLOT_PO
 import { colors, radius, spacing } from '../../lib/theme';
 import type { CardId, LeagueDetail, LineupState, RosterPlayer } from '../../lib/types';
 import { useApi } from '../../lib/useApi';
+import { RugbyPitch } from './RugbyPitch';
 
 const GROUPS = [
   { title: 'Avants', slots: [1, 2, 3, 4, 5, 6, 7, 8] },
@@ -26,6 +27,7 @@ export function LineupTab({ detail }: { detail: LeagueDetail }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [view, setView] = useState<'terrain' | 'liste'>('terrain');
 
   useEffect(() => {
     if (lineup.data) {
@@ -123,14 +125,24 @@ export function LineupTab({ detail }: { detail: LeagueDetail }) {
       {l.inherited && !dirty ? <InfoBox tone="warning">Compo reprise de la journée précédente. Pense à l’enregistrer (et à choisir ta carte) !</InfoBox> : null}
       {l.roster.length < 15 ? <InfoBox tone="warning">Ton effectif n’a que {l.roster.length} joueurs : recrute au mercato pour aligner un XV complet.</InfoBox> : null}
 
+      <Segmented<'terrain' | 'liste'>
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'terrain', label: '🏉 Terrain' },
+          { value: 'liste', label: '📋 Liste' },
+        ]}
+      />
       {!locked ? (
-        <Row style={{ marginBottom: spacing.sm }}>
+        <Row style={{ marginVertical: spacing.sm }}>
           <Button title="✨ Compo auto" variant="secondary" small onPress={autoFill} />
-          <Text style={{ color: colors.muted }}>{filled}/15 titulaires</Text>
+          <Text style={{ color: colors.muted }}>{filled}/15 titulaires{view === 'terrain' ? ' • touche une tête pour changer' : ''}</Text>
         </Row>
       ) : null}
 
-      {GROUPS.map((g) => (
+      {view === 'terrain' ? <RugbyPitch slots={slots} byId={byId} locked={locked} onPick={setPicking} /> : null}
+
+      {view === 'liste' && GROUPS.map((g) => (
         <Card key={g.title} style={{ padding: spacing.sm }}>
           <Text style={{ color: colors.accent, fontWeight: '800', marginBottom: spacing.xs, marginLeft: spacing.xs }}>{g.title}</Text>
           {g.slots.map((slot) => {

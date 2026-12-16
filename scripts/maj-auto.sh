@@ -99,6 +99,8 @@ if docker ps --format '{{.Names}}' | grep -qx bremus; then
     || log "⚠️ Sauvegarde impossible, on continue quand même."
   # Ménage fait dans le conteneur : les fichiers de data/ appartiennent à root.
   docker exec bremus sh -c "ls -1t /data/sauvegardes/avant-maj-*.db 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f" || true
+  # Sauvegardes manuelles de plus de 6 mois : effacées (engagement de la politique de confidentialité).
+  docker exec bremus sh -c "find /data/sauvegardes -name 'manuelle-*.db' -mtime +180 -delete" 2>/dev/null || true
 fi
 
 deploy() {

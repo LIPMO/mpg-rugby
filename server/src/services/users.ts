@@ -56,29 +56,44 @@ export function deleteAccount(db: Db, userId: number, password: string) {
     const user = get<UserRow>(db, 'SELECT * FROM users WHERE id = ?', [userId]);
     if (!user) throw badRequest('Compte introuvable');
     if (!verifyPassword(password, user.password_hash)) throw new HttpError(401, 'Mot de passe incorrect');
-
-    // Transfert de la présidence des ligues au manager le plus ancien encore présent.
-    for (const l of all<{ id: number }>(db, 'SELECT id FROM leagues WHERE owner_id = ?', [userId])) {
-      const heir = get<{ user_id: number }>(
-        db,
-        'SELECT user_id FROM league_members WHERE league_id = ? AND user_id IS NOT NULL AND user_id <> ? ORDER BY joined_at LIMIT 1',
-        [l.id, userId],
-      );
-      run(db, 'UPDATE leagues SET owner_id = ? WHERE id = ?', [heir?.user_id ?? null, l.id]);
-    }
-    // Ligues sans plus aucun membre réel : supprimées entièrement.
-    for (const l of all<{ league_id: number }>(db, 'SELECT league_id FROM league_members WHERE user_id = ?', [userId])) {
-      const others = get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM league_members WHERE league_id = ? AND user_id IS NOT NULL AND user_id <> ?', [l.league_id, userId])!.n;
-      if (others === 0) run(db, 'DELETE FROM leagues WHERE id = ?', [l.league_id]);
-    }
-    run(
-      db,
-      `DELETE FROM mercato_bids WHERE status = 'pending' AND member_id IN (SELECT id FROM league_members WHERE user_id = ?)`,
-      [userId],
-    );
-    run(db, "UPDATE league_members SET team_name = 'Équipe supprimée' WHERE user_id = ?", [userId]);
-    // ON DELETE SET NULL sur league_members.user_id et leagues.owner_id.
-    run(db, 'DELETE FROM users WHERE id = ?', [userId]);
-    return { deleted: true };
+    return eraseUser(db, userId);
   });
+}
+
+/** Suppression demandée à l'administrateur (joueur sans accès à l'appli, ou modération). */
+export function adminDeleteAccount(db: Db, userId: number) {
+  return tx(db, () => {
+    const user = get<{ username: string }>(db, 'SELECT username FROM users WHERE id = ?', [userId]);
+    if (!user) throw badRequest('Compte introuvable');
+    return { ...eraseUser(db, userId), username: user.username };
+  });
+}
+
+/** Efface un compte (à appeler dans une transaction). Les matchs joués restent, sous « Équipe supprimée ». */
+function eraseUser(db: Db, userId: number) {
+  // Transfert de la présidence des ligues au manager le plus ancien encore présent.
+  for (const l of all<{ id: number }>(db, 'SELECT id FROM leagues WHERE owner_id = ?', [userId])) {
+    const heir = get<{ user_id: number }>(
+      db,
+      'SELECT user_id FROM league_members WHERE league_id = ? AND user_id IS NOT NULL AND user_id <> ? ORDER BY joined_at LIMIT 1',
+      [l.id, userId],
+    );
+    run(db, 'UPDATE leagues SET owner_id = ? WHERE id = ?', [heir?.user_id ?? null, l.id]);
+  }
+  // Ligues sans plus aucun membre réel : supprimées entièrement.
+  for (const l of all<{ league_id: number }>(db, 'SELECT league_id FROM league_members WHERE user_id = ?', [userId])) {
+    const others = get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM league_members WHERE league_id = ? AND user_id IS NOT NULL AND user_id <> ?', [l.league_id, userId])!.n;
+    if (others === 0) run(db, 'DELETE FROM leagues WHERE id = ?', [l.league_id]);
+  }
+  run(
+    db,
+    `DELETE FROM mercato_bids WHERE status = 'pending' AND member_id IN (SELECT id FROM league_members WHERE user_id = ?)`,
+    [userId],
+  );
+  // Messages écrits au Comptoir : effacés (données personnelles). Le fil d'actu automatique reste.
+  run(db, `DELETE FROM league_messages WHERE kind = 'chat' AND member_id IN (SELECT id FROM league_members WHERE user_id = ?)`, [userId]);
+  run(db, "UPDATE league_members SET team_name = 'Équipe supprimée' WHERE user_id = ?", [userId]);
+  // ON DELETE SET NULL sur league_members.user_id et leagues.owner_id.
+  run(db, 'DELETE FROM users WHERE id = ?', [userId]);
+  return { deleted: true };
 }

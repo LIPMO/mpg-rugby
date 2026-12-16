@@ -81,8 +81,8 @@ export default function Settings() {
 
       <Card>
         <H2>Informations légales</H2>
-        <Button title="Conditions d’utilisation" variant="ghost" onPress={() => Linking.openURL(`${serverUrl}/legal/terms.html`)} />
-        <Button title="Politique de confidentialité" variant="ghost" onPress={() => Linking.openURL(`${serverUrl}/legal/privacy.html`)} />
+        <Button title="Conditions d’utilisation" variant="ghost" onPress={() => Linking.openURL(`${serverUrl}/cgu`)} />
+        <Button title="Politique de confidentialité" variant="ghost" onPress={() => Linking.openURL(`${serverUrl}/confidentialite`)} />
         <P muted style={{ fontSize: 12 }}>
           Mon Brémus est un jeu indépendant, sans aucun lien avec la Ligue Nationale de Rugby (LNR), la Fédération Française de Rugby (FFR) ou les clubs du
           Top 14. Version {Constants.expoConfig?.version ?? '—'}.

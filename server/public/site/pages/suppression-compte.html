@@ -1,0 +1,78 @@
+<!--
+titre: Supprimer son compte — Mon Brémus
+description: Comment supprimer votre compte Mon Brémus depuis l'application ou sans elle, ce qui est effacé immédiatement, ce qui est conservé et pourquoi.
+-->
+<section class="page-titre">
+  <div class="conteneur">
+    <nav class="fil" aria-label="Fil d'Ariane"><a href="/">Accueil</a> › Supprimer son compte</nav>
+    <h1>Supprimer son compte Mon Brémus</h1>
+    <p>Application « Mon Brémus », éditée par {{EDITEUR_NOM}}.</p>
+  </div>
+</section>
+<div class="conteneur">
+  <div class="prose">
+    <p class="mise-a-jour">Dernière mise à jour : {{DATE_MAJ}}</p>
+
+    <div class="encadre">
+      <p><strong>Application :</strong> Mon Brémus (jeu gratuit de fantasy rugby entre amis)<br>
+      <strong>Éditeur :</strong> {{EDITEUR_NOM}}<br>
+      <strong>Contact :</strong> <a href="mailto:{{CONTACT_EMAIL}}?subject=Suppression%20de%20compte%20Mon%20Br%C3%A9mus">{{CONTACT_EMAIL}}</a></p>
+    </div>
+
+    <p>Vous pouvez supprimer votre compte Mon Brémus à tout moment, gratuitement, depuis l'application ou en vous adressant à l'éditeur. Cette page explique comment faire et ce que deviennent vos données.</p>
+
+    <h2>Depuis l'application (méthode recommandée)</h2>
+    <p>La suppression se fait de la même façon dans l'application Android et dans la version navigateur (<a href="{{APP_URL}}">{{SITE_URL}}{{APP_URL}}</a>).</p>
+    <ol class="etapes">
+      <li>Ouvrez Mon Brémus et connectez-vous avec votre nom d'utilisateur et votre mot de passe.</li>
+      <li>Sur l'écran d'accueil, touchez l'icône <strong>⚙️</strong> en haut à droite pour ouvrir les <strong>Réglages</strong>.</li>
+      <li>Descendez jusqu'à la rubrique <strong>« Zone dangereuse »</strong> et touchez <strong>« Supprimer mon compte »</strong>.</li>
+      <li>Saisissez votre <strong>mot de passe</strong> pour confirmer qu'il s'agit bien de vous, puis touchez <strong>« Supprimer définitivement »</strong>.</li>
+      <li>Validez le message de confirmation. La suppression est immédiate et vous êtes déconnecté.</li>
+    </ol>
+    <div class="captures">
+      <figure>
+        <img src="/site/img/captures/reglages.webp" width="520" height="1118" loading="lazy" alt="Écran Réglages de l'application Mon Brémus, avec en bas la rubrique « Zone dangereuse » et le bouton « Supprimer mon compte ».">
+        <figcaption>L'écran Réglages : le bouton « Supprimer mon compte » se trouve tout en bas.</figcaption>
+      </figure>
+    </div>
+
+    <h2>Sans l'application, ou si vous avez oublié votre mot de passe</h2>
+    <p>Les comptes Mon Brémus ne sont associés à <strong>aucune adresse e-mail</strong> : l'éditeur ne peut donc pas vous identifier par votre adresse. Deux possibilités :</p>
+    <ul>
+      <li><strong>Mot de passe oublié :</strong> demandez à l'administrateur du serveur (l'organisateur de votre ligue, ou l'éditeur) un mot de passe provisoire. Connectez-vous avec, depuis l'application ou n'importe quel navigateur, puis suivez les étapes ci-dessus.</li>
+      <li><strong>Sans aucun accès à l'application :</strong> écrivez à <a href="mailto:{{CONTACT_EMAIL}}?subject=Suppression%20de%20compte%20Mon%20Br%C3%A9mus">{{CONTACT_EMAIL}}</a> en indiquant votre <strong>nom d'utilisateur</strong> et, si possible, le nom de votre équipe et de votre ligue.</li>
+    </ul>
+    <p>Pour éviter qu'un tiers ne fasse supprimer votre compte à votre place, l'éditeur peut vous demander des éléments raisonnables permettant de vérifier que le compte vous appartient (par exemple le nom de votre équipe, des ligues auxquelles vous participez, ou une confirmation par un autre membre de votre ligue). Aucune pièce d'identité ne vous sera demandée. La demande est traitée dans un délai d'un mois au plus, conformément au RGPD, et la suppression, faite par l'administrateur depuis sa page d'administration, est exactement la même que depuis l'application.</p>
+
+    <h2>Ce qui est supprimé immédiatement</h2>
+    <ul>
+      <li>Votre <strong>compte</strong> : nom d'utilisateur, empreinte du mot de passe, date d'acceptation des conditions d'utilisation et date de création.</li>
+      <li>Vos <strong>accès</strong> : tous vos jetons de connexion cessent de fonctionner, sur tous vos appareils.</li>
+      <li>Vos <strong>enchères en cours</strong> au mercato.</li>
+      <li>Le <strong>nom de vos équipes</strong>, remplacé partout par « Équipe supprimée ».</li>
+      <li>Les <strong>ligues dont vous étiez le seul manager</strong> : elles sont supprimées entièrement, avec tout leur contenu (équipes, compositions, matchs, messages).</li>
+      <li>Les <strong>messages que vous avez écrits au Comptoir</strong>, dans toutes vos ligues (le fil d'actualité automatique de la ligue, lui, reste).</li>
+    </ul>
+
+    <h2>Ce qui est conservé, et pourquoi</h2>
+    <p>Mon Brémus se joue en ligue privée entre amis, avec un calendrier de confrontations un contre un. Retirer brutalement une équipe fausserait les résultats et le classement des autres managers. C'est pourquoi, dans les ligues où d'autres managers jouent encore :</p>
+    <ul>
+      <li>votre <strong>équipe reste dans la ligue sous le nom « Équipe supprimée »</strong>, sans plus être rattachée à aucun compte : son effectif, ses compositions passées, ses enchères terminées, ses matchs déjà joués et sa place au calendrier sont conservés, pour que le classement de vos amis reste juste ;</li>
+      <li>si vous <strong>présidiez une ligue</strong>, la présidence est transmise automatiquement au manager le plus ancien de la ligue.</li>
+    </ul>
+    <p>Ces éléments ne sont plus liés à votre nom d'utilisateur. Gardez toutefois à l'esprit que le contenu de vos messages peut, lui, permettre à vos amis de vous reconnaître.</p>
+    <p>Les journaux techniques du serveur (qui peuvent contenir l'adresse IP de vos connexions, utilisée pour limiter les abus) ne sont pas liés à votre compte et suivent les règles décrites dans la <a href="/confidentialite">politique de confidentialité</a>.</p>
+
+    <h2>Sauvegardes</h2>
+    <p>Le serveur fait une copie de sa base de données avant chaque mise à jour du jeu. Seules les <strong>10 copies les plus récentes</strong> sont gardées ; les plus anciennes sont effacées automatiquement. Vos données disparaissent donc des sauvegardes automatiques au plus tard après la dixième mise à jour suivant votre suppression. Des copies faites à la main par l'administrateur peuvent exister en plus. Toutes ces copies restent sur le serveur de l'éditeur, ne sont accessibles à aucun joueur et ne servent qu'à réparer le jeu en cas de panne.</p>
+
+    <h2>Une action irréversible</h2>
+    <div class="encadre encadre-alerte">
+      <p>La suppression est <strong>définitive et immédiate</strong>. Elle ne peut pas être annulée : votre équipe ne peut pas être récupérée et votre nom d'utilisateur redevient libre. Si vous souhaitez rejouer plus tard, il faudra créer un nouveau compte et rejoindre à nouveau une ligue avec un code d'invitation.</p>
+    </div>
+    <p>Pour effacer aussi les informations techniques gardées sur votre téléphone ou votre navigateur (adresse du serveur, réglages), désinstallez l'application ou videz les données du site : voir la page <a href="/cookies">Cookies et stockage local</a>.</p>
+
+    <p class="petit doux">Mon Brémus est un jeu indépendant, gratuit et sans publicité, sans lien avec la Ligue Nationale de Rugby (LNR), la Fédération Française de Rugby (FFR) ni les clubs du Top 14. Voir aussi les <a href="/cgu">conditions générales d'utilisation</a> et les <a href="/mentions-legales">mentions légales</a>.</p>
+  </div>
+</div>

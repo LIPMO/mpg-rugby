@@ -13,6 +13,10 @@ services:
       DATABASE_PATH: /data/bremus.db
     volumes:
       - ./data:/data
+    # Journaux techniques limités (30 Mo au plus) : les plus anciennes lignes s'effacent toutes seules.
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     ports:
       # BREMUS_BIND / BREMUS_PORT sont réglés dans .env par l'installateur.
       # 127.0.0.1 = accessible seulement depuis le serveur (tunnel ou nginx s'occupent d'Internet) ;
@@ -25,6 +29,9 @@ services:
     restart: unless-stopped
     profiles: ["tunnel"]
     command: tunnel --no-autoupdate run
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:

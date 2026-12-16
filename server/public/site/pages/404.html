@@ -1,0 +1,67 @@
+<!--
+titre: Page introuvable (404) — Mon Brémus
+description: En-avant ! Cette page de Mon Brémus est sortie en touche. Retourne à l'accueil, aux règles, à la FAQ ou directement au jeu pour reprendre la partie.
+robots: noindex
+-->
+<section class="page-titre">
+  <div class="conteneur">
+    <nav class="fil" aria-label="Fil d'Ariane"><a href="/">Accueil</a> › Page introuvable</nav>
+    <h1>En-avant ! Cette page est sortie en touche</h1>
+    <p>Erreur 404 : l'arbitre a sifflé, la page que tu cherches n'existe pas (ou plus).</p>
+  </div>
+</section>
+
+<div class="conteneur">
+
+  <section class="section centre" aria-labelledby="regroupement">
+    <span class="icone" aria-hidden="true">🏉</span>
+    <h2 id="regroupement">Pas de panique, on refait une mêlée</h2>
+    <p class="intro">Le ballon a peut-être glissé des mains de l'ouvreur, ou l'adresse a pris un carton jaune en route. Vérifie l'orthographe, ou choisis une des options ci-dessous pour relancer le jeu.</p>
+    <p class="boutons">
+      <a class="btn btn-primaire" href="/">Retour à l'accueil</a>
+      <a class="btn btn-vert" href="{{APP_URL}}">Ouvrir le jeu</a>
+    </p>
+  </section>
+
+  <section class="section" aria-labelledby="relances">
+    <h2 id="relances">Où tu voulais peut-être aller</h2>
+    <div class="grille grille-4">
+      <a class="carte carte-lien" href="/">
+        <span class="icone" aria-hidden="true">🏠</span>
+        <h3>Accueil</h3>
+        <p>Découvrir Mon Brémus, le fantasy rugby du Top 14 entre potes.</p>
+      </a>
+      <a class="carte carte-lien" href="{{APP_URL}}">
+        <span class="icone" aria-hidden="true">🎮</span>
+        <h3>Jouer</h3>
+        <p>Retrouver ta ligue, ta compo et le Comptoir dans le navigateur.</p>
+      </a>
+      <a class="carte carte-lien" href="/regles">
+        <span class="icone" aria-hidden="true">📜</span>
+        <h3>Règles</h3>
+        <p>Mercato, duels, essais virtuels et cartes bonus : tout le règlement.</p>
+      </a>
+      <a class="carte carte-lien" href="/faq">
+        <span class="icone" aria-hidden="true">❓</span>
+        <h3>FAQ</h3>
+        <p>Les questions qu'on se pose au bar après le match.</p>
+      </a>
+      <a class="carte carte-lien" href="/installer">
+        <span class="icone" aria-hidden="true">📲</span>
+        <h3>Installer</h3>
+        <p>L'appli sur Android, sur PC ou sur l'écran d'accueil de ton iPhone.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="appel centre">
+      <h2>Toujours perdu dans le ruck ?</h2>
+      <p class="intro">Si un lien du site t'a envoyé ici, c'est notre faute : signale-le à <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a> et on rejoue la pénalité.</p>
+      <p class="boutons">
+        <a class="btn btn-primaire" href="/">Revenir sur le terrain</a>
+      </p>
+    </div>
+  </section>
+
+</div>

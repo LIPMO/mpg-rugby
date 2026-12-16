@@ -41,7 +41,7 @@ export default function Login() {
       }
     });
 
-  const legal = (page: string) => Linking.openURL(`${serverUrl}/legal/${page}`);
+  const legal = (page: string) => Linking.openURL(`${serverUrl}/${page}`);
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -102,11 +102,11 @@ export default function Login() {
               <Checkbox checked={accepted} onChange={setAccepted}>
                 <Text style={{ color: colors.text, lineHeight: 21 }}>
                   J’ai lu et j’accepte les{' '}
-                  <Text style={{ color: colors.accent, textDecorationLine: 'underline' }} onPress={() => legal('terms.html')}>
+                  <Text style={{ color: colors.accent, textDecorationLine: 'underline' }} onPress={() => legal('cgu')}>
                     conditions d’utilisation
                   </Text>{' '}
                   et la{' '}
-                  <Text style={{ color: colors.accent, textDecorationLine: 'underline' }} onPress={() => legal('privacy.html')}>
+                  <Text style={{ color: colors.accent, textDecorationLine: 'underline' }} onPress={() => legal('confidentialite')}>
                     politique de confidentialité
                   </Text>
                   .
