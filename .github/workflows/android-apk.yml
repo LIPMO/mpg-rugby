@@ -7,6 +7,8 @@
 #  - Secrets pour l'AAB (clé créée avec scripts/creer-cle-android.sh) : ANDROID_KEYSTORE_BASE64,
 #    ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Sans eux, pas d'AAB (le Play Store
 #    refuse les fichiers signés avec la clé de debug), mais l'APK est quand même produit.
+#  - Envoi automatique sur Google Play (facultatif) : secret PLAY_SERVICE_ACCOUNT_JSON (voir docs/PUBLIER-PLAY-STORE.md).
+#    Le tout premier AAB doit être envoyé à la main dans la Play Console (règle de Google).
 name: APK Android
 
 on:
@@ -22,6 +24,11 @@ on:
         description: "Adresse de ton serveur intégrée à l'appli (ex. https://bremus.mondomaine.fr). Vide = variable BREMUS_SERVER_URL."
         required: false
         default: ''
+      play:
+        description: "Envoyer l'AAB sur Google Play (si le secret PLAY_SERVICE_ACCOUNT_JSON existe) : piste"
+        type: choice
+        options: [internal, alpha, beta, production, non]
+        default: internal
 
 permissions:
   contents: write
@@ -177,3 +184,29 @@ jobs:
             gh release create "$TAG" $FILES --target "${{ github.sha }}" \
               --title "Mon Brémus $TAG" --notes-file notes.md
           fi
+
+      # Envoi sur Google Play (facultatif) : seulement si l'AAB existe ET si le secret PLAY_SERVICE_ACCOUNT_JSON est défini.
+      - name: Google Play — préparation
+        id: play
+        if: steps.aab.outputs.file != ''
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PISTE: ${{ inputs.play || 'internal' }}
+        run: |
+          if [ -z "$PLAY_JSON" ]; then
+            echo "ℹ️ Pas de secret PLAY_SERVICE_ACCOUNT_JSON : envoie l'AAB à la main sur la Play Console."
+          elif [ "$PISTE" = "non" ]; then
+            echo "ℹ️ Envoi sur Google Play désactivé pour ce lancement."
+          else
+            echo "track=$PISTE" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Google Play — envoi de l'AAB
+        if: steps.play.outputs.track != ''
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: fr.monbremus.app
+          releaseFiles: ${{ github.workspace }}/${{ steps.aab.outputs.file }}
+          track: ${{ steps.play.outputs.track }}
+          status: completed

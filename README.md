@@ -454,6 +454,8 @@ GitHub compile l'APK tout seul, sans Android Studio et sans compte Expo :
 
 ## 8 bis. Publier sur le Google Play Store (fichier AAB)
 
+> 📘 **Guide complet, du compte développeur jusqu'à la publication : [docs/PUBLIER-PLAY-STORE.md](docs/PUBLIER-PLAY-STORE.md)**. Les textes de la fiche, les réponses aux questionnaires et les captures sont prêts dans [docs/play-store/](docs/play-store/FICHE.md).
+
 Le Play Store n'accepte pas les APK : il demande un **AAB** (*Android App Bundle*), signé avec **ta clé d'importation**. GitHub le compile en même temps que l'APK, dès que tu lui as donné ta clé.
 
 ### Étape 1 — Créer ta clé (une seule fois dans ta vie !)
