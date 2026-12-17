@@ -386,8 +386,10 @@ fi
 etape "4/7 Construction et lancement (3 à 10 minutes la première fois)"
 export BREMUS_VERSION="$(git describe --tags --always 2>/dev/null || echo dev)"
 export BREMUS_COMMIT="$(git rev-parse HEAD 2>/dev/null || true)"
-if [ -z "$TUNNEL" ] && "${DOCKER[@]}" ps -a --format '{{.Names}}' | grep -qx bremus-tunnel; then
-  "${DOCKER[@]}" rm -f bremus-tunnel >/dev/null && ok "Ancien tunnel de Mon Brémus retiré (tu utilises maintenant un autre accès)"
+if "${DOCKER[@]}" ps -a --format '{{.Names}}' | grep -qx bremus-tunnel; then
+  # Conteneur du tunnel de Mon Brémus créé par un essai précédent : on le retire, compose le recrée avec le bon jeton.
+  # Sans tunnel demandé, il ne sert plus à rien.
+  "${DOCKER[@]}" rm -f bremus-tunnel >/dev/null && ok "Ancien tunnel de Mon Brémus retiré ${TUNNEL:+(il sera recréé avec le bon jeton)}"
 fi
 if ! "${DOCKER[@]}" compose "${PROFILE[@]}" up -d --build > installation.log 2>&1; then
   tail -20 installation.log | sed 's/^/    /'
