@@ -133,6 +133,20 @@ Non collectées : position, contacts, photos, e-mail, numéro de téléphone, do
 
 ---
 
+## Notes de version — 1.0.0 (versionCode 5)
+
+```
+<fr-FR>
+Mon Brémus 1.0 : le Bar est ouvert !
+• Nouvelle interface façon verre, ambiance bar du club
+• Le Bar : chat de tous les joueurs, réponses et réactions
+• Potes : demandes d'amis, présence en ligne, messages privés
+• Profils, blocage, signalement et modération
+• Nouveau terrain de compo et accueil repensé
+• Mises à jour de l'appli automatiques, sans repasser par le Store
+</fr-FR>
+```
+
 ## Notes de version — première version (0.4.0)
 
 ```
