@@ -14,7 +14,7 @@ import { parseCsv } from './admin.ts';
 /** Taille maximale d'une photo (octets). */
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 /** User-Agent envoyé à Wikimedia et aux URL du CSV (générique, sans donnée personnelle). */
-export const USER_AGENT = 'MonBremus/0.4 (jeu de fantasy rugby auto-heberge)';
+export const USER_AGENT = 'MonBremus/0.4 (jeu de rugby auto-heberge)';
 /** Nom des fichiers enregistrés : <id joueur>-<aléatoire>.<ext>. */
 export const PHOTO_FILE = /^\d{1,9}-[a-f0-9]{12}\.(jpg|png|webp)$/;
 

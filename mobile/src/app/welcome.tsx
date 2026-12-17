@@ -59,7 +59,7 @@ export default function Welcome() {
                 Bienvenue dans Mon Brémus !
               </Text>
               <P muted style={{ textAlign: 'center', marginTop: spacing.sm }}>
-                Le fantasy rugby du Top 14 entre copains, esprit club et troisième mi-temps.
+                Le rugby du Top 14 entre copains, esprit club et troisième mi-temps.
               </P>
               <Card style={{ marginTop: spacing.lg, width: '100%' }}>
                 <P>Cet assistant va :</P>

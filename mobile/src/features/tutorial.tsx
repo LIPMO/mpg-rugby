@@ -15,7 +15,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     emoji: '🏉',
     title: 'Le principe',
     points: [
-      'Mon Brémus est un jeu de fantasy rugby entre potes sur le Top 14.',
+      'Mon Brémus est un jeu de rugby entre potes sur le Top 14.',
       'Tu crées (ou rejoins) une ligue privée de 2 à 8 managers.',
       'Chacun recrute de vrais joueurs du Top 14, puis aligne son XV chaque week-end.',
       'Les notes et stats réelles des joueurs décident des matchs entre managers.',

@@ -9,19 +9,19 @@ Tout ce qu'il faut coller dans la **Google Play Console**, champ par champ. Les 
 **Nom de l'application** (30 caractères max)
 
 ```
-Mon Brémus – Fantasy Rugby
+Mon Brémus – Rugby entre potes
 ```
 
 **Description courte** (80 caractères max)
 
 ```
-Fantasy rugby entre potes : mercato à l'aveugle, duels 1 contre 1, chambrage.
+Le rugby entre potes : mercato à l'aveugle, duels 1 contre 1, chambrage.
 ```
 
 **Description complète** (4 000 caractères max)
 
 ```
-Mon Brémus, c'est le fantasy rugby du championnat de France entre copains, esprit club et troisième mi-temps.
+Mon Brémus, c'est le rugby du championnat de France entre copains, esprit club et troisième mi-temps.
 
 Monte ta ligue privée (jusqu'à 8 managers), recrute tes joueurs au mercato, compose ton XV chaque journée et affronte un pote en duel. Les notes des vrais matchs du week-end décident du vainqueur.
 
@@ -66,7 +66,7 @@ Tablettes : pas obligatoire, laisse vide.
 |---|---|
 | Application ou jeu | **Jeu** |
 | Catégorie | **Sport** |
-| Tags | Sport, Rugby, Fantasy, Multijoueur |
+| Tags | Sport, Rugby, Multijoueur |
 | Gratuite ou payante | **Gratuite** |
 | Adresse e-mail de contact | ton adresse de contact (Google l'affiche publiquement : utilise une adresse dédiée) |
 | Site Web | `https://bremus.online/` |

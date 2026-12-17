@@ -173,7 +173,7 @@ ${indexable && page ? `<link rel="canonical" href="${esc(url)}" />` : ''}
 <meta property="og:image" content="${esc(image)}" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Mon Brémus, le fantasy rugby du Top 14 entre amis" />
+<meta property="og:image:alt" content="Mon Brémus, le rugby du Top 14 entre amis" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${esc(titre)}" />
 <meta name="twitter:description" content="${esc(description)}" />
@@ -202,7 +202,7 @@ ${remplir(f.corps)}
     <div class="pied-grille">
       <div>
         <a class="marque" href="/"><img src="/site/img/logo-192.png" width="36" height="36" alt="" loading="lazy" />Mon Brémus</a>
-        <p style="margin-top:12px">Le fantasy rugby du Top 14 entre amis : mercato à l’aveugle, duels chaque journée et cartes bonus. Gratuit, sans pub, sans argent.</p>
+        <p style="margin-top:12px">Le rugby du Top 14 entre amis : mercato à l’aveugle, duels chaque journée et cartes bonus. Gratuit, sans pub, sans argent.</p>
       </div>
       <div>
         <h2>Le jeu</h2>

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Mon Brémus",
   "short_name": "Brémus",
-  "description": "Fantasy rugby entre potes : mercato à l'aveugle, duels chaque journée et cartes bonus.",
+  "description": "Le rugby entre potes : mercato à l'aveugle, duels chaque journée et cartes bonus.",
   "lang": "fr",
   "start_url": "/jouer/?source=pwa",
   "scope": "/jouer/",

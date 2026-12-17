@@ -98,7 +98,7 @@ Play Console → **Créer une application** :
 
 | Champ | Réponse |
 |---|---|
-| Nom | `Mon Brémus – Fantasy Rugby` |
+| Nom | `Mon Brémus – Rugby entre potes` |
 | Langue par défaut | Français (France) – fr-FR |
 | Application ou jeu | Jeu |
 | Gratuite ou payante | Gratuite |

@@ -1,6 +1,6 @@
 # 🏉 Mon Brémus
 
-Jeu de **fantasy rugby du Top 14** entre potes : ligues privées de 8 managers maximum, mercato à l'aveugle, duels 1 contre 1 chaque week-end, essais virtuels, remplacements automatiques et cartes bonus.
+Jeu de **rugby du Top 14** entre potes : ligues privées de 8 managers maximum, mercato à l'aveugle, duels 1 contre 1 chaque week-end, essais virtuels, remplacements automatiques et cartes bonus.
 
 Le jeu marche sur **téléphone Android** (APK installé avec ADB, sans Play Store), sur **PC** et sur **le web** (n'importe quel navigateur, iPhone compris). Tu héberges tout toi-même sur ton serveur, derrière un **tunnel Cloudflare**.
 

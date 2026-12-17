@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "API Mon Brémus (fantasy rugby Top 14) — Fastify + SQLite",
+  "description": "API Mon Brémus (rugby Top 14) — Fastify + SQLite",
   "engines": {
     "node": ">=22.18.0"
   },

@@ -38,5 +38,5 @@ def banner(W, H, path, tag):
     d.text((x, y + int(H * 0.24)), tag[0], font=f2, fill=(56, 189, 248))
     d.text((x, y + int(H * 0.33)), tag[1], font=f2, fill=(148, 163, 184))
     save(bg, path, rgb=True)
-banner(1024, 500, 'docs/play-store/banniere-1024x500.png', ('Fantasy rugby entre potes', 'Mercato à l\'aveugle · Duels 1 contre 1'))
-banner(1200, 630, 'server/public/site/img/partage.png', ('Fantasy rugby entre potes', 'Mercato à l\'aveugle · Duels 1 contre 1'))
+banner(1024, 500, 'docs/play-store/banniere-1024x500.png', ('Le rugby entre potes', 'Mercato à l\'aveugle · Duels 1 contre 1'))
+banner(1200, 630, 'server/public/site/img/partage.png', ('Le rugby entre potes', 'Mercato à l\'aveugle · Duels 1 contre 1'))
