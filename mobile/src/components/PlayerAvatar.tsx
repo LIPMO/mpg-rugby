@@ -1,8 +1,10 @@
-// Tête d'un joueur : sa photo dans un cercle si le serveur en a une, sinon ses initiales sur la couleur de son club.
+// Tête d'un joueur : sa photo dans un cercle si le serveur en a une, sinon un visage dessiné (maillot aux couleurs
+// de son club), ou un texte (label) pour les places vides.
 // Les pastilles (numéro, points, indisponible…) se passent en enfants : elles débordent du cercle comme avant.
 import { useState, type ReactNode } from 'react';
 import { Image, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { getServerUrl } from '../lib/api';
+import { GeneratedFace } from './GeneratedFace';
 
 // Couleur stable par club (pas les vraies couleurs officielles : juste de quoi distinguer les clubs).
 const CLUB_PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2', '#ca8a04', '#db2777', '#4f46e5', '#059669', '#b91c1c', '#7c3aed', '#0d9488', '#c2410c'];
@@ -88,6 +90,10 @@ export function PlayerAvatar({
           resizeMode="cover"
           style={{ position: 'absolute', top: 0, left: 0, width: inner, height: inner, borderRadius: inner / 2 }}
         />
+      ) : label === undefined && name ? (
+        <View style={{ position: 'absolute', top: 0, left: 0 }}>
+          <GeneratedFace d={inner} seed={`${name}|${club ?? ''}`} jersey={color ?? (club ? clubColor(club) : '#38bdf8')} />
+        </View>
       ) : (
         <Text style={{ color: labelColor, fontWeight: '900', fontSize: labelSize ?? size * 0.34 }}>{label ?? initialsOf(name)}</Text>
       )}

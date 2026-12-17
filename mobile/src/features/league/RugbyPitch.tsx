@@ -17,9 +17,6 @@ const PITCH_ROWS: number[][] = [
 ];
 const BENCH = [16, 17, 18, 19, 20, 21, 22, 23];
 
-function initials(p: RosterPlayer) {
-  return `${p.first_name.charAt(0)}${p.last_name.charAt(0)}`.toUpperCase();
-}
 
 type Props = {
   slots: Record<string, number | null>;
@@ -71,7 +68,8 @@ function Token({ slot, player, locked, onPick, size = 50, selected, target, dimm
         size={size}
         photo={player?.photo}
         club={player?.club}
-        label={player ? initials(player) : '+'}
+        name={player ? `${player.first_name} ${player.last_name}` : undefined}
+        label={player ? undefined : '+'}
         labelSize={player ? size * 0.34 : size * 0.45}
         borderStyle={player ? 'solid' : 'dashed'}
         borderColor={player ? '#ffffff' : '#ffffffaa'}

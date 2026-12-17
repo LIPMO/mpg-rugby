@@ -35,7 +35,7 @@ export default function PlayerScreen() {
         <>
           <Card>
             <Row style={{ alignItems: 'center' }}>
-              {p.photo ? (
+              {(
                 <View style={{ alignItems: 'center', marginRight: spacing.md, maxWidth: 120 }}>
                   <PlayerAvatar size={96} photo={p.photo} name={`${p.first_name} ${p.last_name}`} club={p.club} borderColor={colors.accent} borderWidth={3}>
                     <View
@@ -61,22 +61,6 @@ export default function PlayerScreen() {
                       {p.photo_credit}
                     </Text>
                   ) : null}
-                </View>
-              ) : (
-                <View
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: 28,
-                    backgroundColor: colors.cardAlt,
-                    borderWidth: 2,
-                    borderColor: colors.accent,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginRight: spacing.md,
-                  }}
-                >
-                  <Text style={{ color: colors.accent, fontWeight: '900' }}>{p.position}</Text>
                 </View>
               )}
               <View style={{ flex: 1 }}>
