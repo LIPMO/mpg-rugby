@@ -394,6 +394,15 @@ La version installée s'affiche sur **/admin** et dans `bash scripts/bremus.sh e
 
 ---
 
+### Mettre à jour depuis ton téléphone (mode développeur)
+
+1. Active la mise à jour auto une fois sur le serveur : `bash scripts/maj-auto.sh --installer`.
+2. Dans l'appli : **Réglages**, tout en bas, **touche 7 fois « Version 0.x.x »**.
+3. Entre la **clé admin** (dans `INFOS-INSTALLATION.txt`, ou `bash scripts/bremus.sh cle-admin`).
+4. Tu vois la version du serveur et la dernière sur GitHub. **« ⬆️ Mettre à jour le serveur »** lance la mise à jour (1 à 5 minutes).
+
+La clé reste enregistrée sur ton téléphone ; **« Quitter le mode développeur »** l'efface.
+
 ## 11. Dépannage
 
 | Problème | Solution |
