@@ -10,6 +10,7 @@ export interface ScoutedPlayer {
   club: string;
   position: Position;
   price: number;
+  photo?: string | null;
   owner_member_id: number | null;
   owner_team: string | null;
   is_favorite: boolean;

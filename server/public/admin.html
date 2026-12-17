@@ -127,7 +127,7 @@
     <!-- ================= Joueurs ================= -->
     <section class="panel" id="tab-joueurs" role="tabpanel" hidden>
       <div class="card">
-        <div class="card-head"><h2>Base des joueurs réels</h2><button class="sm" data-action="player-new">➕ Ajouter un joueur</button></div>
+        <div class="card-head"><h2>Base des joueurs réels</h2><div class="row"><button class="secondary sm" data-action="photo-wikimedia" title="Pour les joueurs sans photo : cherche une photo sous licence libre sur Wikidata / Wikimedia Commons">📷 Chercher des photos libres (Wikimedia)</button><button class="sm" data-action="player-new">➕ Ajouter un joueur</button></div></div>
         <form class="toolbar" id="players-filters">
           <input type="search" name="q" placeholder="Rechercher un joueur…" aria-label="Rechercher un joueur">
           <select name="club" id="players-club" aria-label="Club"><option value="">Tous les clubs</option></select>
@@ -137,12 +137,15 @@
             <option value="available">Disponibles</option>
             <option value="unavailable">Indisponibles</option>
             <option value="inactive">Retirés de la base</option>
+            <option value="nophoto">Sans photo</option>
           </select>
         </form>
+        <div id="photo-results" class="card alt" hidden></div>
         <div id="player-form" class="card alt" hidden></div>
+        <div id="photo-form" class="card alt" hidden></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Joueur</th><th>Club</th><th>Poste</th><th class="right">Prix</th><th>Statut</th><th class="hide-sm right">Ligues</th><th class="hide-sm right">Matchs</th><th></th></tr></thead>
+            <thead><tr><th><span class="sr-only">Photo</span></th><th>Joueur</th><th>Club</th><th>Poste</th><th class="right">Prix</th><th>Statut</th><th class="hide-sm right">Ligues</th><th class="hide-sm right">Matchs</th><th></th></tr></thead>
             <tbody id="players"></tbody>
           </table>
         </div>
@@ -214,6 +217,7 @@
       <div class="card">
         <div class="card-head"><h2>Sauvegardes de la base</h2><button data-action="backup-create">💾 Sauvegarder maintenant</button></div>
         <p class="muted">Dossier : <code id="backup-dir">…</code>. Pour remettre une sauvegarde, sur le serveur : <code>bash scripts/bremus.sh restaurer data/sauvegardes/NOM.db</code> (le jeu est arrêté pendant l'opération).</p>
+        <p class="muted">📷 Les photos des joueurs ne sont pas dans ces fichiers : elles sont rangées dans le dossier <code>photos/</code> à côté de la base (<code>data/photos</code>). Pense à le copier aussi si tu déménages le serveur.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Fichier</th><th class="right">Taille</th><th>Date</th><th></th></tr></thead>

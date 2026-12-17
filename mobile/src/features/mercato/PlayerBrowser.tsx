@@ -2,6 +2,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { Button, Checkbox, ErrorText, H2, InfoBox, Input, Loading, P, Row, Segmented } from '../../components/ui';
 import { api } from '../../lib/api';
 import { notify } from '../../lib/dialog';
@@ -265,6 +266,7 @@ function PlayerRow({
         }}
       >
         <StarButton active={p.is_favorite} onPress={onStar} name={name} />
+        <PlayerAvatar size={34} photo={p.photo} name={name} club={p.club} borderWidth={1} style={{ marginRight: spacing.sm }} />
         <View style={{ width: 38 }}>
           <Text style={{ color: colors.accent, fontWeight: '800', fontSize: 12 }}>{p.position}</Text>
         </View>

@@ -1,5 +1,6 @@
 // Vue « terrain » de la compo : pelouse dessinée en code, un jeton (tête) par joueur, rangé par ligne.
 import { Pressable, Text, View } from 'react-native';
+import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { SLOT_NAMES } from '../../lib/rules';
 import { colors, radius, spacing } from '../../lib/theme';
 import type { RosterPlayer } from '../../lib/types';
@@ -15,14 +16,6 @@ const PITCH_ROWS: number[][] = [
   [15],
 ];
 const BENCH = [16, 17, 18, 19, 20, 21, 22, 23];
-
-// Couleur stable par club (pas les vraies couleurs officielles : juste de quoi distinguer les clubs).
-const CLUB_PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2', '#ca8a04', '#db2777', '#4f46e5', '#059669', '#b91c1c', '#7c3aed', '#0d9488', '#c2410c'];
-export function clubColor(club: string) {
-  let h = 0;
-  for (const ch of club) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return CLUB_PALETTE[h % CLUB_PALETTE.length];
-}
 
 function initials(p: RosterPlayer) {
   return `${p.first_name.charAt(0)}${p.last_name.charAt(0)}`.toUpperCase();
@@ -54,7 +47,6 @@ type TokenProps = {
 };
 
 function Token({ slot, player, locked, onPick, size = 50, selected, target, dimmed, flagged }: TokenProps) {
-  const bg = player ? clubColor(player.club) : 'transparent';
   const ring = selected ? colors.gold : target ? colors.accent : null;
   const label = player ? `N°${slot} ${player.first_name} ${player.last_name}` : `N°${slot} ${SLOT_NAMES[slot] ?? 'Remplaçant'} : choisir un joueur`;
   return (
@@ -75,17 +67,15 @@ function Token({ slot, player, locked, onPick, size = 50, selected, target, dimm
           backgroundColor: selected ? '#eab30833' : target ? '#38bdf826' : 'transparent',
         }}
       >
-      <View
+      <PlayerAvatar
+        size={size}
+        photo={player?.photo}
+        club={player?.club}
+        label={player ? initials(player) : '+'}
+        labelSize={player ? size * 0.34 : size * 0.45}
+        borderStyle={player ? 'solid' : 'dashed'}
+        borderColor={player ? '#ffffff' : '#ffffffaa'}
         style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: bg,
-          borderWidth: 2,
-          borderStyle: player ? 'solid' : 'dashed',
-          borderColor: player ? '#ffffff' : '#ffffffaa',
-          alignItems: 'center',
-          justifyContent: 'center',
           shadowColor: '#000',
           shadowOpacity: player ? 0.35 : 0,
           shadowRadius: 4,
@@ -93,7 +83,6 @@ function Token({ slot, player, locked, onPick, size = 50, selected, target, dimm
           elevation: player ? 3 : 0,
         }}
       >
-        <Text style={{ color: '#fff', fontWeight: '900', fontSize: player ? size * 0.34 : size * 0.45 }}>{player ? initials(player) : '+'}</Text>
         <View
           style={{
             position: 'absolute',
@@ -131,7 +120,7 @@ function Token({ slot, player, locked, onPick, size = 50, selected, target, dimm
             <Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>!</Text>
           </View>
         ) : null}
-      </View>
+      </PlayerAvatar>
       </View>
       <Text numberOfLines={1} style={{ marginTop: 6, color: '#fff', fontSize: 11, fontWeight: '700', maxWidth: 76, textShadowColor: '#000c', textShadowRadius: 3 }}>
         {player ? player.last_name : SLOT_NAMES[slot] ?? 'Remplaçant'}

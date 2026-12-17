@@ -27,6 +27,11 @@ sauvegarde() {
   local f="sauvegardes/manuelle-$(date +%Y%m%d-%H%M%S).db"
   "${DOCKER[@]}" exec bremus node -e "require('node:fs').mkdirSync('/data/sauvegardes',{recursive:true}); new (require('node:sqlite').DatabaseSync)('/data/bremus.db').exec(\"VACUUM INTO '/data/$f'\")"
   echo "✔ Sauvegarde : data/$f"
+  # Photos des joueurs (data/photos) : archive à côté de la base
+  if "${DOCKER[@]}" exec bremus sh -c '[ -n "$(ls -A /data/photos 2>/dev/null)" ]'; then
+    local p="${f%.db}-photos.tar.gz"
+    "${DOCKER[@]}" exec bremus tar czf "/data/$p" -C /data photos && echo "✔ Photos : data/$p"
+  fi
 }
 
 case "${1:-aide}" in

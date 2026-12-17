@@ -7,15 +7,10 @@ import { SLOT_NAMES, ratingColor } from '../../lib/rules';
 import { colors, radius, spacing } from '../../lib/theme';
 import type { TeamOfWeek as TeamOfWeekData, TeamOfWeekPlayer } from '../../lib/types-stats';
 import { useApi } from '../../lib/useApi';
-import { clubColor } from '../league/RugbyPitch';
+import { PlayerAvatar } from '../../components/PlayerAvatar';
 
 // Même disposition que le terrain de la compo : des avants (en haut) à l'arrière (en bas).
 const ROWS: number[][] = [[1, 2, 3], [4, 5], [6, 8, 7], [9], [10, 12], [11, 13, 14], [15]];
-
-function initials(name: string) {
-  const parts = name.split(' ').filter(Boolean);
-  return `${parts[0]?.charAt(0) ?? ''}${parts.at(-1)?.charAt(0) ?? ''}`.toUpperCase();
-}
 
 function lastName(name: string) {
   const parts = name.split(' ');
@@ -32,20 +27,16 @@ function Token({ slot, p, leagueId }: { slot: number; p?: TeamOfWeekPlayer; leag
       accessibilityLabel={p ? `N°${slot} ${p.name}, ${p.team}, ${p.points} points` : `N°${slot} ${SLOT_NAMES[slot] ?? ''} : personne`}
       style={({ pressed }) => ({ width: 80, alignItems: 'center', opacity: pressed ? 0.7 : 1 })}
     >
-      <View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: p?.club ? clubColor(p.club) : 'transparent',
-          borderWidth: 2,
-          borderStyle: p ? 'solid' : 'dashed',
-          borderColor: p ? '#ffffff' : '#ffffff77',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+      <PlayerAvatar
+        size={size}
+        photo={p?.photo}
+        name={p?.name}
+        club={p?.club}
+        label={p ? undefined : '–'}
+        labelSize={15}
+        borderStyle={p ? 'solid' : 'dashed'}
+        borderColor={p ? '#ffffff' : '#ffffff77'}
       >
-        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15 }}>{p ? initials(p.name) : '–'}</Text>
         {p ? (
           <View
             style={{
@@ -83,7 +74,7 @@ function Token({ slot, p, leagueId }: { slot: number; p?: TeamOfWeekPlayer; leag
         >
           <Text style={{ color: colors.bg, fontSize: 10, fontWeight: '900' }}>{slot}</Text>
         </View>
-      </View>
+      </PlayerAvatar>
       <Text numberOfLines={1} style={{ marginTop: 5, color: '#fff', fontSize: 11, fontWeight: '700', maxWidth: 78, textShadowColor: '#000c', textShadowRadius: 3 }}>
         {p ? lastName(p.name) : SLOT_NAMES[slot] ?? ''}
       </Text>

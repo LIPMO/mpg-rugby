@@ -3,12 +3,13 @@
 import { all, type Db, get, run, tx } from '../db.ts';
 import { badRequest, notFound } from '../errors.ts';
 import type { Position } from '../rules/constants.ts';
-import { computeMatch, type PlayerInfo, type PlayerStats } from '../rules/scoring.ts';
+import { computeMatch, type MatchResult, type PlayerInfo, type PlayerStats } from '../rules/scoring.ts';
 import { postSystem } from './feed.ts';
 import { getGameweek, isLocked, requireMembership, requireOwner, standings } from './leagues.ts';
 import { effectiveLineup } from './lineups.ts';
 import { notifyGameweekResults } from './inbox.ts';
 import { awardBadges } from './badges.ts';
+import { photoMap } from './photos.ts';
 
 function loadPlayers(db: Db): Map<number, PlayerInfo> {
   const rows = all<{ id: number; first_name: string; last_name: string; position: Position }>(db, 'SELECT id, first_name, last_name, position FROM real_players');
@@ -141,9 +142,18 @@ export function fixtureDetail(db: Db, userId: number, leagueId: number, fixtureI
     id: f.id, round: f.round, gameweek: f.gameweek, status: f.status, first_kickoff: f.first_kickoff, revealed,
     home: { member_id: f.home_member_id, team: f.home_team, score: f.home_score, points: f.home_points },
     away: { member_id: f.away_member_id, team: f.away_team, score: f.away_score, points: f.away_points },
-    result: f.details ? JSON.parse(f.details) : null,
+    result: f.details ? withPhotos(db, JSON.parse(f.details) as MatchResult) : null,
     preview,
   };
+}
+
+/** Ajoute la photo actuelle de chaque joueur à une feuille de match enregistrée. */
+function withPhotos(db: Db, result: MatchResult) {
+  const photos = photoMap(db);
+  for (const side of [result.home, result.away]) {
+    for (const p of side?.players ?? []) (p as { photo?: string | null }).photo = p.playerId ? (photos.get(p.playerId) ?? null) : null;
+  }
+  return result;
 }
 
 /** Admin / bêta : génère des statistiques aléatoires réalistes pour tester sans données réelles. */

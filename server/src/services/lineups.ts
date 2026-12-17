@@ -74,9 +74,9 @@ export function getLineup(db: Db, userId: number, leagueId: number, gameweekPara
   const gw = getGameweek(db, gameweek);
   if (!gw) throw notFound('Journée introuvable');
   const lineup = effectiveLineup(db, member.id, gameweek);
-  const roster = all<{ id: number; first_name: string; last_name: string; club: string; position: Position }>(
+  const roster = all<{ id: number; first_name: string; last_name: string; club: string; position: Position; photo: string | null }>(
     db,
-    `SELECT p.id, p.first_name, p.last_name, p.club, p.position FROM league_rosters r JOIN real_players p ON p.id = r.player_id
+    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, ('/photos/' || p.photo_file) AS photo FROM league_rosters r JOIN real_players p ON p.id = r.player_id
       WHERE r.member_id = ? ORDER BY p.last_name`,
     [member.id],
   );

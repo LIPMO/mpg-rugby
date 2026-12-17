@@ -38,9 +38,9 @@ export function listPlayers(
     params.push(`%${f.search}%`);
   }
   if (f.available) where.push('r.id IS NULL');
-  return all<PlayerRow & { owner_member_id: number | null; owner_team: string | null }>(
+  return all<PlayerRow & { photo: string | null; owner_member_id: number | null; owner_team: string | null }>(
     db,
-    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price,
+    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, ('/photos/' || p.photo_file) AS photo,
             r.member_id AS owner_member_id, m.team_name AS owner_team
        FROM real_players p
        LEFT JOIN league_rosters r ON r.player_id = p.id AND r.league_id = ?
@@ -72,7 +72,8 @@ export function mercatoState(db: Db, userId: number, leagueId: number) {
   const { league, member } = requireMembership(db, userId, leagueId);
   const myBids = all(
     db,
-    `SELECT b.id, b.player_id, b.amount, b.round, b.status, p.first_name, p.last_name, p.club, p.position, p.price
+    `SELECT b.id, b.player_id, b.amount, b.round, b.status, p.first_name, p.last_name, p.club, p.position, p.price,
+            ('/photos/' || p.photo_file) AS photo
        FROM mercato_bids b JOIN real_players p ON p.id = b.player_id
       WHERE b.member_id = ? AND b.round = ? ORDER BY b.amount DESC`,
     [member.id, league.mercato_round],
@@ -219,7 +220,7 @@ export function getRoster(db: Db, userId: number, leagueId: number, memberId?: n
   if (!owner) throw notFound('Équipe introuvable');
   const players = all(
     db,
-    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price AS base_price, r.price AS paid
+    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price AS base_price, r.price AS paid, ('/photos/' || p.photo_file) AS photo
        FROM league_rosters r JOIN real_players p ON p.id = r.player_id
       WHERE r.member_id = ? ORDER BY
         CASE p.position WHEN 'PIL' THEN 1 WHEN 'TAL' THEN 2 WHEN '2L' THEN 3 WHEN '3L' THEN 4 WHEN 'DM' THEN 5

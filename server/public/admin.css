@@ -166,3 +166,11 @@ dialog .row { justify-content: flex-end; margin-top: 14px; }
   .info-list dd { margin-bottom: 8px; }
 }
 #league-detail h3 { margin-top: 16px; }
+
+/* Photos des joueurs */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.thumb { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--border); background: var(--border); color: var(--muted); font-size: 12px; font-weight: 800; vertical-align: middle; }
+.thumb.big { width: 112px; height: 112px; font-size: 32px; }
+.photo-panel { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.photo-panel form { flex: 1; min-width: 240px; }
+.photo-results ul { margin: 6px 0 0; padding-left: 20px; }

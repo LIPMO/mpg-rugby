@@ -11,6 +11,7 @@ import { HttpError } from './errors.ts';
 import { CARD_INFO, CARDS, POSITION_LABELS, POSITIONS, RULES, SLOT_POSITIONS } from './rules/constants.ts';
 import { adminResetPassword, deleteLeague, deleteMessage, importPlayers, importStats, listRecentMessages, listUsers, overview, updateGameweek } from './services/admin.ts';
 import { latestAppVersion } from './services/appVersion.ts';
+import { importPhotosFromCsv } from './services/photos.ts';
 import { leagueStats, playerDetail } from './services/stats.ts';
 import { closeGameweekAllLeagues, closeGameweekAsOwner, fixtureDetail, simulateStats } from './services/gameweeks.ts';
 import { createLeague, joinLeague, leagueDetail, listFixtures, listMyLeagues, startSeason } from './services/leagues.ts';
@@ -267,7 +268,11 @@ export function buildApp(opts: AppOptions) {
   });
   app.post('/api/admin/players/import', async (req) => {
     requireAdmin(req);
-    return importPlayers(db, z.object({ csv: z.string() }).parse(req.body).csv);
+    const { csv } = z.object({ csv: z.string() }).parse(req.body);
+    const result = importPlayers(db, csv);
+    // Colonnes facultatives « photo » (URL http(s)) et « credit_photo » : téléchargées après l'import.
+    const photos = await importPhotosFromCsv(db, csv);
+    return { ...result, photos, errors: [...result.errors, ...photos.errors] };
   });
   app.post('/api/admin/stats/import', async (req) => {
     requireAdmin(req);

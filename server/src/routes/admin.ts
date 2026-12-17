@@ -77,6 +77,9 @@ const AUDITED: Record<string, string> = {
   'DELETE /api/admin/leagues/:id/members/:memberId': 'Manager exclu',
   'POST /api/admin/players': 'Joueur ajouté',
   'PATCH /api/admin/players/:id': 'Joueur modifié',
+  'PUT /api/admin/players/:id/photo': 'Photo de joueur ajoutée',
+  'PATCH /api/admin/players/:id/photo': 'Crédit photo modifié',
+  'DELETE /api/admin/players/:id/photo': 'Photo de joueur retirée',
   'PUT /api/admin/stats': 'Stats saisies à la main',
   'DELETE /api/admin/stats/:playerId/:gameweek': 'Stats effacées',
   'POST /api/admin/backups': 'Sauvegarde créée',
@@ -91,7 +94,8 @@ function sanitizeBody(body: unknown) {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
     if (/password/i.test(k)) continue;
-    if (k === 'csv' && typeof v === 'string') out.csv = `${v.split(/\r?\n/).filter((l) => l.trim()).length - 1} ligne(s)`;
+    if (k === 'image' && typeof v === 'string') out.image = `${Math.round((v.length * 3) / 4 / 1024)} Ko`;
+    else if (k === 'csv' && typeof v === 'string') out.csv = `${v.split(/\r?\n/).filter((l) => l.trim()).length - 1} ligne(s)`;
     else out[k] = typeof v === 'string' && v.length > 200 ? `${v.slice(0, 200)}…` : v;
   }
   return Object.keys(out).length ? out : undefined;
@@ -247,7 +251,7 @@ export const register: RouteModule = (app, ctx) => {
         q: z.string().trim().max(60).optional(),
         club: z.string().max(60).optional(),
         position: z.enum(POSITIONS).optional(),
-        status: z.enum(['all', 'available', 'unavailable', 'inactive']).default('all'),
+        status: z.enum(['all', 'available', 'unavailable', 'inactive', 'nophoto']).default('all'),
         page,
         pageSize: z.coerce.number().int().min(5).max(200).default(30),
       })

@@ -66,9 +66,9 @@ export const register: RouteModule = (app, ctx) => {
     const refLeagueId = q.leagueId ?? myLeagues[0]?.id ?? null;
     if (q.leagueId) requireMembership(db, user.id, q.leagueId);
 
-    const players = all<{ id: number; first_name: string; last_name: string; club: string; position: string; price: number; owner_team: string | null }>(
+    const players = all<{ id: number; first_name: string; last_name: string; club: string; position: string; price: number; photo: string | null; owner_team: string | null }>(
       db,
-      `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price,
+      `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, ('/photos/' || p.photo_file) AS photo,
               (SELECT m.team_name FROM league_rosters r JOIN league_members m ON m.id = r.member_id
                 WHERE r.league_id = ? AND r.player_id = p.id) AS owner_team
          FROM real_players p WHERE p.active = 1 ORDER BY p.last_name, p.first_name`,

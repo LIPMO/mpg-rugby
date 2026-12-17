@@ -12,7 +12,7 @@
   const IMPORT_INFO = {
     players: {
       title: '📥 Importer des joueurs (CSV)',
-      help: 'Colonnes : <code>prenom;nom;club;poste;prix</code>. Postes : PIL, TAL, 2L, 3L, DM, DO, CEN, AIL, ARR (ou « pilier », « ailier »…). Un joueur existant (même prénom + nom + club) est mis à jour. Séparateur <code>;</code> ou <code>,</code> (export Excel OK).',
+      help: 'Colonnes : <code>prenom;nom;club;poste;prix</code> (+ facultatives <code>photo</code> = adresse http(s) d’une image que tu as le droit d’utiliser, et <code>credit_photo</code>). Postes : PIL, TAL, 2L, 3L, DM, DO, CEN, AIL, ARR (ou « pilier », « ailier »…). Un joueur existant (même prénom + nom + club) est mis à jour. Séparateur <code>;</code> ou <code>,</code> (export Excel OK).',
       cols: ['prenom', 'nom', 'club', 'poste', 'prix'],
     },
     stats: {
@@ -400,18 +400,108 @@
         .map((p) => {
           const st = !p.active ? badge('Retiré', '') : p.unavailable ? badge('🚑 Indisponible', 'bad') : badge('Disponible', 'ok');
           return `<tr>
+            <td>${thumb(p)}</td>
             <td><b>${esc(p.first_name)} ${esc(p.last_name)}</b></td><td>${esc(p.club)}</td><td>${badge(p.position, 'info')}</td>
             <td class="right"><b>${p.price}</b> M€</td><td>${st}</td>
             <td class="hide-sm right">${p.owned_in}</td><td class="hide-sm right">${p.matches}</td>
             <td class="actions">
               <button class="secondary sm" data-action="player-edit" data-id="${p.id}">✏️ <span class="hide-sm">Modifier</span></button>
+              <button class="secondary sm" data-action="photo-edit" data-id="${p.id}">📷 <span class="hide-sm">Photo</span></button>
               <button class="${p.unavailable ? 'ok' : 'warn'} sm" data-action="player-toggle" data-id="${p.id}" data-on="${p.unavailable ? 0 : 1}">${p.unavailable ? 'Remettre dispo' : 'Indispo'}</button>
             </td></tr>`;
         })
-        .join('') || '<tr><td colspan="8" class="empty">Aucun joueur ne correspond.</td></tr>';
+        .join('') || '<tr><td colspan="9" class="empty">Aucun joueur ne correspond.</td></tr>';
     pager($('#players-pager'), data, (p) => { state.players.page = p; act(loadPlayers); });
     renderImport('players');
   }
+  function thumb(p, big) {
+    const cls = `thumb${big ? ' big' : ''}`;
+    if (p.photo) return `<img class="${cls}" src="${esc(p.photo)}" alt="" loading="lazy">`;
+    return `<span class="${cls}" aria-hidden="true">${esc(`${p.first_name.charAt(0)}${p.last_name.charAt(0)}`.toUpperCase())}</span>`;
+  }
+
+  // ---------------------------------------------------------------- Photos des joueurs
+  const MAX_PHOTO = 2 * 1024 * 1024;
+  function showPhotoForm(p) {
+    if (!p) return;
+    $('#player-form').hidden = true;
+    const box = $('#photo-form');
+    box.hidden = false;
+    box.dataset.id = p.id;
+    const source = p.photo_source && /^https?:\/\//.test(p.photo_source) ? `<a href="${esc(p.photo_source)}" target="_blank" rel="noopener noreferrer">${esc(p.photo_source)}</a>` : esc(p.photo_source || '');
+    box.innerHTML = `
+      <div class="card-head"><h3>📷 Photo de ${esc(p.first_name)} ${esc(p.last_name)}</h3><button class="ghost sm" data-action="photo-form-close" aria-label="Fermer">✕</button></div>
+      <div class="photo-panel">
+        ${thumb(p, true)}
+        <form data-form="photo" data-id="${p.id}">
+          <label class="field">Image (JPEG, PNG ou WebP, 2 Mo max — idéalement un carré d’environ 256 px)<input type="file" name="file" accept="image/jpeg,image/png,image/webp"></label>
+          <label class="field">Crédit / licence (facultatif)<input name="credit" maxlength="300" value="${esc(p.photo_credit)}" placeholder="Photo : Prénom Nom — CC BY-SA 4.0"></label>
+          ${source ? `<p class="muted small">Source : ${source}</p>` : ''}
+          <p class="muted small">⚠️ N’utilise que des photos dont tu as le droit : les photos des clubs et de la LNR sont protégées par le droit d’auteur.</p>
+          <div class="row">
+            <button type="submit">${p.photo ? 'Remplacer / enregistrer' : 'Envoyer la photo'}</button>
+            ${p.photo ? `<button type="button" class="danger" data-action="photo-delete" data-id="${p.id}">🗑️ Supprimer la photo</button>` : ''}
+          </div>
+        </form>
+      </div>`;
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function readAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(new Error('Lecture du fichier impossible'));
+      r.readAsDataURL(file);
+    });
+  }
+  async function wikimediaSearch(button) {
+    if (!(await dialog({
+      title: '📷 Chercher des photos libres ?',
+      text: 'Pour chaque joueur sans photo, le serveur cherche sur Wikidata un joueur de rugby à XV portant exactement ce nom, puis télécharge sa photo depuis Wikimedia Commons (licence libre, avec l’auteur en crédit). Les homonymes sont ignorés. Ça peut prendre quelques minutes (le serveur doit avoir accès à Internet).',
+      ok: 'Lancer la recherche',
+    }))) return;
+    const box = $('#photo-results');
+    const total = { checked: 0, found: [], notFound: [], ambiguous: [], errors: [] };
+    let afterId = 0;
+    button.disabled = true;
+    box.hidden = false;
+    const render = (done, remaining) => {
+      const list = (title, items) => (items.length ? `<details><summary>${esc(title)} (${items.length})</summary><ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '');
+      box.innerHTML = `
+        <div class="card-head"><h3>📷 Photos Wikimedia ${done ? '— terminé' : '— en cours…'}</h3>${done ? '<button class="ghost sm" data-action="photo-results-close" aria-label="Fermer">✕</button>' : ''}</div>
+        <div class="photo-results">
+          <p>${badge(`${total.checked} joueur(s) examiné(s)`)} ${badge(`✅ ${total.found.length} trouvée(s)`, 'ok')} ${badge(`🤷 ${total.notFound.length} introuvable(s)`)} ${badge(`👯 ${total.ambiguous.length} ambiguë(s)`, 'warn')} ${total.errors.length ? badge(`❌ ${total.errors.length} erreur(s)`, 'bad') : ''}${!done ? ` <span class="muted">· encore ${remaining} à examiner</span>` : ''}</p>
+          ${list('Trouvées', total.found.map((f) => `${f.player} — ${f.credit}`))}
+          ${list('Ambiguës (plusieurs joueurs du même nom : à faire à la main)', total.ambiguous)}
+          ${list('Introuvables', total.notFound)}
+          ${list('Erreurs', total.errors)}
+          <p class="muted small">Vérifie quand même chaque photo trouvée : en cas d’erreur, supprime-la avec le bouton 📷 du joueur.</p>
+        </div>`;
+    };
+    render(false, '…');
+    try {
+      for (;;) {
+        const r = await api('POST', '/photos/wikimedia', { afterId, limit: 20 });
+        total.checked += r.checked;
+        total.found.push(...r.found);
+        total.notFound.push(...r.notFound);
+        total.ambiguous.push(...r.ambiguous);
+        total.errors.push(...r.errors);
+        afterId = r.nextAfterId;
+        if (!r.checked || !r.remaining) break;
+        render(false, r.remaining);
+      }
+      render(true, 0);
+      toast(`${total.found.length} photo(s) trouvée(s) sur Wikimedia 📷`);
+    } catch (e) {
+      render(true, 0);
+      toast(e.message, false);
+    } finally {
+      button.disabled = false;
+      loadPlayers();
+    }
+  }
+
   function fillClubSelect(select, clubs) {
     const cur = select.value;
     select.innerHTML = '<option value="">Tous les clubs</option>' + clubs.map((c) => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('');
@@ -696,9 +786,17 @@
       }
     },
 
-    'player-new': () => showPlayerForm(null),
+    'player-new': () => { $('#photo-form').hidden = true; showPlayerForm(null); },
     'player-edit': (b) => showPlayerForm(state.players.rows.find((p) => p.id === Number(b.dataset.id))),
     'player-form-close': () => ($('#player-form').hidden = true),
+    'photo-edit': (b) => showPhotoForm(state.players.rows.find((p) => p.id === Number(b.dataset.id))),
+    'photo-form-close': () => ($('#photo-form').hidden = true),
+    'photo-results-close': () => ($('#photo-results').hidden = true),
+    'photo-delete': async (b) => {
+      if (!(await dialog({ title: 'Supprimer la photo ?', text: 'Le joueur retrouvera ses initiales dans l’appli.', ok: 'Supprimer', danger: true }))) return;
+      if (await act(() => api('DELETE', `/players/${b.dataset.id}/photo`), 'Photo supprimée')) { $('#photo-form').hidden = true; loadPlayers(); }
+    },
+    'photo-wikimedia': (b) => wikimediaSearch(b),
     'player-toggle': async (b) => {
       const on = b.dataset.on === '1';
       if (await act(() => api('PATCH', `/players/${b.dataset.id}`, { unavailable: on }), on ? 'Joueur marqué indisponible 🚑' : 'Joueur de nouveau disponible')) loadPlayers();
@@ -719,7 +817,7 @@
       if (!(await dialog({ title: 'Valider l’import ?', text: kind === 'players' ? 'Les joueurs valides seront créés ou mis à jour.' : 'Les notes valides seront enregistrées (une note existante est remplacée).', ok: 'Importer' }))) return;
       const r = await act(() => api('POST', `/${kind}/import`, { csv }));
       if (!r) return;
-      toast(`${r.upserted} ligne(s) importée(s)` + (r.errors.length ? ` · ${r.errors.length} ignorée(s)` : ''), true);
+      toast(`${r.upserted} ligne(s) importée(s)` + (r.photos?.saved ? ` · ${r.photos.saved} photo(s)` : '') + (r.errors.length ? ` · ${r.errors.length} erreur(s) : ${r.errors.slice(0, 3).join(' / ')}` : ''), !r.errors.length);
       $(`[data-preview="${kind}"]`).innerHTML = '';
       b.disabled = true;
       state.imports[kind] = null;
@@ -791,6 +889,24 @@
       const id = form.dataset.id;
       const r = await act(() => (id ? api('PATCH', `/players/${id}`, body) : api('POST', '/players', body)), id ? 'Joueur modifié' : 'Joueur ajouté 🏉');
       if (r) { $('#player-form').hidden = true; loadPlayers(); }
+    },
+    photo: async (form) => {
+      const id = form.dataset.id;
+      const file = form.elements.file.files[0];
+      const credit = form.elements.credit.value.trim() || null;
+      if (file) {
+        if (file.size > MAX_PHOTO) return toast('Photo trop lourde (2 Mo maximum) : réduis-la avant de l’envoyer', false);
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return toast('Format accepté : JPEG, PNG ou WebP', false);
+        const image = await act(() => readAsDataUrl(file));
+        if (!image) return;
+        const r = await act(() => api('PUT', `/players/${id}/photo`, { image, credit }), 'Photo enregistrée 📷');
+        if (r) { $('#photo-form').hidden = true; loadPlayers(); }
+        return;
+      }
+      const p = state.players.rows.find((x) => x.id === Number(id));
+      if (!p?.photo) return toast('Choisis d’abord une image', false);
+      const r = await act(() => api('PATCH', `/players/${id}/photo`, { credit }), 'Crédit enregistré');
+      if (r) { $('#photo-form').hidden = true; loadPlayers(); }
     },
     stat: async (form) => {
       const f = form.elements;

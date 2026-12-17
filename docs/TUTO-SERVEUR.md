@@ -290,6 +290,10 @@ Antoine;Dupont;Stade Toulousain;DM;45
 
 Postes : `PIL`, `TAL`, `2L`, `3L`, `DM`, `DO`, `CEN`, `AIL`, `ARR`.
 
+**Photos des joueurs (facultatif).** Sur /admin → **Joueurs**, le bouton **📷 Photo** d'un joueur permet de **téléverser** une image (JPEG, PNG ou WebP, 2 Mo maximum, idéalement un carré d'environ 256 px), d'indiquer un **crédit / licence**, ou de **supprimer** la photo. Le bouton **📷 Chercher des photos libres (Wikimedia)** cherche tout seul, pour les joueurs qui n'en ont pas, une photo sous licence libre sur Wikidata / Wikimedia Commons (le serveur doit avoir accès à Internet) : l'auteur et la licence sont enregistrés en crédit, et les homonymes sont laissés de côté (à faire à la main). Le CSV des joueurs accepte aussi deux colonnes facultatives, `photo` (adresse http(s) d'une image, téléchargée par le serveur) et `credit_photo`. Les photos sont rangées dans `data/photos/` et s'affichent dans l'appli (terrain, équipe type, fiche joueur, mercato) ; sans photo, l'appli garde les initiales.
+
+> ⚠️ **N'utilise que des photos dont tu as le droit** : les tiennes, celles qu'on t'a autorisé à utiliser, ou celles sous licence libre (en citant l'auteur). Les photos officielles des clubs et de la LNR sont protégées par le droit d'auteur : ne les copie pas.
+
 **3. Chaque week-end.** Sur /admin, importe les **notes** de la journée en CSV :
 
 ```
@@ -364,7 +368,7 @@ ls data/sauvegardes
 bash scripts/bremus.sh restaurer data/sauvegardes/manuelle-20261216-121000.db
 ```
 
-> Tout le jeu tient dans **un seul fichier** : `data/bremus.db`. Copier le dossier `data/` et le fichier `.env` suffit pour déménager sur un autre serveur. Lance l'installateur sur le nouveau serveur, arrête le jeu, remets `data/` et `.env`, puis démarre.
+> Tout le jeu tient dans **un seul fichier** : `data/bremus.db`, plus les photos des joueurs dans `data/photos/` (`bash scripts/bremus.sh sauvegarde` les archive à côté de la base, dans un fichier `…-photos.tar.gz` ; les sauvegardes automatiques avant mise à jour ne contiennent que la base). Copier le dossier `data/` et le fichier `.env` suffit pour déménager sur un autre serveur. Lance l'installateur sur le nouveau serveur, arrête le jeu, remets `data/` et `.env`, puis démarre.
 
 ---
 

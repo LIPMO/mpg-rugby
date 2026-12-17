@@ -4,6 +4,7 @@ import { notFound } from '../errors.ts';
 import { type Position, RULES, SLOT_POSITIONS, STARTER_SLOTS } from '../rules/constants.ts';
 import type { MatchResult } from '../rules/scoring.ts';
 import { requireMembership, standings } from './leagues.ts';
+import { photoMap } from './photos.ts';
 
 const realPoints = (s: { tries: number; conversions: number; penalties: number; drop_goals: number }) =>
   s.tries * RULES.TRY_POINTS + s.conversions * RULES.CONVERSION_POINTS + s.penalties * RULES.PENALTY_POINTS + s.drop_goals * RULES.DROP_POINTS;
@@ -11,9 +12,10 @@ const realPoints = (s: { tries: number; conversions: number; penalties: number; 
 /** Fiche d'un joueur réel, vue depuis une ligue (propriétaire, enchère en cours, historique de notes). */
 export function playerDetail(db: Db, userId: number, leagueId: number, playerId: number) {
   const { league, member } = requireMembership(db, userId, leagueId);
-  const player = get<{ id: number; first_name: string; last_name: string; club: string; position: string; price: number; active: number }>(
+  const player = get<{ id: number; first_name: string; last_name: string; club: string; position: string; price: number; active: number; photo: string | null; photo_credit: string | null }>(
     db,
-    'SELECT * FROM real_players WHERE id = ?',
+    `SELECT id, first_name, last_name, club, position, price, active, unavailable, photo_credit, photo_source, ('/photos/' || photo_file) AS photo
+       FROM real_players WHERE id = ?`,
     [playerId],
   );
   if (!player) throw notFound('Joueur introuvable');
@@ -184,6 +186,8 @@ export interface TeamOfWeekPlayer {
   name: string;
   position: Position;
   club: string | null;
+  /** Chemin de la photo (/photos/...) ou null. */
+  photo?: string | null;
   team: string;
   memberId: number | null;
   points: number;
@@ -227,6 +231,7 @@ export function teamOfTheWeek(db: Db, userId: number, leagueId: number, gameweek
   const gw = gameweek ?? gameweeks.at(-1) ?? null;
   if (gw === null || !gameweeks.includes(gw)) return { gameweeks, gameweek: gw, players: [] as TeamOfWeekPlayer[], total: 0 };
   const clubs = new Map(all<{ id: number; club: string }>(db, 'SELECT id, club FROM real_players').map((p) => [p.id, p.club]));
+  const photos = photoMap(db);
   const candidates: Omit<TeamOfWeekPlayer, 'slot'>[] = [];
   for (const f of fixtures.filter((x) => x.gameweek === gw)) {
     for (const [side, team, memberId] of [
@@ -236,7 +241,7 @@ export function teamOfTheWeek(db: Db, userId: number, leagueId: number, gameweek
       for (const p of side.players) {
         if (!p.playerId || !p.played || !p.position || p.slot > 15) continue;
         candidates.push({
-          playerId: p.playerId, name: p.name, position: p.position, club: clubs.get(p.playerId) ?? null, team, memberId,
+          playerId: p.playerId, name: p.name, position: p.position, club: clubs.get(p.playerId) ?? null, photo: photos.get(p.playerId) ?? null, team, memberId,
           points: p.points, rating: p.rating, realTries: p.realTries, virtualTry: p.virtualTry,
         });
       }

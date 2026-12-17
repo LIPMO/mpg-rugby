@@ -7,6 +7,7 @@ export interface TeamOfWeekPlayer {
   name: string;
   position: Position;
   club: string | null;
+  photo?: string | null;
   team: string;
   memberId: number | null;
   points: number;

@@ -2,6 +2,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import { PlayerAvatar } from '../../../components/PlayerAvatar';
 import { Badge, Button, Card, ErrorText, H2, InfoBox, Loading, P, Row, Screen } from '../../../components/ui';
 import { BidModal } from '../../../features/league/MercatoTab';
 import { POSITION_LABELS, ratingColor } from '../../../lib/rules';
@@ -34,21 +35,50 @@ export default function PlayerScreen() {
         <>
           <Card>
             <Row style={{ alignItems: 'center' }}>
-              <View
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 28,
-                  backgroundColor: colors.cardAlt,
-                  borderWidth: 2,
-                  borderColor: colors.accent,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginRight: spacing.md,
-                }}
-              >
-                <Text style={{ color: colors.accent, fontWeight: '900' }}>{p.position}</Text>
-              </View>
+              {p.photo ? (
+                <View style={{ alignItems: 'center', marginRight: spacing.md, maxWidth: 120 }}>
+                  <PlayerAvatar size={96} photo={p.photo} name={`${p.first_name} ${p.last_name}`} club={p.club} borderColor={colors.accent} borderWidth={3}>
+                    <View
+                      style={{
+                        position: 'absolute',
+                        right: -6,
+                        bottom: -2,
+                        paddingHorizontal: 6,
+                        height: 22,
+                        borderRadius: 11,
+                        backgroundColor: colors.cardAlt,
+                        borderWidth: 2,
+                        borderColor: colors.accent,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text style={{ color: colors.accent, fontWeight: '900', fontSize: 11 }}>{p.position}</Text>
+                    </View>
+                  </PlayerAvatar>
+                  {p.photo_credit ? (
+                    <Text style={{ color: colors.faint, fontSize: 9, marginTop: 4, textAlign: 'center' }} numberOfLines={3}>
+                      {p.photo_credit}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : (
+                <View
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 28,
+                    backgroundColor: colors.cardAlt,
+                    borderWidth: 2,
+                    borderColor: colors.accent,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: spacing.md,
+                  }}
+                >
+                  <Text style={{ color: colors.accent, fontWeight: '900' }}>{p.position}</Text>
+                </View>
+              )}
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>
                   {p.first_name} {p.last_name}

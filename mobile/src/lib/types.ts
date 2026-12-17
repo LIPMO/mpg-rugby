@@ -67,6 +67,8 @@ export interface Player {
   club: string;
   position: Position;
   price: number;
+  /** Chemin de la photo sur le serveur (/photos/...) ou null : voir PlayerAvatar. */
+  photo?: string | null;
   owner_member_id?: number | null;
   owner_team?: string | null;
 }
@@ -77,6 +79,7 @@ export interface Bid {
   amount: number;
   round: number;
   status: 'pending' | 'won' | 'lost';
+  photo?: string | null;
   first_name: string;
   last_name: string;
   club: string;
@@ -105,6 +108,7 @@ export interface RosterPlayer {
   position: Position;
   base_price?: number;
   paid?: number;
+  photo?: string | null;
 }
 
 export interface CardInfo {
@@ -150,6 +154,7 @@ export interface PlayerLine {
   playerId: number | null;
   name: string;
   position: Position | null;
+  photo?: string | null;
   substitute: boolean;
   replacedReason: 'absent' | 'note' | null;
   played: boolean;
@@ -218,7 +223,7 @@ export interface Message {
 }
 
 export interface PlayerDetail {
-  player: Player & { active: number };
+  player: Player & { active: number; photo_credit?: string | null };
   owner: { member_id: number; team_name: string; paid: number; mine: boolean } | null;
   myBid: { id: number; amount: number } | null;
   summary: { matches: number; averageRating: number | null; form: number | null; tries: number; points: number; minutes: number };

@@ -276,7 +276,7 @@ export function excludeMember(db: Db, leagueId: number, memberId: number) {
 
 export function searchPlayers(
   db: Db,
-  opts: { q?: string; club?: string; position?: Position; status: 'all' | 'available' | 'unavailable' | 'inactive'; page: number; pageSize: number },
+  opts: { q?: string; club?: string; position?: Position; status: 'all' | 'available' | 'unavailable' | 'inactive' | 'nophoto'; page: number; pageSize: number },
 ) {
   const cond: string[] = [];
   const params: (string | number)[] = [];
@@ -295,11 +295,12 @@ export function searchPlayers(
   if (opts.status === 'available') cond.push('p.active = 1 AND p.unavailable = 0');
   if (opts.status === 'unavailable') cond.push('p.unavailable = 1');
   if (opts.status === 'inactive') cond.push('p.active = 0');
+  if (opts.status === 'nophoto') cond.push('p.active = 1 AND p.photo_file IS NULL');
   const where = cond.length ? `WHERE ${cond.join(' AND ')}` : '';
   const total = get<{ n: number }>(db, `SELECT COUNT(*) AS n FROM real_players p ${where}`, params)!.n;
   const rows = all(
     db,
-    `SELECT p.*, (SELECT COUNT(*) FROM league_rosters r WHERE r.player_id = p.id) AS owned_in,
+    `SELECT p.*, ('/photos/' || p.photo_file) AS photo, (SELECT COUNT(*) FROM league_rosters r WHERE r.player_id = p.id) AS owned_in,
             (SELECT COUNT(*) FROM real_match_stats s WHERE s.player_id = p.id) AS matches
        FROM real_players p ${where} ORDER BY p.last_name COLLATE NOCASE, p.first_name COLLATE NOCASE LIMIT ? OFFSET ?`,
     [...params, opts.pageSize, (opts.page - 1) * opts.pageSize],
