@@ -1,6 +1,7 @@
 import { hashPassword, signToken, verifyPassword } from '../auth.ts';
 import { all, type Db, get, run, tx } from '../db.ts';
 import { badRequest, HttpError } from '../errors.ts';
+import { effectivePermissions, mutedUntil, roleOf } from './roles.ts';
 
 export interface UserRow {
   id: number;
@@ -13,6 +14,12 @@ export interface UserRow {
   /** 1 = compte suspendu par l'admin (colonne ajoutée via EXTRA_COLUMNS). */
   suspended?: number;
   suspended_reason?: string | null;
+  last_seen_at?: string | null;
+  role?: string;
+  permissions?: string;
+  muted_until?: string | null;
+  muted_reason?: string | null;
+  chat_read_id?: number;
 }
 
 /** Compte suspendu par l'admin : plus de connexion ni d'accès à l'API. */
@@ -24,7 +31,15 @@ export function assertNotSuspended(user: UserRow) {
 }
 
 export function publicUser(u: UserRow) {
-  return { id: u.id, username: u.username, created_at: u.created_at, mustChangePassword: !!u.must_change_password };
+  return {
+    id: u.id,
+    username: u.username,
+    created_at: u.created_at,
+    mustChangePassword: !!u.must_change_password,
+    role: roleOf(u),
+    permissions: effectivePermissions(u),
+    mutedUntil: mutedUntil(u),
+  };
 }
 
 function session(user: UserRow) {
@@ -105,6 +120,12 @@ function eraseUser(db: Db, userId: number) {
   // Messages écrits au Comptoir : effacés (données personnelles). Le fil d'actu automatique reste.
   run(db, `DELETE FROM league_messages WHERE kind = 'chat' AND member_id IN (SELECT id FROM league_members WHERE user_id = ?)`, [userId]);
   run(db, "UPDATE league_members SET team_name = 'Équipe supprimée' WHERE user_id = ?", [userId]);
+  run(db, 'DELETE FROM chat_messages WHERE user_id = ?', [userId]);
+  run(db, 'DELETE FROM direct_messages WHERE from_id = ? OR to_id = ?', [userId, userId]);
+  run(db, 'DELETE FROM friend_requests WHERE from_id = ? OR to_id = ?', [userId, userId]);
+  run(db, 'DELETE FROM friendships WHERE user_a = ? OR user_b = ?', [userId, userId]);
+  run(db, 'DELETE FROM user_blocks WHERE blocker_id = ? OR blocked_id = ?', [userId, userId]);
+  run(db, 'UPDATE chat_reports SET message_text = ? WHERE author_id = ?', ['(compte supprimé)', userId]);
   // ON DELETE SET NULL sur league_members.user_id et leagues.owner_id.
   run(db, 'DELETE FROM users WHERE id = ?', [userId]);
   return { deleted: true };

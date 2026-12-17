@@ -5,6 +5,7 @@ import { badRequest, notFound } from '../errors.ts';
 import type { Position } from '../rules/constants.ts';
 import { computeMatch, type MatchResult, type PlayerInfo, type PlayerStats } from '../rules/scoring.ts';
 import { postSystem } from './feed.ts';
+import { journal, SYSTEM } from './journal.ts';
 import { getGameweek, isLocked, requireMembership, requireOwner, standings } from './leagues.ts';
 import { effectiveLineup } from './lineups.ts';
 import { notifyGameweekResults } from './inbox.ts';
@@ -90,6 +91,7 @@ export function closeGameweekForLeague(db: Db, leagueId: number, gameweek: numbe
     }
     notifyGameweekResults(db, leagueId, gameweek);
     awardBadges(db, leagueId); // succès débloqués (annoncés au Comptoir)
+    journal(db, { type: 'journee', actor: SYSTEM, action: `Journée ${gameweek} clôturée`, target: `ligue #${leagueId}`, details: { matchs: fixtures.length, saisonTerminée: remaining === 0 } });
     return { leagueId, gameweek, fixtures: fixtures.length, seasonFinished: remaining === 0 };
   });
 }

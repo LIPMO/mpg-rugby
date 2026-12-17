@@ -2,296 +2,108 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#120c09">
 <title>Mon Brémus — Administration</title>
+<link rel="icon" type="image/png" href="/site/img/favicon-32.png">
 <link rel="stylesheet" href="/admin/admin.css">
 <script src="/admin/admin.js" defer></script>
 </head>
 <body>
 
-<!-- Connexion : la clé ADMIN_KEY du fichier .env, gardée seulement le temps de l'onglet (sessionStorage) -->
 <div id="login" class="login">
-  <div class="card">
-    <div class="brand"><span class="brand-logo" aria-hidden="true">🏉</span><span>Mon Brémus<small>Administration du serveur</small></span></div>
-    <h1>Connexion à l'administration</h1>
-    <p class="muted">Page réservée à l'organisateur (celui qui héberge le serveur). La clé est la valeur <code>ADMIN_KEY</code> de ton fichier <code>.env</code>. Elle n'est gardée que le temps de cet onglet.</p>
-    <form id="login-form" class="row">
-      <label class="field grow">Clé d'administration
+  <div class="login-card">
+    <img src="/site/img/logo-192.png" alt="" width="84" height="84">
+    <h1>Le comptoir de l'admin</h1>
+    <p class="muted">Entre la clé d'administration du serveur (valeur <code>ADMIN_KEY</code> du fichier <code>.env</code>). Elle reste dans cet onglet seulement.</p>
+    <form id="login-form">
+      <label class="field">Clé d'administration
         <input id="key" type="password" autocomplete="current-password" placeholder="ADMIN_KEY" required>
       </label>
-      <button type="submit">Se connecter</button>
+      <button type="submit">Entrer au comptoir 🍺</button>
     </form>
+    <p class="hint">Clé perdue ? Sur le serveur : <code>bash scripts/bremus.sh cle-admin</code></p>
   </div>
 </div>
 
-<div id="app" hidden>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand"><span class="brand-logo" aria-hidden="true">🏉</span><span>Mon Brémus<small>Administration · <span id="version">…</span></small></span></div>
-      <span id="maint-pill" class="pill-maint" hidden>🛠️ Maintenance active</span>
-      <span class="spacer"></span>
-      <button class="secondary sm" data-action="refresh" aria-label="Actualiser" title="Actualiser">↻ <span class="hide-sm">Actualiser</span></button>
-      <button class="ghost sm" data-action="logout">Se déconnecter</button>
+<div id="app" class="layout" hidden>
+  <aside class="sidebar" id="sidebar" aria-label="Navigation de l'administration">
+    <div class="brand"><img src="/site/img/logo-192.png" alt="" width="42" height="42"><span><b>Mon Brémus</b><small>Administration</small></span></div>
+    <div class="nav-label">Pilotage</div>
+    <button class="nav" data-tab="tableau"><span class="ico" aria-hidden="true">📊</span>Tableau de bord</button>
+    <button class="nav" data-tab="utilisateurs"><span class="ico" aria-hidden="true">🧑‍🤝‍🧑</span>Utilisateurs<span class="count" id="nav-online" hidden></span></button>
+    <button class="nav" data-tab="chat"><span class="ico" aria-hidden="true">💬</span>Chat &amp; modération<span class="count" id="nav-reports" hidden></span></button>
+    <div class="nav-label">Le jeu</div>
+    <button class="nav" data-tab="joueurs"><span class="ico" aria-hidden="true">🏉</span>Joueurs</button>
+    <button class="nav" data-tab="ligues"><span class="ico" aria-hidden="true">🏆</span>Ligues</button>
+    <button class="nav" data-tab="journees"><span class="ico" aria-hidden="true">📅</span>Journées &amp; notes</button>
+    <div class="nav-label">Coulisses</div>
+    <button class="nav" data-tab="journal"><span class="ico" aria-hidden="true">📜</span>Journal</button>
+    <button class="nav" data-tab="base"><span class="ico" aria-hidden="true">🗄️</span>Base de données</button>
+    <button class="nav" data-tab="serveur"><span class="ico" aria-hidden="true">⬆️</span>Mises à jour &amp; serveur</button>
+    <button class="nav" data-tab="reglages"><span class="ico" aria-hidden="true">⚙️</span>Réglages</button>
+    <div class="sidebar-foot">
+      <span><span class="dot on" aria-hidden="true"></span> <span id="foot-version">…</span></span>
+      <span id="foot-uptime"></span>
+      <button class="secondary sm" data-action="logout">Se déconnecter</button>
     </div>
-    <nav class="tabs" role="tablist" aria-label="Sections de l'administration">
-      <button class="tab" role="tab" data-tab="tableau">📊 Tableau de bord</button>
-      <button class="tab" role="tab" data-tab="comptes">🧑‍🤝‍🧑 Comptes</button>
-      <button class="tab" role="tab" data-tab="ligues">🏆 Ligues</button>
-      <button class="tab" role="tab" data-tab="joueurs">🏉 Joueurs</button>
-      <button class="tab" role="tab" data-tab="journees">📅 Journées</button>
-      <button class="tab" role="tab" data-tab="stats">📝 Stats</button>
-      <button class="tab" role="tab" data-tab="comptoir">🍺 Comptoir</button>
-      <button class="tab" role="tab" data-tab="sauvegardes">💾 Sauvegardes</button>
-      <button class="tab" role="tab" data-tab="serveur">🖥️ Serveur</button>
-      <button class="tab" role="tab" data-tab="journal">📜 Journal</button>
-    </nav>
-  </header>
+  </aside>
 
-  <main>
-    <!-- ================= Tableau de bord ================= -->
-    <section class="panel" id="tab-tableau" role="tabpanel" hidden>
-      <div id="dash-notices"></div>
-      <div class="kpis" id="dash-kpis"></div>
-      <div class="grid grid-2">
-        <div class="card">
-          <div class="card-head"><h2>Inscriptions</h2><span class="chart-total" id="chart-signups-total"></span></div>
-          <div id="chart-signups"></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h2>Messages au Comptoir</h2><span class="chart-total" id="chart-messages-total"></span></div>
-          <div id="chart-messages"></div>
-        </div>
+  <div class="content">
+    <header class="topbar">
+      <button class="secondary sm icon menu-btn" data-action="menu" aria-label="Ouvrir le menu">☰</button>
+      <div class="grow">
+        <h1 id="page-title">Tableau de bord</h1>
+        <div class="sub" id="page-sub"></div>
       </div>
-      <div class="card">
-        <h2>Le week-end type</h2>
-        <p class="muted">1) Onglet <b>Journées</b> : mets la date du 1er coup d'envoi (les compos se verrouillent à cette heure). 2) Après les matchs, importe les notes (onglet <b>Stats</b>, CSV ou saisie à la main). 3) Clique « Calculer » : tous les matchs de toutes les ligues sont calculés.</p>
-      </div>
-    </section>
+      <span class="pill maint" id="maint-pill" hidden>🛠️ Maintenance</span>
+      <span class="pill live hide-sm" id="live-pill" hidden><span class="dot on" aria-hidden="true"></span><span id="live-count">0</span> en ligne</span>
+      <button class="secondary sm" data-action="refresh" aria-label="Actualiser" title="Actualiser">↻<span class="hide-sm"> Actualiser</span></button>
+    </header>
 
-    <!-- ================= Comptes ================= -->
-    <section class="panel" id="tab-comptes" role="tabpanel" hidden>
-      <div class="card">
-        <div class="card-head"><h2>Comptes</h2><span class="muted" id="users-count"></span></div>
-        <p class="muted">Pas d'e-mail dans Mon Brémus : un pote a oublié son mot de passe ? « Mot de passe provisoire », puis envoie-le lui (SMS, WhatsApp…). Un compte suspendu ne peut plus se connecter ni utiliser l'appli.</p>
-        <form class="toolbar" id="users-filters">
-          <input type="search" name="q" placeholder="Rechercher un nom d'utilisateur…" aria-label="Rechercher un compte">
-          <select name="filter" aria-label="Filtrer les comptes">
-            <option value="all">Tous les comptes</option>
-            <option value="active">Actifs (non suspendus)</option>
-            <option value="suspended">Suspendus</option>
-            <option value="provisional">Mot de passe provisoire</option>
-            <option value="inactive">Inactifs depuis 30 jours</option>
-          </select>
-          <select name="sort" aria-label="Trier par">
-            <option value="created_at">Tri : inscription</option>
-            <option value="username">Tri : nom</option>
-            <option value="last_seen_at">Tri : dernière activité</option>
-            <option value="leagues">Tri : nombre de ligues</option>
-          </select>
-          <select name="dir" aria-label="Ordre">
-            <option value="desc">↓ décroissant</option>
-            <option value="asc">↑ croissant</option>
-          </select>
-        </form>
-        <div class="table-wrap">
-          <table>
-            <thead><tr>
-              <th class="sortable" data-sort="username">Nom d'utilisateur</th><th>État</th>
-              <th class="sortable" data-sort="leagues">Ligues</th>
-              <th class="sortable hide-sm" data-sort="created_at">Inscrit le</th>
-              <th class="sortable hide-sm" data-sort="last_seen_at">Dernière activité</th><th></th>
-            </tr></thead>
-            <tbody id="users"></tbody>
-          </table>
-        </div>
-        <div class="pager" id="users-pager"></div>
-      </div>
-    </section>
-
-    <!-- ================= Ligues ================= -->
-    <section class="panel" id="tab-ligues" role="tabpanel" hidden>
-      <div class="card">
-        <div class="card-head"><h2>Ligues</h2><input type="search" id="leagues-search" placeholder="Filtrer par nom ou code…" aria-label="Filtrer les ligues"></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Nom</th><th>Statut</th><th>Managers</th><th class="hide-sm">Code</th><th class="hide-sm">Tour mercato</th><th></th></tr></thead>
-            <tbody id="leagues"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card alt" id="league-detail" hidden></div>
-    </section>
-
-    <!-- ================= Joueurs ================= -->
-    <section class="panel" id="tab-joueurs" role="tabpanel" hidden>
-      <div class="card">
-        <div class="card-head"><h2>Base des joueurs réels</h2><div class="row"><button class="secondary sm" data-action="photo-wikimedia" title="Pour les joueurs sans photo : cherche une photo sous licence libre sur Wikidata / Wikimedia Commons">📷 Chercher des photos libres (Wikimedia)</button><button class="sm" data-action="player-new">➕ Ajouter un joueur</button></div></div>
-        <form class="toolbar" id="players-filters">
-          <input type="search" name="q" placeholder="Rechercher un joueur…" aria-label="Rechercher un joueur">
-          <select name="club" id="players-club" aria-label="Club"><option value="">Tous les clubs</option></select>
-          <select name="position" id="players-position" aria-label="Poste"><option value="">Tous les postes</option></select>
-          <select name="status" aria-label="Disponibilité">
-            <option value="all">Tous</option>
-            <option value="available">Disponibles</option>
-            <option value="unavailable">Indisponibles</option>
-            <option value="inactive">Retirés de la base</option>
-            <option value="nophoto">Sans photo</option>
-          </select>
-        </form>
-        <div id="photo-results" class="card alt" hidden></div>
-        <div id="player-form" class="card alt" hidden></div>
-        <div id="photo-form" class="card alt" hidden></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th><span class="sr-only">Photo</span></th><th>Joueur</th><th>Club</th><th>Poste</th><th class="right">Prix</th><th>Statut</th><th class="hide-sm right">Ligues</th><th class="hide-sm right">Matchs</th><th></th></tr></thead>
-            <tbody id="players"></tbody>
-          </table>
-        </div>
-        <div class="pager" id="players-pager"></div>
-      </div>
-      <div class="card" data-import="players"></div>
-    </section>
-
-    <!-- ================= Journées ================= -->
-    <section class="panel" id="tab-journees" role="tabpanel" hidden>
-      <div class="card">
-        <div class="card-head"><h2>Calendrier des journées</h2></div>
-        <p class="muted">Le 1er coup d'envoi verrouille les compos. « Calculer » nécessite des notes et un coup d'envoi passé. « Simuler » génère des notes aléatoires (tests uniquement).</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>J</th><th>Libellé</th><th>1er coup d'envoi (heure locale)</th><th class="right">Notes</th><th>État</th><th></th></tr></thead>
-            <tbody id="gameweeks"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Nouvelle journée</h2>
-        <form id="gw-new" class="form-grid">
-          <label class="field">Numéro<input name="number" type="number" min="1" max="99" required></label>
-          <label class="field">Libellé<input name="label" maxlength="60" placeholder="Journée 27"></label>
-          <label class="field">1er coup d'envoi<input name="date" type="datetime-local" required></label>
-          <button type="submit">Créer la journée</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- ================= Stats ================= -->
-    <section class="panel" id="tab-stats" role="tabpanel" hidden>
-      <div class="card">
-        <div class="card-head"><h2>Saisie manuelle des stats</h2></div>
-        <p class="muted">Choisis la journée, cherche le joueur, puis « Saisir ». Un joueur qui n'a pas joué (0 minute) sera remplacé par un remplaçant de sa ligne.</p>
-        <form class="toolbar" id="stats-filters">
-          <select name="gameweek" id="stats-gw" aria-label="Journée"></select>
-          <input type="search" name="q" placeholder="Nom du joueur…" aria-label="Rechercher un joueur">
-          <select name="club" id="stats-club" aria-label="Club"><option value="">Tous les clubs</option></select>
-        </form>
-        <div id="stat-form" class="card alt" hidden></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Joueur</th><th class="hide-sm">Club</th><th>Poste</th><th class="right">Min.</th><th class="right">Note</th><th class="right">Essais</th><th class="right hide-sm">Transfo</th><th class="right hide-sm">Pénal.</th><th class="right hide-sm">Drops</th><th></th></tr></thead>
-            <tbody id="stats"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card" data-import="stats"></div>
-    </section>
-
-    <!-- ================= Comptoir ================= -->
-    <section class="panel" id="tab-comptoir" role="tabpanel" hidden>
-      <div class="card">
-        <div class="card-head"><h2>Modération du Comptoir</h2><input type="search" id="messages-search" placeholder="Filtrer…" aria-label="Filtrer les messages"></div>
-        <p class="muted">Les 100 derniers messages écrits par les managers, toutes ligues confondues. Retire un message insultant, illicite, ou dont l'auteur demande l'effacement.</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Date</th><th>Ligue</th><th>Auteur</th><th>Message</th><th></th></tr></thead>
-            <tbody id="messages"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= Sauvegardes ================= -->
-    <section class="panel" id="tab-sauvegardes" role="tabpanel" hidden>
-      <div class="card">
-        <div class="card-head"><h2>Sauvegardes de la base</h2><button data-action="backup-create">💾 Sauvegarder maintenant</button></div>
-        <p class="muted">Dossier : <code id="backup-dir">…</code>. Pour remettre une sauvegarde, sur le serveur : <code>bash scripts/bremus.sh restaurer data/sauvegardes/NOM.db</code> (le jeu est arrêté pendant l'opération).</p>
-        <p class="muted">📷 Les photos des joueurs ne sont pas dans ces fichiers : elles sont rangées dans le dossier <code>photos/</code> à côté de la base (<code>data/photos</code>). Pense à le copier aussi si tu déménages le serveur.</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Fichier</th><th class="right">Taille</th><th>Date</th><th></th></tr></thead>
-            <tbody id="backups"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= Serveur ================= -->
-    <section class="panel" id="tab-serveur" role="tabpanel" hidden>
-      <div class="grid grid-2">
-        <div class="card">
-          <h2>Santé du serveur</h2>
-          <dl class="info-list" id="health"></dl>
-        </div>
-        <div>
-          <div class="card">
-            <h2>Mode maintenance</h2>
-            <p class="muted">Quand il est actif, l'appli affiche ton message et l'API répond « 503 » (sauf l'admin, la santé et le site). Pratique pendant une mise à jour ou une restauration.</p>
-            <form id="maint-form">
-              <label class="switch"><input type="checkbox" name="active" id="maint-active"><span class="track" aria-hidden="true"></span><span id="maint-label">Désactivé</span></label>
-              <label class="field" id="maint-msg-field">Message affiché
-                <input name="message" maxlength="300" placeholder="Le serveur est en maintenance, reviens dans quelques minutes 🛠️">
-              </label>
-              <div class="row"><button type="submit">Enregistrer</button></div>
-            </form>
-          </div>
-          <div class="card">
-            <h2>Annonce globale</h2>
-            <p class="muted">Affichée en haut de l'accueil de l'appli pour tout le monde (ex. « soirée de la finale samedi au bar ! »).</p>
-            <div id="ann-current"></div>
-            <form id="ann-form" class="form-grid">
-              <label class="field wide">Message<textarea name="message" maxlength="500" rows="3" required placeholder="Ton message aux managers…"></textarea></label>
-              <label class="field">Niveau
-                <select name="level"><option value="info">ℹ️ Info</option><option value="alerte">⚠️ Alerte</option></select>
-              </label>
-              <label class="field">Fin (facultatif)<input name="endsAt" type="datetime-local"></label>
-              <div class="row wide"><button type="submit">Publier l'annonce</button><button type="button" class="secondary" data-action="ann-delete">Retirer l'annonce</button></div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= Journal ================= -->
-    <section class="panel" id="tab-journal" role="tabpanel" hidden>
-      <div class="card">
-        <div class="card-head"><h2>Journal d'audit</h2><input type="search" id="audit-search" placeholder="Rechercher une action…" aria-label="Rechercher dans le journal"></div>
-        <p class="muted">Chaque action faite depuis cette page (et l'API admin) est enregistrée ici.</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Date</th><th>Action</th><th>Cible</th><th class="hide-sm">Détails</th><th class="hide-sm">IP</th></tr></thead>
-            <tbody id="audit"></tbody>
-          </table>
-        </div>
-        <div class="pager" id="audit-pager"></div>
-      </div>
-    </section>
-  </main>
+    <main>
+      <section class="panel" id="tab-tableau" hidden></section>
+      <section class="panel" id="tab-utilisateurs" hidden></section>
+      <section class="panel" id="tab-chat" hidden></section>
+      <section class="panel" id="tab-joueurs" hidden></section>
+      <section class="panel" id="tab-ligues" hidden></section>
+      <section class="panel" id="tab-journees" hidden></section>
+      <section class="panel" id="tab-journal" hidden></section>
+      <section class="panel" id="tab-base" hidden></section>
+      <section class="panel" id="tab-serveur" hidden></section>
+      <section class="panel" id="tab-reglages" hidden></section>
+    </main>
+  </div>
 </div>
 
-<dialog id="dialog" aria-labelledby="dialog-title">
+<div id="drawer-back" class="drawer-back" hidden></div>
+<aside id="drawer" class="drawer" hidden aria-label="Fiche utilisateur"></aside>
+
+<dialog id="dialog">
   <form method="dialog">
-    <h2 id="dialog-title"></h2>
+    <h2 id="dialog-title">Confirmer</h2>
     <p id="dialog-text"></p>
-    <div id="dialog-extra"></div>
-    <input id="dialog-input" class="dialog-input" hidden>
-    <div class="row">
+    <div class="dialog-body">
+      <div id="dialog-extra"></div>
+      <input id="dialog-input" hidden autocomplete="off">
+    </div>
+    <div class="dialog-actions">
       <button type="button" class="secondary" id="dialog-cancel">Annuler</button>
-      <button value="ok" id="dialog-ok">Confirmer</button>
+      <button type="submit" id="dialog-ok" value="ok">Confirmer</button>
     </div>
   </form>
 </dialog>
-<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<div id="overlay" class="overlay" hidden>
+  <div class="card">
+    <div class="spinner" aria-hidden="true"></div>
+    <h2 id="overlay-title">Redémarrage…</h2>
+    <p class="muted" id="overlay-text">Le serveur redémarre, ça prend quelques secondes.</p>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
 </body>
 </html>

@@ -312,3 +312,91 @@ CREATE TABLE IF NOT EXISTS season_archive (
   UNIQUE (league_id, season)
 );
 CREATE INDEX IF NOT EXISTS idx_season_archive_league ON season_archive(league_id, season);
+
+-- Salon général (tous les comptes du serveur)
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id          INTEGER PRIMARY KEY,
+  room        TEXT NOT NULL DEFAULT 'general',
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text        TEXT NOT NULL,
+  reply_to_id INTEGER,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  edited_at   TEXT,
+  deleted_at  TEXT,
+  deleted_by  TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_chat_room ON chat_messages(room, id);
+CREATE INDEX IF NOT EXISTS idx_chat_user ON chat_messages(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS chat_reactions (
+  message_id INTEGER NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  emoji      TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (message_id, user_id, emoji)
+);
+
+CREATE TABLE IF NOT EXISTS chat_reports (
+  id           INTEGER PRIMARY KEY,
+  message_id   INTEGER REFERENCES chat_messages(id) ON DELETE SET NULL,
+  reporter_id  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  author_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  message_text TEXT NOT NULL,
+  reason       TEXT NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved','dismissed')),
+  resolution   TEXT,
+  resolved_by  TEXT,
+  resolved_at  TEXT,
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_chat_reports_status ON chat_reports(status, id);
+
+-- Messages privés
+CREATE TABLE IF NOT EXISTS direct_messages (
+  id         INTEGER PRIMARY KEY,
+  from_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  to_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text       TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  read_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_dm_pair ON direct_messages(from_id, to_id, id);
+CREATE INDEX IF NOT EXISTS idx_dm_to ON direct_messages(to_id, read_at);
+
+-- Amis : demandes en attente, puis amitié (user_a < user_b)
+CREATE TABLE IF NOT EXISTS friend_requests (
+  id         INTEGER PRIMARY KEY,
+  from_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  to_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (from_id, to_id)
+);
+CREATE TABLE IF NOT EXISTS friendships (
+  user_a     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_b     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (user_a, user_b),
+  CHECK (user_a < user_b)
+);
+CREATE TABLE IF NOT EXISTS user_blocks (
+  blocker_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  blocked_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (blocker_id, blocked_id)
+);
+
+-- Journal de tout ce qui se passe sur le serveur
+CREATE TABLE IF NOT EXISTS audit_log (
+  id         INTEGER PRIMARY KEY,
+  type       TEXT NOT NULL,
+  actor_type TEXT NOT NULL CHECK (actor_type IN ('admin','modo','user','system')),
+  actor_id   INTEGER,
+  actor_name TEXT,
+  action     TEXT NOT NULL,
+  target     TEXT,
+  details    TEXT,
+  ip         TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_audit_log_type ON audit_log(type, id);
+CREATE INDEX IF NOT EXISTS idx_audit_log_actor ON audit_log(actor_id, id);
