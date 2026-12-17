@@ -445,6 +445,7 @@ GitHub compile l'APK tout seul, sans Android Studio et sans compte Expo :
   git push origin v0.2.0
   ```
 - Sans version, l'APK est simplement disponible en « artifact » en bas de la page du run (pour tester).
+- Erreur **« HTTP 403: Resource not accessible by integration »** à l'étape *Publication de la Release* : sur GitHub, **Settings → Actions → General → Workflow permissions → « Read and write permissions » → Save**, puis relance le workflow toi-même.
 
 **Mettre ton serveur par défaut dans l'APK** : au moment du **Run workflow**, remplis la case **serveur** (ex. `https://bremus.ton-domaine.fr`). L'appli se connecte alors directement à ton serveur, sans rien taper. Ou, une fois pour toutes : sur GitHub, **Settings → Secrets and variables → Actions → onglet Variables → New repository variable**. Nom `BREMUS_SERVER_URL`, valeur `https://bremus.ton-domaine.fr`. Les APK suivants proposeront directement cette adresse.
 
