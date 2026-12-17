@@ -125,12 +125,16 @@ jobs:
         working-directory: mobile/android
         env:
           EXPO_PUBLIC_API_URL: ${{ inputs.serveur || vars.BREMUS_SERVER_URL || 'https://bremus.online' }}
+          EXPO_PUBLIC_CANAL: play
           NODE_ENV: production
           BREMUS_KEYSTORE: ${{ steps.key.outputs.path }}
           BREMUS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           BREMUS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           BREMUS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease --no-daemon
+        # Le JS est re-empaqueté : la version Play Store n'a pas le téléchargement d'APK (règle Google).
+        run: |
+          rm -rf app/build/generated/assets/react app/build/generated/res/react
+          ./gradlew bundleRelease --no-daemon
 
       - name: Vérification et renommage de l'AAB
         id: aab

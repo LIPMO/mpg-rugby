@@ -1,38 +1,31 @@
 // Réglages : compte, serveur, tutoriel, pages légales, déconnexion, suppression du compte.
 import { router, Stack } from 'expo-router';
 import Constants from 'expo-constants';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { Button, Card, Checkbox, ErrorText, H2, InfoBox, Input, P, Row, Screen, Segmented } from '../components/ui';
 import { HelpButton } from '../features/ux';
 import { ChangePasswordForm } from '../features/ChangePassword';
 import { NotificationSettings } from '../features/NotificationSettings';
-import { api, testServer } from '../lib/api';
+import { DevSettings, hasDevKey, useDevUnlock } from '../features/DevSettings';
+import { api } from '../lib/api';
 import { confirm, notify } from '../lib/dialog';
 import { useSession } from '../lib/session';
 import { ACCENT_CHOICES, colors, fs, radius, setDisplaySettings, spacing, type TextSize, useDisplaySettings } from '../lib/theme';
 import { clearApiCache } from '../lib/useApi';
 
 export default function Settings() {
-  const { user, serverUrl, signOut, changeServer } = useSession();
+  const { user, serverUrl, signOut } = useSession();
   useDisplaySettings(); // redessine l'écran quand l'affichage change
-  const [url, setUrl] = useState(serverUrl);
-  const [testing, setTesting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [password, setPassword] = useState('');
   const [showDelete, setShowDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  async function saveServer() {
-    setTesting(true);
-    const ok = await testServer(url);
-    setTesting(false);
-    if (!ok) return notify('Serveur injoignable', 'Vérifie l’adresse (avec https://) et que le serveur est allumé.');
-    if (await confirm('Changer de serveur ?', 'Tu seras déconnecté et devras te reconnecter (ou créer un compte) sur le nouveau serveur.')) {
-      await changeServer(url);
-      await signOut();
-    }
-  }
+  const [devMode, setDevMode] = useState(false);
+  const onVersionTap = useDevUnlock(() => setDevMode(true));
+  useEffect(() => {
+    hasDevKey().then((v) => v && setDevMode(true));
+  }, []);
 
   async function deleteAccount() {
     const ok = await confirm(
@@ -81,8 +74,7 @@ export default function Settings() {
 
       <Card>
         <H2>Serveur</H2>
-        <Input value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-        <Button title="Tester et utiliser ce serveur" variant="secondary" onPress={saveServer} loading={testing} disabled={url === serverUrl} />
+        <P>Tu joues sur le serveur officiel : <Text style={{ color: colors.accent, fontWeight: '700' }}>{serverUrl.replace(/^https?:\/\//, '')}</Text></P>
       </Card>
 
       <Card>
@@ -91,9 +83,14 @@ export default function Settings() {
         <Button title="Politique de confidentialité" variant="ghost" onPress={() => Linking.openURL(`${serverUrl}/confidentialite`)} />
         <P muted style={{ fontSize: 12 }}>
           Mon Brémus est un jeu indépendant, sans aucun lien avec la Ligue Nationale de Rugby (LNR), la Fédération Française de Rugby (FFR) ou les clubs du
-          Top 14. Version {Constants.expoConfig?.version ?? '—'}.
+          Top 14.
         </P>
+        <Pressable onPress={onVersionTap} accessibilityLabel="Version de l’appli">
+          <P muted style={{ fontSize: 12 }}>Version {Constants.expoConfig?.version ?? '—'}</P>
+        </Pressable>
       </Card>
+
+      {devMode ? <DevSettings onClose={() => setDevMode(false)} /> : null}
 
       <Card>
         <H2>Zone dangereuse</H2>

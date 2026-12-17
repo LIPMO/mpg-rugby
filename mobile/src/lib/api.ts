@@ -38,8 +38,12 @@ export async function loadStoredState() {
     AsyncStorage.getItem(TOKEN_KEY),
     AsyncStorage.getItem(ONBOARDED_KEY),
   ]);
-  serverUrl = s ?? defaultServerUrl();
-  token = t;
+  // Un seul serveur : bremus.online (sur le web, le site lui-même). Une ancienne adresse enregistrée
+  // est remplacée, et la session qui allait avec est oubliée.
+  serverUrl = defaultServerUrl();
+  token = s && normalizeServerUrl(s) !== serverUrl ? null : t;
+  if (s !== serverUrl) await AsyncStorage.setItem(SERVER_KEY, serverUrl);
+  if (!token && t) await AsyncStorage.removeItem(TOKEN_KEY);
   return { serverUrl, token, onboarded: o === '1' };
 }
 
@@ -76,7 +80,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, options: { method?: string; body?: unknown; adminKey?: string } = {}): Promise<T> {
   if (!serverUrl) throw new ApiError(0, "Aucune adresse de serveur configurée (Réglages → Serveur)");
   let res: Response;
   try {
@@ -85,6 +89,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
       headers: {
         ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.adminKey ? { 'x-admin-key': options.adminKey } : {}),
       },
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
@@ -100,7 +105,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   }
   if (!res.ok) {
     const message = (data as { error?: string } | null)?.error ?? `Erreur ${res.status}`;
-    if (res.status === 401 && token && path !== '/me/delete') onUnauthorized?.();
+    if (res.status === 401 && token && !options.adminKey && path !== '/me/delete') onUnauthorized?.();
     throw new ApiError(res.status, message);
   }
   return data as T;

@@ -1,11 +1,11 @@
 // Assistant de premier lancement (façon installation Windows) : bienvenue → serveur → tutoriel → c'est parti.
 import { useEffect, useState } from 'react';
-import { Image, Platform, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, ErrorText, InfoBox, Input, P } from '../components/ui';
+import { Button, Card, ErrorText, InfoBox, P } from '../components/ui';
 import { StepView, TUTORIAL_STEPS } from '../features/tutorial';
 import { getPendingInvite } from '../features/ux';
-import { defaultServerUrl, normalizeServerUrl, testServer } from '../lib/api';
+import { defaultServerUrl, testServer } from '../lib/api';
 import { useSession } from '../lib/session';
 import { colors, radius, spacing } from '../lib/theme';
 
@@ -13,9 +13,9 @@ type StepKind = 'welcome' | 'server' | number | 'done';
 const STEPS: StepKind[] = ['welcome', 'server', ...TUTORIAL_STEPS.map((_, i) => i), 'done'];
 
 export default function Welcome() {
-  const { serverUrl, changeServer, completeOnboarding } = useSession();
+  const { changeServer, completeOnboarding } = useSession();
   const [index, setIndex] = useState(0);
-  const [url, setUrl] = useState(serverUrl || defaultServerUrl());
+  const [url] = useState(defaultServerUrl());
   const [serverOk, setServerOk] = useState<boolean | null>(null);
   const [testing, setTesting] = useState(false);
   // Arrivé par un lien d'invitation : on rappelle le code gardé de côté.
@@ -63,7 +63,7 @@ export default function Welcome() {
               </P>
               <Card style={{ marginTop: spacing.lg, width: '100%' }}>
                 <P>Cet assistant va :</P>
-                <P>① te connecter au serveur de ta bande</P>
+                <P>① te connecter au serveur du jeu</P>
                 <P>② t’expliquer les règles en 2 minutes</P>
                 <P style={{ marginBottom: 0 }}>③ te lancer dans le jeu</P>
               </Card>
@@ -72,34 +72,32 @@ export default function Welcome() {
 
           {step === 'server' && (
             <View>
-              <Text style={{ fontSize: 48, textAlign: 'center' }}>🔌</Text>
+              <Text style={{ fontSize: 48, textAlign: 'center' }}>🏉</Text>
               <Text style={{ color: colors.text, fontSize: 24, fontWeight: '800', textAlign: 'center', marginBottom: spacing.lg }}>
-                Connexion au serveur
+                Rejoindre le serveur
               </Text>
-              <P>
-                Entre l’adresse du serveur Mon Brémus que ton organisateur t’a donnée (par exemple{' '}
-                <Text style={{ color: colors.accent }}>https://bremus.mondomaine.fr</Text>).
-              </P>
-              <Input
-                label="Adresse du serveur"
-                value={url}
-                onChangeText={(t) => {
-                  setUrl(t);
-                  setServerOk(null);
+              <View
+                style={{
+                  borderWidth: 1,
+                  borderColor: serverOk ? colors.success : colors.border,
+                  backgroundColor: colors.card,
+                  borderRadius: radius.lg,
+                  padding: spacing.lg,
+                  marginBottom: spacing.md,
+                  alignItems: 'center',
                 }}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-                placeholder="https://bremus.mondomaine.fr"
-              />
-              <Button title="Tester la connexion" onPress={checkServer} loading={testing} disabled={!url.trim()} variant="secondary" />
-              {serverOk === true && <InfoBox tone="success">✅ Serveur trouvé : {normalizeServerUrl(url)}</InfoBox>}
-              {serverOk === false && (
-                <ErrorText>
-                  ❌ Impossible de joindre ce serveur. Vérifie l’adresse (avec https://), ta connexion internet, et que le serveur est bien allumé.
-                </ErrorText>
+              >
+                <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>Serveur officiel</Text>
+                <Text style={{ color: colors.accent, fontSize: 22, fontWeight: '800', marginTop: 4 }}>{url.replace(/^https?:\/\//, '')}</Text>
+              </View>
+              {serverOk === true ? (
+                <InfoBox tone="success">✅ C’est bon, tu as rejoint le serveur. Appuie sur « Suivant ».</InfoBox>
+              ) : (
+                <Button title="Rejoindre ce serveur" onPress={checkServer} loading={testing} />
               )}
-              {Platform.OS === 'web' ? <P muted>Sur le site web, l’adresse est normalement déjà remplie : teste-la simplement.</P> : null}
+              {serverOk === false && (
+                <ErrorText>❌ Impossible de joindre le serveur. Vérifie ta connexion internet et réessaie dans un instant.</ErrorText>
+              )}
             </View>
           )}
 

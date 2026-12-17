@@ -385,6 +385,7 @@ fi
 # ---------- 4. Construction et lancement ----------
 etape "4/7 Construction et lancement (3 à 10 minutes la première fois)"
 export BREMUS_VERSION="$(git describe --tags --always 2>/dev/null || echo dev)"
+export BREMUS_COMMIT="$(git rev-parse HEAD 2>/dev/null || true)"
 if [ -z "$TUNNEL" ] && "${DOCKER[@]}" ps -a --format '{{.Names}}' | grep -qx bremus-tunnel; then
   "${DOCKER[@]}" rm -f bremus-tunnel >/dev/null && ok "Ancien tunnel de Mon Brémus retiré (tu utilises maintenant un autre accès)"
 fi

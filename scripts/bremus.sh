@@ -45,7 +45,7 @@ case "${1:-aide}" in
   logs) dc logs -f --tail 100 bremus ;;
   redemarrer) dc up -d --force-recreate && echo "✔ Redémarré (réglages du .env relus)" ;;
   arreter) dc down && echo "✔ Arrêté" ;;
-  demarrer) BREMUS_VERSION="$(git describe --tags --always)" dc up -d --build && echo "✔ Démarré" ;;
+  demarrer) BREMUS_VERSION="$(git describe --tags --always)" BREMUS_COMMIT="$(git rev-parse HEAD)" dc up -d --build && echo "✔ Démarré" ;;
   maj) bash scripts/maj-auto.sh --forcer ;;
   sauvegarde) sauvegarde ;;
   restaurer)

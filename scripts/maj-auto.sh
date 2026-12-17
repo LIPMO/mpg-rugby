@@ -4,6 +4,7 @@
 #   bash scripts/maj-auto.sh              → met à jour maintenant si une nouvelle version existe
 #   bash scripts/maj-auto.sh --installer  → vérifie toutes les 15 minutes (tâche cron)
 #   bash scripts/maj-auto.sh --desinstaller
+#   bash scripts/maj-auto.sh --si-demande → (cron, chaque minute) met à jour si l'appli l'a demandé
 #   bash scripts/maj-auto.sh --forcer     → reconstruit même sans nouveauté
 #
 # Réglages (facultatifs, dans .env à côté de docker-compose.yml) :
@@ -40,12 +41,36 @@ case "${1:-}" in
     command -v flock >/dev/null || { log "❌ flock manque : sudo apt install -y util-linux"; exit 1; }
     git config bremus.branche "$BRANCH"
     LINE="*/$MINUTES * * * * $SELF >> $LOG 2>&1 # mon-bremus-maj-auto"
-    ( crontab -l 2>/dev/null | grep -v 'mon-bremus-maj-auto' || true; echo "$LINE" ) | crontab -
+    LINE2="* * * * * $SELF --si-demande >> $LOG 2>&1 # mon-bremus-maj-demande"
+    ( crontab -l 2>/dev/null | grep -v 'mon-bremus-maj-' || true; echo "$LINE"; echo "$LINE2" ) | crontab -
     log "✅ Mise à jour auto installée : vérification toutes les $MINUTES min (mode $MODE, branche $BRANCH)."
+    log "   Le bouton « Mettre à jour le serveur » de l'appli (mode développeur) est pris en compte en moins d'une minute."
     log "   Journal : $LOG"
     exit 0 ;;
+  --si-demande)
+    # Demande déposée par le bouton de l'appli (POST /api/admin/maj) : on met à jour et on écrit le résultat.
+    [ -f "$ROOT/data/maj-demandee" ] || exit 0
+    ecrire() {
+      local m="[$(date '+%F %T')] $1"
+      printf '%s\n' "$m" | docker exec -i bremus sh -c 'cat > /data/maj-dernier.txt' 2>/dev/null \
+        || printf '%s\n' "$m" > "$ROOT/data/maj-dernier.txt" 2>/dev/null || true
+    }
+    docker exec bremus rm -f /data/maj-demandee 2>/dev/null || rm -f "$ROOT/data/maj-demandee" 2>/dev/null || true
+    log "📲 Mise à jour demandée depuis l'appli"
+    if out="$(bash "$SELF" 2>&1)"; then
+      [ -n "$out" ] && echo "$out"
+      case "$out" in
+        *"✅"*) ecrire "✅ Serveur mis à jour : $(git describe --tags --always)" ;;
+        *"déjà en cours"*) ecrire "⏳ Une mise à jour était déjà en cours" ;;
+        *) ecrire "ℹ️ Déjà à jour : rien de nouveau sur GitHub" ;;
+      esac
+    else
+      echo "$out"
+      ecrire "❌ Échec : $(echo "$out" | grep '❌' | head -1 | sed 's/^\[[^]]*\] //') (voir maj-auto.log)"
+    fi
+    exit 0 ;;
   --desinstaller)
-    ( crontab -l 2>/dev/null | grep -v 'mon-bremus-maj-auto' || true ) | crontab -
+    ( crontab -l 2>/dev/null | grep -v 'mon-bremus-maj-' || true ) | crontab -
     log "🛑 Mise à jour auto désinstallée."
     exit 0 ;;
 esac
@@ -104,8 +129,9 @@ if docker ps --format '{{.Names}}' | grep -qx bremus; then
 fi
 
 deploy() {
-  export BREMUS_VERSION
+  export BREMUS_VERSION BREMUS_COMMIT
   BREMUS_VERSION="$(git describe --tags --always 2>/dev/null || git rev-parse --short HEAD)"
+  BREMUS_COMMIT="$(git rev-parse HEAD)"
   local out
   if ! out="$(docker compose "${PROFILE[@]}" build --quiet bremus 2>&1)"; then
     log "❌ Échec de la construction de l'image :"; echo "$out" | tail -20; return 1

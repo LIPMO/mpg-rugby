@@ -6,6 +6,7 @@ services:
       context: .
       args:
         BREMUS_VERSION: ${BREMUS_VERSION:-dev}
+        BREMUS_COMMIT: ${BREMUS_COMMIT:-}
     container_name: bremus
     restart: unless-stopped
     env_file: .env

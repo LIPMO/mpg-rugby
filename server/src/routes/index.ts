@@ -1,6 +1,7 @@
 // Liste des modules de routes. Ajoute UNE ligne d'import et UNE entrée dans MODULES par module.
 import type { RouteModule } from './context.ts';
 import { register as admin } from './admin.ts';
+import { register as maj } from './maj.ts';
 import { register as matchs } from './matchs.ts';
 import { register as mercato2 } from './mercato2.ts';
 import { register as photos } from './photos.ts';
@@ -10,6 +11,7 @@ import { register as ux } from './ux.ts';
 
 export const MODULES: RouteModule[] = [
   admin,
+  maj,
   matchs,
   mercato2,
   photos,

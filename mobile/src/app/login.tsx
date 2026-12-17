@@ -120,7 +120,7 @@ export default function Login() {
       )}
 
       <P muted style={{ textAlign: 'center', fontSize: 13 }}>Serveur : {serverUrl || 'non configuré'}</P>
-      <Button title="Changer de serveur / revoir le tutoriel" variant="ghost" onPress={restartOnboarding} />
+      <Button title="Revoir le tutoriel" variant="ghost" onPress={restartOnboarding} />
       <P muted style={{ textAlign: 'center', fontSize: 12 }}>
         Mon Brémus est un jeu indépendant, sans lien avec la LNR, la FFR ou les clubs du Top 14.
       </P>

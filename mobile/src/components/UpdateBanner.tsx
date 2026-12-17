@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import { api } from '../lib/api';
+import { PLAY_STORE } from '../lib/canal';
 import { colors, radius, spacing } from '../lib/theme';
 
 interface AppVersion {
@@ -25,7 +26,7 @@ export function UpdateBanner() {
   const current = Constants.expoConfig?.version ?? '0.0.0';
 
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
+    if (Platform.OS !== 'android' || PLAY_STORE) return;
     api<AppVersion>('/app-version')
       .then((r) => setLatest(r.latest))
       .catch(() => undefined);

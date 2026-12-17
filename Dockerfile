@@ -10,7 +10,9 @@ RUN npx expo export --platform web
 FROM node:24-alpine
 # Version affichée sur /admin (remplie par scripts/maj-auto.sh : tag ou commit Git)
 ARG BREMUS_VERSION=dev
+ARG BREMUS_COMMIT=
 ENV BREMUS_VERSION=$BREMUS_VERSION \
+    BREMUS_COMMIT=$BREMUS_COMMIT \
     NODE_ENV=production \
     PORT=3000 \
     DATABASE_PATH=/data/bremus.db \
