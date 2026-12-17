@@ -133,10 +133,15 @@ Non collectées : position, contacts, photos, e-mail, numéro de téléphone, do
 
 ---
 
-## Notes de version (à chaque mise à jour)
+## Notes de version — première version (0.4.0)
 
 ```
 <fr-FR>
-Nouveautés de la version 0.4 : échanges entre managers, sondages et badges au Comptoir, statistiques et palmarès, centre de notifications, calendrier, invitation par QR code, page admin refaite et nombreuses corrections.
+Première version de Mon Brémus !
+• Ligues privées jusqu'à 8 potes, avec code ou QR code d'invitation
+• Mercato à l'aveugle : enchères secrètes sur les joueurs du Top 14
+• Compo sur le terrain, duels 1 contre 1 chaque journée
+• 5 cartes bonus, essais virtuels et remplacements automatiques
+• Le Comptoir pour chambrer, stats, palmarès et notifications
 </fr-FR>
 ```
