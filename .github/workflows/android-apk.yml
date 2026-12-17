@@ -131,8 +131,10 @@ jobs:
           BREMUS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           BREMUS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           BREMUS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        # Le JS est re-empaqueté : la version Play Store n'a pas le téléchargement d'APK (règle Google).
+        # Canal « play » inscrit dans la partie native (lu à l'exécution, même après une mise à jour à distance) :
+        # la version Play Store n'a pas le téléchargement d'APK (règle Google).
         run: |
+          (cd .. && BREMUS_CANAL=play npx expo prebuild --platform android --no-install)
           rm -rf app/build/generated/assets/react app/build/generated/res/react
           ./gradlew bundleRelease --no-daemon
 

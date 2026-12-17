@@ -7,6 +7,7 @@ services:
       args:
         BREMUS_VERSION: ${BREMUS_VERSION:-dev}
         BREMUS_COMMIT: ${BREMUS_COMMIT:-}
+        BREMUS_APP_URL: ${BREMUS_APP_URL:-https://bremus.online}
     container_name: bremus
     restart: unless-stopped
     env_file: .env

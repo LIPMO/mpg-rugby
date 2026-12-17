@@ -586,7 +586,7 @@ docker compose --profile tunnel up -d --build
 
 Tes données sont conservées.
 
-**Mettre à jour l'app Android** : télécharge la nouvelle APK depuis Releases, puis `adb install -r mon-bremus-X.Y.Z.apk`. La version web, elle, se met à jour toute seule avec le serveur.
+**Mettre à jour l'app Android** : depuis la 1.0.0, l'appli récupère toute seule sa nouvelle interface sur ton serveur (bandeau « Nouvelle version prête — Redémarrer »), à chaque mise à jour du serveur. Une nouvelle APK / version Play Store n'est nécessaire que si un module natif change (`RUNTIME_VERSION` dans `mobile/app.config.js`) : `adb install -r mon-bremus-X.Y.Z.apk`. La version web se met à jour avec le serveur. Détails : [docs/TUTO-SERVEUR.md](docs/TUTO-SERVEUR.md#lappli-android-se-met-à-jour-toute-seule).
 
 ---
 

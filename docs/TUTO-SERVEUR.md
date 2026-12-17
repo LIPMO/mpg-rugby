@@ -390,6 +390,18 @@ Si tu as répondu `oui` aux mises à jour automatiques, **tu n'as rien à faire*
 
 La version installée s'affiche sur **/admin** et dans `bash scripts/bremus.sh etat`.
 
+### L'appli Android se met à jour toute seule
+
+Depuis la version **1.0.0**, l'appli télécharge sa nouvelle interface **directement depuis ton serveur**, sans passer par le Play Store ni réinstaller l'APK :
+
+1. chaque mise à jour du serveur publie aussi la nouvelle interface de l'appli (adresse `/api/updates/manifest`) ;
+2. au lancement (et au retour dans l'appli, au plus toutes les 30 minutes), le téléphone la télécharge en arrière-plan ;
+3. un bandeau **« ✨ Nouvelle version prête — Redémarrer »** s'affiche ; sinon elle s'applique au prochain lancement.
+
+Ce qui passe ainsi : tout l'affichage, les écrans, les textes, les images, les règles côté appli. Ce qui demande **une nouvelle version** (Play Store / APK) : l'ajout d'un module natif (appareil photo, paiement…), un changement d'icône ou de nom de l'appli. Dans ce cas, le numéro `RUNTIME_VERSION` de `mobile/app.config.js` change et les anciennes applis ne reçoivent plus les mises à jour tant qu'elles n'ont pas installé la nouvelle version.
+
+> ℹ️ Sur un serveur à processeur ARM (Raspberry Pi…), cette publication est impossible (le compilateur de l'appli n'existe qu'en x86-64) : le jeu marche, mais l'appli ne se met plus à jour à distance. Tu peux publier depuis un PC Linux x86 avec `bash scripts/publier-maj-appli.sh /chemin/vers/data/updates` puis copier le dossier dans `data/updates/` du serveur.
+
 > ⚠️ Ne modifie pas les fichiers du projet sur le serveur : la mise à jour s'arrêterait pour ne pas écraser tes changements. Seuls `.env` et `data/` t'appartiennent.
 
 ---

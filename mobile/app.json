@@ -3,20 +3,20 @@
     "name": "Mon Brémus",
     "slug": "mon-bremus",
     "scheme": "monbremus",
-    "version": "0.4.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0f172a",
+    "backgroundColor": "#120c09",
     "platforms": [
       "android",
       "web"
     ],
     "android": {
       "package": "com.lipmo.bremus",
-      "versionCode": 3,
+      "versionCode": 5,
       "adaptiveIcon": {
-        "backgroundColor": "#0f172a",
+        "backgroundColor": "#120c09",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png"
       },
@@ -27,8 +27,8 @@
       "output": "single",
       "name": "Mon Brémus",
       "shortName": "Brémus",
-      "themeColor": "#0f172a",
-      "backgroundColor": "#0f172a"
+      "themeColor": "#120c09",
+      "backgroundColor": "#120c09"
     },
     "plugins": [
       "expo-router",
@@ -38,7 +38,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 260,
           "resizeMode": "contain",
-          "backgroundColor": "#0f172a"
+          "backgroundColor": "#120c09"
         }
       ],
       [
@@ -55,7 +55,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#38bdf8",
+          "color": "#f5a524",
           "defaultChannel": "bremus"
         }
       ]

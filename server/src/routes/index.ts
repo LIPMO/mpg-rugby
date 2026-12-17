@@ -8,6 +8,7 @@ import { register as photos } from './photos.ts';
 import { register as social } from './social.ts';
 import { register as stats2 } from './stats2.ts';
 import { register as ux } from './ux.ts';
+import { register as updates } from './updates.ts';
 
 export const MODULES: RouteModule[] = [
   admin,
@@ -18,4 +19,5 @@ export const MODULES: RouteModule[] = [
   social,
   stats2,
   ux,
+  updates,
 ];
