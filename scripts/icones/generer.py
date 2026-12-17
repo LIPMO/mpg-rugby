@@ -1,6 +1,6 @@
 # Régénère toutes les icônes (appli, web, site, Play Store) : python3 scripts/icones/generer.py  (besoin de Pillow)
 import sys, io
-sys.path.insert(0, '.')
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from dessin import full, emblem, background, NAVY
 from PIL import Image, ImageDraw, ImageFont
 import os

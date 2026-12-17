@@ -16,3 +16,4 @@ installation.log
 INFOS-INSTALLATION.txt
 docker-compose.override.yml
 certbot.log
+__pycache__/
