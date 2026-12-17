@@ -13,8 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       adresse:
-        description: "Adresse publique de ton serveur (ex. https://bremus.mondomaine.fr)"
+        description: "Adresse publique de ton serveur"
         required: true
+        default: 'https://bremus.online'
       version:
         description: "Version (ex. 0.3.0). Remplie → fichiers ajoutés à la Release v<version>."
         required: false

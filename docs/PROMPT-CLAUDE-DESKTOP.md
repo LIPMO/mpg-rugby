@@ -9,7 +9,7 @@ Ce prompt sert à faire faire les clics de la Play Console par **Claude Desktop*
    - le fichier `mon-bremus-X.Y.Z.aab` (dans la Release GitHub) ;
    - le dossier `docs/play-store/` du dépôt : sur GitHub, **Code → Download ZIP**, puis copie `docs/play-store/` (icône, bannière, captures, FICHE.md).
 3. **Crée le compte de test** `google-test` dans l'appli et ajoute-le à une ligue (étape 6 du guide).
-4. Remplace les 4 valeurs entre `<< >>` dans le prompt ci-dessous, puis colle-le dans Claude Desktop.
+4. Remplace les 3 valeurs entre `<< >>` dans le prompt ci-dessous, puis colle-le dans Claude Desktop.
 
 ## Le prompt à copier
 
@@ -20,10 +20,10 @@ INFOS
 - Dépôt GitHub (public) : https://github.com/LIPMO/mpg-rugby (branche claude/charming-carson-nei7t3)
 - Guide de référence à lire en premier : https://github.com/LIPMO/mpg-rugby/blob/claude/charming-carson-nei7t3/docs/PUBLIER-PLAY-STORE.md
 - Textes et réponses à recopier : https://github.com/LIPMO/mpg-rugby/blob/claude/charming-carson-nei7t3/docs/play-store/FICHE.md
-- Adresse de mon serveur : <<https://bremus.mon-domaine.fr>>
+- Adresse de mon serveur : https://bremus.online
 - Adresse e-mail de contact à afficher sur le Store : <<contact@mon-domaine.fr>>
 - Compte de test pour Google : nom d'utilisateur google-test, mot de passe <<MOT-DE-PASSE-DU-COMPTE-TEST>>
-- Dossier local avec l'AAB, l'icône, la bannière et les 8 captures : <<C:\chemin\vers\Mon-Bremus-PlayStore>>
+- Dossier local avec l'AAB, l'icône, la bannière, les 8 captures et FICHE.md : <<C:\chemin\vers\Mon-Bremus-PlayStore>>
 - Identifiant du paquet : fr.monbremus.app
 
 CE QUE TU FAIS

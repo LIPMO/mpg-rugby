@@ -10,7 +10,10 @@ let serverUrl = '';
 let token: string | null = null;
 let onUnauthorized: (() => void) | null = null;
 
-/** Adresse par défaut : variable EXPO_PUBLIC_API_URL, sinon (web) l'adresse du site lui-même. */
+/** Serveur officiel, proposé d'office dans l'appli Android. */
+export const OFFICIAL_SERVER = 'https://bremus.online';
+
+/** Adresse par défaut : variable EXPO_PUBLIC_API_URL, sinon (web) l'adresse du site lui-même, sinon le serveur officiel. */
 export function defaultServerUrl(): string {
   const env = process.env.EXPO_PUBLIC_API_URL;
   if (env) return env.replace(/\/$/, '');
@@ -20,7 +23,7 @@ export function defaultServerUrl(): string {
     if (port === '8081') return origin.replace(':8081', ':3000');
     return origin;
   }
-  return '';
+  return OFFICIAL_SERVER;
 }
 
 export function normalizeServerUrl(input: string): string {

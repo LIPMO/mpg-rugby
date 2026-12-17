@@ -69,8 +69,8 @@ Tablettes : pas obligatoire, laisse vide.
 | Tags | Sport, Rugby, Fantasy, Multijoueur |
 | Gratuite ou payante | **Gratuite** |
 | Adresse e-mail de contact | ton adresse de contact (Google l'affiche publiquement : utilise une adresse dédiée) |
-| Site Web | `https://TON-DOMAINE/` |
-| Règles de confidentialité | `https://TON-DOMAINE/confidentialite` |
+| Site Web | `https://bremus.online/` |
+| Règles de confidentialité | `https://bremus.online/confidentialite` |
 
 ---
 
@@ -83,7 +83,7 @@ Tablettes : pas obligatoire, laisse vide.
 Créer un compte n'exige aucune adresse e-mail. Vous pouvez aussi utiliser ce compte de test :
 Nom d'utilisateur : google-test
 Mot de passe : (celui que tu as choisi)
-Adresse du serveur (déjà pré-remplie dans l'appli) : https://TON-DOMAINE
+Adresse du serveur (déjà pré-remplie dans l'appli) : https://bremus.online
 Le compte est déjà membre d'une ligue (onglets Classement, Compo, Mercato, Comptoir, Stats).
 ```
 
@@ -110,7 +110,7 @@ Le compte est déjà membre d'une ligue (onglets Classement, Compo, Mercato, Com
 |---|---|
 | L'appli collecte-t-elle ou partage-t-elle des données ? | **Oui** (elle collecte, elle ne partage pas) |
 | Toutes les données sont-elles chiffrées en transit ? | **Oui** (HTTPS) |
-| Les utilisateurs peuvent-ils demander la suppression de leurs données ? | **Oui** (Réglages → Supprimer mon compte, ou `https://TON-DOMAINE/suppression-compte`) |
+| Les utilisateurs peuvent-ils demander la suppression de leurs données ? | **Oui** (Réglages → Supprimer mon compte, ou `https://bremus.online/suppression-compte`) |
 
 Types de données collectées (pour chacune : **collectée**, **non partagée**, **traitement non éphémère**, **obligatoire** sauf mention, finalité **Fonctionnalité de l'application** + **Gestion de compte**) :
 
@@ -128,7 +128,7 @@ Non collectées : position, contacts, photos, e-mail, numéro de téléphone, do
 **Non** à tout.
 
 ### Suppression de compte
-- URL : `https://TON-DOMAINE/suppression-compte`
+- URL : `https://bremus.online/suppression-compte`
 - Suppression possible dans l'appli : **Oui** (Réglages)
 
 ---

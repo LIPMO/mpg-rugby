@@ -48,10 +48,10 @@ bash scripts/bremus.sh redemarrer
 
 Vérifie dans un navigateur que ces pages s'affichent **sans « à compléter »** :
 
-- `https://TON-DOMAINE/confidentialite`
-- `https://TON-DOMAINE/cgu`
-- `https://TON-DOMAINE/suppression-compte`
-- `https://TON-DOMAINE/mentions-legales`
+- `https://bremus.online/confidentialite`
+- `https://bremus.online/cgu`
+- `https://bremus.online/suppression-compte`
+- `https://bremus.online/mentions-legales`
 
 > Le site doit rester **public** : Google doit pouvoir ouvrir ces pages. `SITE_INDEXABLE=false` n'empêche pas cela (ça cache seulement le site des résultats de recherche).
 
@@ -73,7 +73,7 @@ Suis la section **« 8 bis » du [README](../README.md#8-bis-publier-sur-le-goog
 Sur GitHub : **Actions → APK Android → Run workflow** :
 
 - **version** : `0.4.0` (à chaque nouvelle publication, un numéro plus grand)
-- **serveur** : `https://TON-DOMAINE` ← l'appli s'y connectera toute seule
+- **serveur** : `https://bremus.online` ← l'appli s'y connectera toute seule
 - **play** : laisse `internal` (ça ne fait rien tant que l'étape 9 n'est pas faite)
 
 À la fin, la Release `v0.4.0` contient `mon-bremus-0.4.0.apk` **et** `mon-bremus-0.4.0.aab`. Télécharge le `.aab` sur ton PC.
@@ -110,7 +110,7 @@ Puis, dans **Configuration → Intégrité de l'application → Signature de l'a
 
 ## Étape 6 — Préparer le compte de test pour Google (5 min)
 
-Les testeurs de Google doivent pouvoir se connecter. Dans l'appli (ou sur `https://TON-DOMAINE/jouer/`) :
+Les testeurs de Google doivent pouvoir se connecter. Dans l'appli (ou sur `https://bremus.online/jouer/`) :
 
 1. Crée un compte **`google-test`** avec un mot de passe solide (note-le).
 2. Ajoute-le à une ligue où il y a déjà de l'activité (donne-lui le code d'invitation de ta ligue de test), pour que les testeurs voient un classement, des matchs et le Comptoir.
@@ -123,17 +123,17 @@ Les testeurs de Google doivent pouvoir se connecter. Dans l'appli (ou sur `https
 
 Play Console → ton appli → **Tableau de bord → « Configurer votre application »**. Chaque ligne s'ouvre, tu remplis, tu enregistres. **Toutes les réponses sont dans [`docs/play-store/FICHE.md`](play-store/FICHE.md)** :
 
-- Règles de confidentialité → URL `https://TON-DOMAINE/confidentialite`
+- Règles de confidentialité → URL `https://bremus.online/confidentialite`
 - Accès à l'application → compte `google-test` (étape 6)
 - Annonces → Non
 - Classification du contenu → questionnaire (réponses dans FICHE.md)
 - Public cible → 16 ans et plus
 - Sécurité des données → tableau dans FICHE.md
-- Suppression de compte → `https://TON-DOMAINE/suppression-compte`
+- Suppression de compte → `https://bremus.online/suppression-compte`
 - Applis gouvernementales, financières, santé, actualités → Non
 - Fiche du Store → textes, icône, bannière et 8 captures de `docs/play-store/`
 
-Partout où tu lis `TON-DOMAINE`, mets ta vraie adresse.
+Ton adresse : `https://bremus.online` (déjà remplie partout).
 
 ---
 
