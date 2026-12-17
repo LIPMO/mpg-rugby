@@ -17,7 +17,7 @@ image: /site/img/partage.png
   "inLanguage": "fr",
   "isAccessibleForFree": true,
   "url": "{{SITE_URL}}/",
-  "image": "{{SITE_URL}}/site/img/partage.png",
+  "image": ["{{SITE_URL}}/site/img/partage.png", "{{SITE_URL}}/site/img/photos/melee-1600.jpg"],
   "screenshot": [
     "{{SITE_URL}}/site/img/captures/mes-ligues.webp",
     "{{SITE_URL}}/site/img/captures/mercato.webp",
@@ -44,19 +44,22 @@ image: /site/img/partage.png
 </script>
 
 <section class="heros">
-  <div class="conteneur heros-grille">
-    <div>
+  <div class="heros-fond"><picture><source type="image/webp" srcset="/site/img/photos/melee-800.webp 800w, /site/img/photos/melee-1600.webp 1600w" sizes="100vw"><img src="/site/img/photos/melee-1600.jpg" srcset="/site/img/photos/melee-800.jpg 800w, /site/img/photos/melee-1600.jpg 1600w" sizes="100vw" alt="Mêlée de rugby : deux packs s'affrontent épaule contre épaule" decoding="async" fetchpriority="high"></picture></div>
+  <div class="conteneur">
+    <div class="heros-texte">
       <p class="sur-titre">Rugby · Top 14 · Gratuit</p>
-      <h1>Ta ligue de rugby du Top 14, <span>entre potes</span></h1>
-      <p class="intro">Monte ta ligue privée, arrache les meilleurs joueurs du Top 14 au mercato à l'aveugle et défie tes amis en duel à chaque journée. Mon Brémus, c'est le jeu entre amis qui fait vivre le championnat du vendredi soir au débrief du lundi. Gratuit, sans pub, sans argent en jeu.</p>
+      <h1>Ta ligue du Top 14, <span class="degrade">entre potes</span></h1>
+      <p class="intro">Monte ta ligue privée, arrache les meilleurs joueurs du championnat au mercato à l'aveugle et défie tes amis en duel à chaque journée. Le jeu qui fait vivre le Top 14 du vendredi soir au débrief du lundi, avec le saucisson sur la table.</p>
       <div class="boutons">
         <a class="btn btn-primaire" href="{{APP_URL}}">🏉 Jouer maintenant</a>
         <a class="btn btn-secondaire" href="/installer">📲 Installer l'appli</a>
       </div>
-      <p class="doux petit">Android, PC et navigateur web (iPhone compris, via Safari). Un nom d'utilisateur et un mot de passe suffisent : aucune adresse e-mail demandée.</p>
-    </div>
-    <div class="heros-visuel">
-      <img src="/site/img/captures/mes-ligues.webp" width="520" height="1125" alt="Écran « Mes ligues » de Mon Brémus : chaque ligue privée affiche le rang du manager et ce qui l'attend (compo à valider, enchères en cours, nouveaux messages)" fetchpriority="high">
+      <ul class="heros-puces">
+        <li>🙈 Mercato à l'aveugle</li>
+        <li>⚔️ Duels 1 contre 1</li>
+        <li>🍺 Le Bar : chat de tous les joueurs</li>
+        <li>🆓 Sans pub, sans e-mail</li>
+      </ul>
     </div>
   </div>
 </section>
@@ -105,53 +108,98 @@ image: /site/img/partage.png
   </div>
 </section>
 
+<section class="section" aria-labelledby="titre-bar">
+  <div class="conteneur">
+    <div class="bandeau-photo apparait">
+      <picture><source type="image/webp" srcset="/site/img/photos/tireuses-800.webp 800w, /site/img/photos/tireuses-1600.webp 1600w" sizes="(max-width: 1100px) 100vw, 1100px"><img src="/site/img/photos/tireuses-1600.jpg" srcset="/site/img/photos/tireuses-800.jpg 800w, /site/img/photos/tireuses-1600.jpg 1600w" sizes="(max-width: 1100px) 100vw, 1100px" alt="Tireuses à bière alignées sur le comptoir d'un bar" decoding="async" loading="lazy"></picture>
+      <div class="bandeau-texte">
+        <p class="sur-titre">L'esprit troisième mi-temps</p>
+        <h2 id="titre-bar">Le Bar est ouvert</h2>
+        <p>Un salon général où tous les joueurs du serveur se retrouvent, des messages privés entre potes, des réactions, des réponses et un speaker du stade qui annonce les scores. Le chambrage fait partie du jeu.</p>
+        <a class="btn btn-primaire" href="{{APP_URL}}">Entrer au Bar →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="communaute" aria-labelledby="titre-communaute">
+  <div class="conteneur">
+    <p class="sur-titre centre">La communauté</p>
+    <h2 id="titre-communaute" class="centre">Comme au club, mais dans la poche</h2>
+    <p class="intro centre">Mon Brémus n'est pas qu'un tableau de points : c'est le comptoir où toute la bande se retrouve.</p>
+    <div class="grille grille-3">
+      <article class="carte carte-photo apparait">
+        <picture><source type="image/webp" srcset="/site/img/photos/pintes-800.webp 800w, /site/img/photos/pintes-1600.webp 1600w" sizes="(max-width: 860px) 100vw, 360px"><img src="/site/img/photos/pintes-1600.jpg" srcset="/site/img/photos/pintes-800.jpg 800w, /site/img/photos/pintes-1600.jpg 1600w" sizes="(max-width: 860px) 100vw, 360px" alt="Deux pintes de bière posées sur une table de bar" decoding="async" loading="lazy"></picture>
+        <div class="carte-texte">
+          <h3>🍺 Le Bar</h3>
+          <p>Le chat de tout le serveur : réponses, réactions, messages épinglés et modération pour garder l'ambiance saine.</p>
+        </div>
+      </article>
+      <article class="carte carte-photo apparait">
+        <picture><source type="image/webp" srcset="/site/img/photos/cercle-800.webp 800w, /site/img/photos/cercle-1600.webp 1600w" sizes="(max-width: 860px) 100vw, 360px"><img src="/site/img/photos/cercle-1600.jpg" srcset="/site/img/photos/cercle-800.jpg 800w, /site/img/photos/cercle-1600.jpg 1600w" sizes="(max-width: 860px) 100vw, 360px" alt="Une équipe de rugby réunie en cercle sur le terrain, le soir" decoding="async" loading="lazy"></picture>
+        <div class="carte-texte">
+          <h3>🤝 Potes et messages privés</h3>
+          <p>Demandes d'amis, présence en ligne, messages privés avec accusé de lecture. Tu peux bloquer qui tu veux, en un geste.</p>
+        </div>
+      </article>
+      <article class="carte carte-photo apparait">
+        <picture><source type="image/webp" srcset="/site/img/photos/pingpong-800.webp 800w, /site/img/photos/pingpong-1600.webp 1600w" sizes="(max-width: 860px) 100vw, 360px"><img src="/site/img/photos/pingpong-1600.jpg" srcset="/site/img/photos/pingpong-800.jpg 800w, /site/img/photos/pingpong-1600.jpg 1600w" sizes="(max-width: 860px) 100vw, 360px" alt="Raquettes et balle de ping-pong posées sur une table" decoding="async" loading="lazy"></picture>
+        <div class="carte-texte">
+          <h3>🏓 Profils et défis</h3>
+          <p>Chaque manager a son profil : ligues, palmarès, statistiques. De quoi savoir qui paie la prochaine tournée.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
 <section class="section" id="points-forts" aria-labelledby="titre-points-forts">
   <div class="conteneur">
     <p class="sur-titre centre">Pourquoi Mon Brémus</p>
     <h2 id="titre-points-forts" class="centre">Un vrai jeu de rugby, pensé pour chambrer</h2>
     <p class="intro centre">Pas juste une addition de points : du rapport de force entre les lignes, du suspense jusqu'au dernier remplacement et de quoi animer le groupe toute la semaine.</p>
     <div class="grille grille-3">
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🙈</span>
         <h3>Mercato fermé à l'aveugle</h3>
         <p>Personne ne voit les offres des autres. La plus haute enchère gagne, et chaque joueur n'appartient qu'à un seul manager de la ligue. Libérer un joueur rembourse la moitié de son prix.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">⚔️</span>
         <h3>Duels 1 contre 1</h3>
         <p>Chaque journée, un adversaire, un score. Bonus offensif si tu gagnes avec au moins 3 essais d'écart, bonus défensif si tu perds de 5 points ou moins.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">✨</span>
         <h3>Essais virtuels</h3>
         <p>Un joueur noté au moins 7,5 et plus haut que la moyenne défensive de la ligne adverse (avants contre avants, trois-quarts contre trois-quarts) marque un essai de 5 points, s'il n'a pas déjà marqué pour de vrai.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🔄</span>
         <h3>Remplacements automatiques</h3>
         <p>Un titulaire absent ou noté sous 4,5 ? Il est remplacé par le meilleur remplaçant de la même ligne, si celui-ci a fait mieux. Ton banc compte vraiment.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🃏</span>
         <h3>Cartes bonus</h3>
         <p>Cinq cartes tactiques, une par journée, révélées au coup d'envoi. Si les deux adversaires jouent la même, elles s'annulent et sont rendues.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🍺</span>
         <h3>Le Comptoir</h3>
         <p>Le chat de la ligue, pour chambrer à volonté. Le speaker du stade y annonce les arrivées, les résultats du mercato, les scores et l'homme du match.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🔔</span>
         <h3>Notifications</h3>
         <p>Sur l'appli Android : rappel 24 h puis 2 h avant le coup d'envoi si ta compo n'est pas validée, annonces du speaker et messages du Comptoir. Sans service Google ni Firebase.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">📊</span>
         <h3>Stats et fiches joueurs</h3>
         <p>Note moyenne, forme sur les 3 derniers matchs, historique et propriétaire de chaque joueur. Meilleurs marqueurs, rois de l'essai virtuel et records de la ligue.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">📱</span>
         <h3>Android, PC et web</h3>
         <p>Appli Android, appli web installable sur PC ou simple navigateur. Sur iPhone, tu joues dans Safari et tu l'ajoutes à l'écran d'accueil.</p>
@@ -216,27 +264,27 @@ image: /site/img/partage.png
     <h2 id="titre-cartes" class="centre">Les 5 cartes bonus</h2>
     <p class="intro centre">Une carte par journée au maximum, chacune utilisable 2 fois par saison (réglage par défaut). Elles restent secrètes jusqu'au coup d'envoi.</p>
     <div class="grille grille-3">
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🌀</span>
         <h3>La Chistera</h3>
         <p>Double tous les points de ta charnière (n°9 et n°10) sur la journée.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🚌</span>
         <h3>Le Bus devant l'en-but</h3>
         <p>+1,0 à ta moyenne défensive (avants et trois-quarts) pour bloquer les essais virtuels adverses.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🟧</span>
         <h3>Le Carton Orange</h3>
         <p>−1,5 sur la note du joueur adverse le mieux noté du week-end.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">⏱️</span>
         <h3>Le Coaching de la 50<sup>e</sup></h3>
         <p>Ton seuil de remplacement automatique passe de 4,5 à 5,5.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🍻</span>
         <h3>La Troisième Mi-Temps</h3>
         <p>+1 point de bonus au classement en cas de victoire.</p>
@@ -245,27 +293,41 @@ image: /site/img/partage.png
   </div>
 </section>
 
+<section class="section" id="ambiance" aria-labelledby="titre-ambiance">
+  <div class="conteneur">
+    <p class="sur-titre centre">L'ambiance</p>
+    <h2 id="titre-ambiance" class="centre">Du terrain à la planche</h2>
+    <div class="mosaique apparait">
+      <figure class="grand"><picture><source type="image/webp" srcset="/site/img/photos/melee-nb-800.webp 800w, /site/img/photos/melee-nb-1600.webp 1600w" sizes="(max-width: 860px) 100vw, 550px"><img src="/site/img/photos/melee-nb-1600.jpg" srcset="/site/img/photos/melee-nb-800.jpg 800w, /site/img/photos/melee-nb-1600.jpg 1600w" sizes="(max-width: 860px) 100vw, 550px" alt="Mêlée de rugby en noir et blanc" decoding="async" loading="lazy"></picture><figcaption>Le combat des avants</figcaption></figure>
+      <figure class="large"><picture><source type="image/webp" srcset="/site/img/photos/saucisson-800.webp 800w, /site/img/photos/saucisson-1600.webp 1600w" sizes="(max-width: 860px) 100vw, 550px"><img src="/site/img/photos/saucisson-1600.jpg" srcset="/site/img/photos/saucisson-800.jpg 800w, /site/img/photos/saucisson-1600.jpg 1600w" sizes="(max-width: 860px) 100vw, 550px" alt="Planche de saucisson tranché" decoding="async" loading="lazy"></picture><figcaption>La planche</figcaption></figure>
+      <figure><picture><source type="image/webp" srcset="/site/img/photos/pingpong-800.webp 800w, /site/img/photos/pingpong-1600.webp 1600w" sizes="(max-width: 860px) 50vw, 270px"><img src="/site/img/photos/pingpong-1600.jpg" srcset="/site/img/photos/pingpong-800.jpg 800w, /site/img/photos/pingpong-1600.jpg 1600w" sizes="(max-width: 860px) 50vw, 270px" alt="Table de ping-pong" decoding="async" loading="lazy"></picture><figcaption>Le ping-pong du club-house</figcaption></figure>
+      <figure><picture><source type="image/webp" srcset="/site/img/photos/pintes-800.webp 800w, /site/img/photos/pintes-1600.webp 1600w" sizes="(max-width: 860px) 50vw, 270px"><img src="/site/img/photos/pintes-1600.jpg" srcset="/site/img/photos/pintes-800.jpg 800w, /site/img/photos/pintes-1600.jpg 1600w" sizes="(max-width: 860px) 50vw, 270px" alt="Deux pintes au comptoir" decoding="async" loading="lazy"></picture><figcaption>La tournée</figcaption></figure>
+    </div>
+    <p class="credit centre">Photos libres de droits (Pexels). <a href="/credits-photos">Crédits photos</a></p>
+  </div>
+</section>
+
 <section class="section section-alt" id="esprit" aria-labelledby="titre-esprit">
   <div class="conteneur">
     <p class="sur-titre centre">L'esprit club amateur</p>
     <h2 id="titre-esprit" class="centre">Sans pub, sans argent, chez toi</h2>
     <div class="grille grille-2">
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🆓</span>
         <h3>Gratuit, pour de vrai</h3>
         <p>Pas d'argent réel, pas de pari, pas de publicité, pas d'achat intégré. Mon Brémus n'est pas un jeu d'argent : on joue pour la gloire et pour la tournée de la troisième mi-temps.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🏠</span>
         <h3>Auto-hébergé</h3>
         <p>Chaque serveur Mon Brémus est installé par une personne, chez elle, pour son groupe. Tes données restent sur ce serveur : pas d'e-mail demandé, pas de cookie, pas de traceur.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🔓</span>
         <h3>Code ouvert</h3>
         <p>Le code source est public sur GitHub. Tu peux le lire, l'installer sur ton propre serveur et lancer ta ligue. <a href="/a-propos">En savoir plus sur le projet</a>.</p>
       </article>
-      <article class="carte">
+      <article class="carte apparait">
         <span class="icone" aria-hidden="true">🍏</span>
         <h3>Et sur iPhone ?</h3>
         <p>Il n'y a pas d'appli iOS, mais le jeu marche très bien dans Safari : ajoute-le à l'écran d'accueil et c'est comme une appli. <a href="/installer">Voir comment installer</a>.</p>

@@ -43,6 +43,14 @@ export function journal(db: Db, e: JournalEntry) {
   }
 }
 
+/** Durées de conservation annoncées dans la politique de confidentialité. */
+export function purgeOldRecords(db: Db) {
+  run(db, "UPDATE audit_log SET ip = NULL WHERE ip IS NOT NULL AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-90 days')");
+  run(db, "DELETE FROM audit_log WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-365 days')");
+  run(db, "DELETE FROM chat_messages WHERE deleted_at IS NOT NULL AND deleted_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-365 days')");
+  run(db, "DELETE FROM chat_reports WHERE status <> 'open' AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-365 days')");
+}
+
 export const SYSTEM: JournalActor = { type: 'system', name: 'Serveur' };
 export const ADMIN: JournalActor = { type: 'admin', name: 'Admin' };
 

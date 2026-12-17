@@ -12,7 +12,7 @@ const siteDir = resolve(new URL('../public/site', import.meta.url).pathname);
 const pagesDir = join(siteDir, 'pages');
 
 /** Date de dernière modification des textes légaux (à changer quand on les modifie). */
-export const DATE_MAJ_LEGAL = '16 décembre 2026';
+export const DATE_MAJ_LEGAL = '17 décembre 2026';
 
 interface PageDef {
   slug: string;
@@ -29,6 +29,7 @@ export const PAGES: PageDef[] = [
   { slug: 'installer', path: '/installer', label: 'Installer', priority: 0.8, changefreq: 'monthly' },
   { slug: 'faq', path: '/faq', label: 'FAQ', priority: 0.8, changefreq: 'monthly' },
   { slug: 'a-propos', path: '/a-propos', label: 'À propos', priority: 0.6, changefreq: 'monthly' },
+  { slug: 'credits-photos', path: '/credits-photos', label: 'Crédits photos', priority: 0.2, changefreq: 'yearly' },
   { slug: 'mentions-legales', path: '/mentions-legales', label: 'Mentions légales', priority: 0.3, changefreq: 'yearly' },
   { slug: 'cgu', path: '/cgu', label: 'Conditions d’utilisation', priority: 0.3, changefreq: 'yearly' },
   { slug: 'confidentialite', path: '/confidentialite', label: 'Confidentialité', priority: 0.3, changefreq: 'yearly' },
@@ -161,7 +162,7 @@ function rendre(page: PageDef | null, f: Fragment, chemin: string): string {
 <meta name="description" content="${esc(description)}" />
 <meta name="robots" content="${indexable ? 'index, follow, max-image-preview:large' : 'noindex, nofollow'}" />
 ${indexable && page ? `<link rel="canonical" href="${esc(url)}" />` : ''}
-<meta name="theme-color" content="#0f172a" />
+<meta name="theme-color" content="#120c09" />
 <meta name="color-scheme" content="dark" />
 <meta name="application-name" content="Mon Brémus" />
 <meta property="og:type" content="website" />
@@ -206,11 +207,11 @@ ${remplir(f.corps)}
       </div>
       <div>
         <h2>Le jeu</h2>
-        <ul><li><a href="/jouer/">Jouer</a></li><li><a href="/regles">Règles</a></li><li><a href="/installer">Installer l’appli</a></li><li><a href="/faq">FAQ</a></li></ul>
+        <ul><li><a href="/jouer/">Jouer</a></li><li><a href="https://play.google.com/store/apps/details?id=com.lipmo.bremus" rel="noopener">Google Play</a></li><li><a href="/regles">Règles</a></li><li><a href="/installer">Installer l’appli</a></li><li><a href="/faq">FAQ</a></li></ul>
       </div>
       <div>
         <h2>Le projet</h2>
-        <ul><li><a href="/a-propos">À propos</a></li><li>${remplir('<a href="{{DEPOT_URL}}" rel="noopener">Code source</a>')}</li><li>${remplir('<a href="mailto:{{CONTACT_EMAIL}}">Contact</a>')}</li></ul>
+        <ul><li><a href="/a-propos">À propos</a></li><li><a href="/credits-photos">Crédits photos</a></li><li>${remplir('<a href="{{DEPOT_URL}}" rel="noopener">Code source</a>')}</li><li>${remplir('<a href="mailto:{{CONTACT_EMAIL}}">Contact</a>')}</li></ul>
       </div>
       <div>
         <h2>Informations légales</h2>

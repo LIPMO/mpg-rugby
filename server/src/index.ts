@@ -4,6 +4,7 @@ import { openDb } from './db.ts';
 import { gameweeksReadyToClose } from './services/admin.ts';
 import { closeGameweekAllLeagues } from './services/gameweeks.ts';
 import { seedDemoPlayers, seedGameweeks } from './seed.ts';
+import { purgeOldRecords } from './services/journal.ts';
 
 const db = openDb(config.databasePath);
 
@@ -34,6 +35,16 @@ if (config.autoCloseHours > 0) {
     }
   }, 10 * 60 * 1000).unref();
 }
+
+const purger = () => {
+  try {
+    purgeOldRecords(db);
+  } catch (e) {
+    console.error(`🧹 Purge : ${(e as Error).message}`);
+  }
+};
+purger();
+setInterval(purger, 24 * 60 * 60 * 1000).unref();
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {

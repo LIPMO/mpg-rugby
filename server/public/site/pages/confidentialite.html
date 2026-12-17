@@ -107,6 +107,36 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
               <td>Exécution du contrat</td>
               <td>Tant que la ligue existe (voir <a href="#suppression">section 10</a>)</td>
             </tr>
+            <tr>
+              <td>Messages publiés au « Bar » (salon général ouvert à tous les joueurs du serveur), réponses, réactions, date d'écriture et de modification</td>
+              <td>Permettre la discussion entre tous les joueurs du serveur</td>
+              <td>Exécution du contrat</td>
+              <td>Jusqu'à ce que vous supprimiez le message ou votre compte, ou qu'un modérateur le retire</td>
+            </tr>
+            <tr>
+              <td>Messages privés (entre amis uniquement), date d'envoi et de lecture</td>
+              <td>Permettre la discussion privée entre amis</td>
+              <td>Exécution du contrat</td>
+              <td>Jusqu'à la suppression du compte de l'un des deux correspondants</td>
+            </tr>
+            <tr>
+              <td>Demandes d'amis, liste d'amis, comptes bloqués, date de dernière activité (pour afficher « en ligne »)</td>
+              <td>Fonctions sociales : potes, présence, blocage</td>
+              <td>Exécution du contrat</td>
+              <td>Jusqu'à la suppression du compte</td>
+            </tr>
+            <tr>
+              <td>Rôle (membre, modérateur, administrateur), permissions, sanction « muet » et sa date de fin</td>
+              <td>Modération du Bar et du jeu</td>
+              <td>Intérêt légitime (sécurité de la communauté)</td>
+              <td>Jusqu'à la suppression du compte ; la sanction prend fin à sa date</td>
+            </tr>
+            <tr>
+              <td>Signalements de messages (auteur du signalement, auteur et copie du message signalé, motif, décision du modérateur)</td>
+              <td>Traiter les abus signalés</td>
+              <td>Intérêt légitime (sécurité de la communauté)</td>
+              <td>1 an après leur traitement ; les signalements non traités restent jusqu'à leur traitement</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -118,6 +148,12 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
             <tr><th scope="col">Donnée</th><th scope="col">Finalité</th><th scope="col">Base légale</th><th scope="col">Durée de conservation</th></tr>
           </thead>
           <tbody>
+            <tr>
+              <td>Journal des actions du serveur : type d'action (connexion, inscription, message supprimé, sanction, changement de rôle, action d'administration…), son auteur (pseudo), sa cible, sa date et, pour certaines actions, l'adresse IP</td>
+              <td>Sécurité, traçabilité des actions de modération et d'administration</td>
+              <td>Intérêt légitime (sécurité et preuve)</td>
+              <td>Adresse IP effacée après 90 jours ; entrée supprimée après 1 an</td>
+            </tr>
             <tr>
               <td>Journal des requêtes du serveur : date et heure, adresse IP de votre appareil (transmise par le tunnel ou le proxy), port, méthode et adresse demandée (sans le contenu de vos envois, donc sans mot de passe ni jeton), nom de domaine, code de réponse, temps de réponse ; messages d'erreur</td>
               <td>Sécurité, détection des abus, diagnostic des pannes</td>
@@ -165,9 +201,10 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
       <h2 id="destinataires">5. Destinataires</h2>
       <p>Vos données ne sont ni vendues ni cédées. Elles ne sont accessibles qu'aux personnes suivantes, chacune pour ce qui la concerne :</p>
       <ul>
-        <li><strong>L'éditeur, administrateur du serveur</strong> ({{EDITEUR_NOM}}) : il a accès à la base de données et aux journaux. Sa page d'administration affiche la liste des comptes (pseudo, date de création, nombre de ligues) lui permet de générer un mot de passe provisoire si vous avez oublié le vôtre, de supprimer un compte à la demande de son titulaire, et de lire puis retirer les messages du Comptoir (modération). Il ne connaît jamais votre mot de passe.</li>
+        <li><strong>L'éditeur, administrateur du serveur</strong> ({{EDITEUR_NOM}}) : il a accès à la base de données et aux journaux. Sa page d'administration affiche la liste des comptes (pseudo, date de création, nombre de ligues) lui permet de générer un mot de passe provisoire si vous avez oublié le vôtre, de supprimer un compte, de lire et retirer les messages du Comptoir et du Bar, de traiter les signalements, d'attribuer des rôles et de rendre un compte muet (modération), et de consulter le journal des actions. Il ne connaît jamais votre mot de passe (seule son empreinte est stockée) et sa console masque le texte de vos messages privés.</li>
+        <li><strong>Les modérateurs</strong> désignés par l'éditeur parmi les joueurs : selon les permissions qui leur sont données, ils peuvent retirer des messages du Bar, rendre un compte muet et traiter les signalements. Leurs actions sont inscrites au journal.</li>
         <li><strong>L'hébergeur du serveur</strong> : {{HEBERGEUR}}. Il fournit la machine ou le réseau et n'utilise pas vos données pour son propre compte.</li>
-        <li><strong>Les autres membres de vos ligues</strong> : ils voient votre pseudo, votre nom d'équipe, votre effectif, vos résultats, les feuilles de match et vos messages du Comptoir. Vos enchères en cours pendant le mercato restent secrètes jusqu'à leur résolution.</li>
+        <li><strong>Les autres membres de vos ligues</strong> : ils voient votre pseudo, votre nom d'équipe, votre effectif, vos résultats, les feuilles de match et vos messages du Comptoir. <strong>Tous les joueurs du serveur</strong> voient votre pseudo, votre profil public (ligues, palmarès, statistiques), votre présence en ligne et vos messages du Bar. Vos messages privés ne sont lisibles que par vous et votre ami. Vos enchères en cours pendant le mercato restent secrètes jusqu'à leur résolution.</li>
         <li><strong>Cloudflare, Inc.</strong> (sous-traitant, uniquement si ce serveur est publié par un tunnel Cloudflare) : toutes les connexions au jeu transitent alors par son réseau. Cloudflare termine le chiffrement HTTPS puis achemine les requêtes par un tunnel chiffré jusqu'au serveur ; il traite donc techniquement, pendant leur transit, votre adresse IP et le contenu des requêtes.</li>
         <li><strong>GitHub, Inc.</strong> (filiale de Microsoft), pour la vérification des nouvelles versions de l'appli Android :
           <ul>
@@ -205,6 +242,18 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
             <tr>
               <td>Journaux techniques du serveur (adresses IP, requêtes)</td>
               <td>Ils sont écrits dans le journal du conteneur Docker du jeu, limité à 30 Mo (les lignes les plus anciennes s'effacent automatiquement), et effacés chaque fois que ce conteneur est recréé : installation d'une mise à jour, redémarrage complet ou arrêt du jeu. En cas d'échec d'une mise à jour automatique, les 15 dernières lignes de ce journal peuvent être recopiées dans le journal des mises à jour du serveur. L'éditeur veille à ce que ces journaux ne soient pas conservés plus de 6 mois.</td>
+            </tr>
+            <tr>
+              <td>Messages du Bar, messages privés, amis et blocages</td>
+              <td>Jusqu'à ce que vous supprimiez le message ou votre compte. Un message du Bar supprimé (par vous ou par la modération) n'est plus affiché ; son texte est effacé définitivement 1 an plus tard au plus tard.</td>
+            </tr>
+            <tr>
+              <td>Journal des actions du serveur</td>
+              <td>Adresse IP effacée automatiquement après 90 jours ; entrée supprimée automatiquement après 1 an.</td>
+            </tr>
+            <tr>
+              <td>Signalements traités</td>
+              <td>Supprimés automatiquement 1 an après leur création.</td>
             </tr>
             <tr>
               <td>Compteurs anti-abus (adresse IP)</td>
@@ -256,6 +305,8 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
         <li>la présidence de vos ligues passe au membre le plus ancien ;</li>
         <li>les ligues dont vous étiez le dernier membre sont supprimées avec tout leur contenu ;</li>
         <li>dans les ligues où d'autres joueurs restent, votre équipe est renommée « Équipe supprimée » et n'est plus rattachée à aucun compte. Ses résultats, son effectif et ses compositions restent visibles sous ce nom, pour ne pas fausser le calendrier et le classement de vos amis. Les messages que vous avez écrits au Comptoir sont effacés.</li>
+        <li>vos messages du Bar et leurs réactions, vos messages privés (envoyés et reçus), vos demandes d'amis, vos amitiés et vos blocages sont effacés ;</li>
+        <li>dans les signalements et le journal des actions, votre compte n'est plus rattaché ; votre pseudo peut y figurer jusqu'à leur suppression automatique (1 an au plus).</li>
       </ul>
       <p>Les données supprimées peuvent subsister dans les sauvegardes pendant la durée indiquée à la <a href="#conservation">section 7</a>, puis disparaissent avec elles.</p>
 
