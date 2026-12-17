@@ -6,6 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { config } from '../config.ts';
 import { latestAppVersion } from '../services/appVersion.ts';
+import { ADMIN, journal } from '../services/journal.ts';
 import type { RouteContext } from './context.ts';
 import type { FastifyInstance } from 'fastify';
 
@@ -76,6 +77,7 @@ export function register(app: FastifyInstance, ctx: RouteContext) {
     ctx.rateLimit(req, 'maj', 6, 10 * 60 * 1000);
     const quand = new Date().toISOString();
     writeFileSync(join(dataDir(), DEMANDE), quand);
+    journal(ctx.db, { type: 'maj', actor: ADMIN, action: 'Mise à jour demandée', ip: (req.headers['cf-connecting-ip'] as string | undefined) ?? req.ip });
     return { ok: true, demande: quand };
   });
 }

@@ -9,6 +9,7 @@ import { badRequest, notFound } from '../errors.ts';
 import { POSITIONS, type Position } from '../rules/constants.ts';
 import { parseCsv, toPosition } from './admin.ts';
 import { postSystem } from './feed.ts';
+import { ADMIN, journal } from './journal.ts';
 import { nextOpenGameweek, nowIso } from './leagues.ts';
 
 const DAY = 86_400_000;
@@ -105,6 +106,7 @@ export function publicAnnouncement(db: Db) {
 export function audit(db: Db, action: string, target: string | null, details: unknown, ip: string | null) {
   const d = details === undefined || details === null ? null : typeof details === 'string' ? details : JSON.stringify(details);
   run(db, 'INSERT INTO admin_audit (action, target, details, ip) VALUES (?, ?, ?, ?)', [action, target, d ? d.slice(0, 2000) : null, ip]);
+  journal(db, { type: 'admin', actor: ADMIN, action, target, details: d, ip });
 }
 
 export function listAudit(db: Db, opts: { page: number; pageSize: number; q?: string }) {
@@ -179,11 +181,12 @@ const USER_SORTS = {
   created_at: 'u.created_at',
   last_seen_at: 'u.last_seen_at',
   leagues: 'leagues',
+  messages: 'messages',
 } as const;
 
 export function searchUsers(
   db: Db,
-  opts: { q?: string; filter: 'all' | 'suspended' | 'provisional' | 'inactive' | 'active'; sort: keyof typeof USER_SORTS; dir: 'asc' | 'desc'; page: number; pageSize: number },
+  opts: { q?: string; filter: 'all' | 'suspended' | 'provisional' | 'inactive' | 'active' | 'online' | 'muted' | 'staff'; sort: keyof typeof USER_SORTS; dir: 'asc' | 'desc'; page: number; pageSize: number },
 ) {
   const cond: string[] = [];
   const params: (string | number)[] = [];
@@ -195,6 +198,15 @@ export function searchUsers(
   if (opts.filter === 'suspended') cond.push('u.suspended = 1');
   if (opts.filter === 'provisional') cond.push('u.must_change_password = 1');
   if (opts.filter === 'active') cond.push('u.suspended = 0');
+  if (opts.filter === 'online') {
+    cond.push('u.last_seen_at > ?');
+    params.push(new Date(Date.now() - 2 * 60_000).toISOString());
+  }
+  if (opts.filter === 'muted') {
+    cond.push('u.muted_until > ?');
+    params.push(new Date().toISOString());
+  }
+  if (opts.filter === 'staff') cond.push("(u.role <> 'membre' OR u.permissions <> '[]')");
   if (opts.filter === 'inactive') {
     cond.push('(u.last_seen_at IS NULL OR u.last_seen_at < ?)');
     params.push(since30);
@@ -205,9 +217,12 @@ export function searchUsers(
   const rows = all(
     db,
     `SELECT u.id, u.username, u.created_at, u.must_change_password, u.suspended, u.suspended_reason, u.last_seen_at,
-            (SELECT COUNT(*) FROM league_members m WHERE m.user_id = u.id) AS leagues
+            u.role, u.permissions, u.muted_until, u.muted_reason,
+            (u.last_seen_at > ?) AS online,
+            (SELECT COUNT(*) FROM league_members m WHERE m.user_id = u.id) AS leagues,
+            (SELECT COUNT(*) FROM chat_messages c WHERE c.user_id = u.id) AS messages
        FROM users u ${where} ORDER BY ${order} LIMIT ? OFFSET ?`,
-    [...params, opts.pageSize, (opts.page - 1) * opts.pageSize],
+    [new Date(Date.now() - 2 * 60_000).toISOString(), ...params, opts.pageSize, (opts.page - 1) * opts.pageSize],
   );
   return { total, page: opts.page, pageSize: opts.pageSize, rows };
 }
@@ -328,7 +343,7 @@ export function createPlayer(db: Db, p: PlayerInput) {
     'INSERT INTO real_players (first_name, last_name, club, position, price, active, unavailable) VALUES (?, ?, ?, ?, ?, 1, ?)',
     [p.first_name, p.last_name, p.club, p.position, p.price, p.unavailable ? 1 : 0],
   );
-  return get(db, 'SELECT * FROM real_players WHERE id = ?', [lastId]);
+  return get<Record<string, unknown> & { id: number }>(db, 'SELECT * FROM real_players WHERE id = ?', [lastId])!;
 }
 
 export function updatePlayer(db: Db, id: number, p: Partial<PlayerInput>) {

@@ -1,6 +1,7 @@
 // Mercato à l'aveugle : enchères secrètes, résolues tour par tour par le président de la ligue.
 import { all, type Db, get, run, tx } from '../db.ts';
 import { postSystem } from './feed.ts';
+import { journal, SYSTEM } from './journal.ts';
 import { notifyMercatoResults } from './inbox.ts';
 import { logTransfer, onPlayerReleased } from './transfers.ts';
 import { badRequest, notFound } from '../errors.ts';
@@ -196,6 +197,7 @@ export function resolveRoundUnchecked(db: Db, league: LeagueRow) {
   run(db, 'UPDATE leagues SET mercato_round = mercato_round + 1 WHERE id = ?', [league.id]);
   postSystem(db, league.id, mercatoSummary(db, league.mercato_round, bids.length, deals));
   notifyMercatoResults(db, league.id, league.mercato_round);
+  journal(db, { type: 'mercato', actor: SYSTEM, action: `Tour ${league.mercato_round} du mercato clos`, target: `${league.name} (#${league.id})`, details: { enchères: bids.length, transferts: won } });
   return { round: league.mercato_round, bids: bids.length, won };
 }
 

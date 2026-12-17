@@ -36,6 +36,7 @@ import {
   updatePlayer,
   activeAnnouncement,
 } from '../services/adminConsole.ts';
+import { autoPhotoInBackground } from '../services/adminPlus.ts';
 import type { RouteModule } from './context.ts';
 
 const publicDir = resolve(new URL('../../public', import.meta.url).pathname);
@@ -123,14 +124,14 @@ function serveAsset(reply: FastifyReply, file: string, type: string) {
   return reply.headers(ADMIN_PAGE_HEADERS).type(type).send(readFileSync(join(publicDir, file), 'utf8'));
 }
 
-/** Mémorise la dernière activité d'un compte (au plus une écriture toutes les 5 min par compte). */
+/** Mémorise la dernière activité d'un compte (au plus une écriture toutes les 30 s par compte). */
 function touchLastSeen(db: Db, seen: Map<number, number>, req: FastifyRequest) {
   const header = req.headers.authorization ?? '';
   if (!header.startsWith('Bearer ')) return;
   const payload = verifyToken(header.slice(7));
   if (!payload) return;
   const now = Date.now();
-  if ((seen.get(payload.sub) ?? 0) > now - 5 * 60_000) return;
+  if ((seen.get(payload.sub) ?? 0) > now - 30_000) return;
   seen.set(payload.sub, now);
   try {
     run(db, 'UPDATE users SET last_seen_at = ? WHERE id = ?', [new Date(now).toISOString(), payload.sub]);
@@ -196,8 +197,8 @@ export const register: RouteModule = (app, ctx) => {
     const q = z
       .object({
         q: z.string().trim().max(60).optional(),
-        filter: z.enum(['all', 'active', 'suspended', 'provisional', 'inactive']).default('all'),
-        sort: z.enum(['username', 'created_at', 'last_seen_at', 'leagues']).default('created_at'),
+        filter: z.enum(['all', 'active', 'suspended', 'provisional', 'inactive', 'online', 'muted', 'staff']).default('all'),
+        sort: z.enum(['username', 'created_at', 'last_seen_at', 'leagues', 'messages']).default('created_at'),
         dir: z.enum(['asc', 'desc']).default('desc'),
         page,
         pageSize: z.coerce.number().int().min(5).max(200).default(25),
@@ -260,7 +261,8 @@ export const register: RouteModule = (app, ctx) => {
   });
   app.post('/api/admin/players', async (req) => {
     requireAdmin(req);
-    return createPlayer(db, z.object(playerFields).parse(req.body));
+    const player = createPlayer(db, z.object(playerFields).parse(req.body));
+    return { ...player, autoPhoto: autoPhotoInBackground(db, player.id) };
   });
   app.patch('/api/admin/players/:id', async (req) => {
     requireAdmin(req);

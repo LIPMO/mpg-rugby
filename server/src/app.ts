@@ -17,6 +17,7 @@ import { closeGameweekAllLeagues, closeGameweekAsOwner, fixtureDetail, simulateS
 import { createLeague, joinLeague, leagueDetail, listFixtures, listMyLeagues, startSeason } from './services/leagues.ts';
 import { getLineup, saveLineup } from './services/lineups.ts';
 import { cancelBid, getRoster, listClubs, listPlayers, mercatoState, placeBid, releasePlayer, resolveRound } from './services/mercato.ts';
+import { journal, userLabel } from './services/journal.ts';
 import { adminDeleteAccount, assertNotSuspended, changePassword, deleteAccount, login, publicUser, register, type UserRow } from './services/users.ts';
 import { ancienneAdresseAppli, page404, registerSite } from './site.ts';
 import { MODULES } from './routes/index.ts';
@@ -29,6 +30,8 @@ export interface AppOptions {
   webDir?: string;
   logger?: boolean;
 }
+
+const ipOf = (req: FastifyRequest) => (req.headers['cf-connecting-ip'] as string | undefined) ?? req.ip ?? null;
 
 // --- Limitation simple des tentatives sur les routes sensibles (anti-bruteforce) ---
 const hits = new Map<string, { count: number; reset: number }>();
@@ -113,13 +116,22 @@ export function buildApp(opts: AppOptions) {
         acceptTerms: z.literal(true, { error: "Tu dois accepter les CGU et la politique de confidentialité" }),
       })
       .parse(req.body);
-    return register(db, body.username, body.password);
+    const session = register(db, body.username, body.password);
+    journal(db, { type: 'compte', actor: { type: 'user', id: session.user.id, name: session.user.username }, action: 'Inscription', target: userLabel(session.user), ip: ipOf(req) });
+    return session;
   });
 
   app.post('/api/auth/login', async (req) => {
     rateLimit(req, 'login', 20, 10 * 60 * 1000);
     const body = z.object({ username: z.string().trim().min(1).max(60), password: z.string().min(1).max(200) }).parse(req.body);
-    return login(db, body.username, body.password);
+    try {
+      const session = login(db, body.username, body.password);
+      journal(db, { type: 'connexion', actor: { type: 'user', id: session.user.id, name: session.user.username }, action: 'Connexion', target: userLabel(session.user), ip: ipOf(req) });
+      return session;
+    } catch (e) {
+      journal(db, { type: 'connexion', actor: { type: 'user', name: body.username }, action: 'Connexion refusée', target: body.username, details: (e as Error).message, ip: ipOf(req) });
+      throw e;
+    }
   });
 
   // Mot de passe oublié : pas d'e-mail, c'est l'admin qui donne un mot de passe provisoire
@@ -127,7 +139,10 @@ export function buildApp(opts: AppOptions) {
   app.post('/api/me/password', async (req) => {
     rateLimit(req, 'password', 10, 60 * 60 * 1000);
     const body = z.object({ currentPassword: z.string().min(1).max(200), newPassword: password }).parse(req.body);
-    return changePassword(db, currentUser(req).id, body.currentPassword, body.newPassword);
+    const me = currentUser(req);
+    const session = changePassword(db, me.id, body.currentPassword, body.newPassword);
+    journal(db, { type: 'compte', actor: { type: 'user', id: me.id, name: me.username }, action: 'Mot de passe changé', target: userLabel(me), ip: ipOf(req) });
+    return session;
   });
 
   app.get('/api/me', async (req) => publicUser(currentUser(req)));
@@ -136,7 +151,9 @@ export function buildApp(opts: AppOptions) {
     rateLimit(req, 'delete', 10, 60 * 60 * 1000);
     const user = currentUser(req);
     const body = z.object({ password: z.string().min(1) }).parse(req.body);
-    return deleteAccount(db, user.id, body.password);
+    const result = deleteAccount(db, user.id, body.password);
+    journal(db, { type: 'compte', actor: { type: 'user', id: user.id, name: user.username }, action: 'Compte supprimé par son propriétaire', target: userLabel(user), ip: ipOf(req) });
+    return result;
   });
 
   // ---------- Ligues ----------
