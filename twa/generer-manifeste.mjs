@@ -26,7 +26,7 @@ const web = JSON.parse(readFileSync(new URL('../mobile/public/manifest.webmanife
 const color = web.theme_color.toUpperCase();
 
 const manifest = {
-  packageId: process.env.TWA_PACKAGE || 'fr.monbremus.twa',
+  packageId: process.env.TWA_PACKAGE || 'com.lipmo.bremus.twa',
   host,
   name: web.name,
   launcherName: web.short_name,

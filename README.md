@@ -333,7 +333,7 @@ Le site est une **appli web installable** (PWA) : dans Chrome ou Edge, un bandea
 
 ## 5 bis. L'appli « TWA » : le site en appli Android
 
-Une **TWA** (*Trusted Web Activity*) est une vraie appli Android (fichier `.apk` / `.aab`) qui affiche **ton site** en plein écran avec Chrome. Avantages : toujours à jour dès que le serveur l'est (pas besoin de réinstaller), appli très légère (~1 Mo), et publiable sur le Play Store. Elle s'installe **à côté** de l'appli classique (nom de paquet différent : `fr.monbremus.twa`).
+Une **TWA** (*Trusted Web Activity*) est une vraie appli Android (fichier `.apk` / `.aab`) qui affiche **ton site** en plein écran avec Chrome. Avantages : toujours à jour dès que le serveur l'est (pas besoin de réinstaller), appli très légère (~1 Mo), et publiable sur le Play Store. Elle s'installe **à côté** de l'appli classique (nom de paquet différent : `com.lipmo.bremus.twa`).
 
 > L'appli classique (section 4) reste recommandée pour les **notifications** et le jeu sans Chrome. La TWA a besoin de Chrome (ou Edge, Samsung Internet…) sur le téléphone.
 
@@ -514,7 +514,7 @@ Le workflow vérifie que l'AAB n'est pas signé avec la clé de debug, sinon il 
 
 **Mises à jour** : relance le workflow avec une version plus grande (ex. `0.3.1`), puis glisse le nouvel `.aab` dans une nouvelle version sur la Play Console. Le numéro de build (`versionCode`) augmente tout seul.
 
-> ℹ️ Une version installée par le Play Store et une version installée avec l'APK n'ont pas la même signature. Pour passer de l'une à l'autre, il faut désinstaller (`adb uninstall fr.monbremus.app`). Les données du jeu sont sur le serveur : on ne perd rien, il suffit de se reconnecter.
+> ℹ️ Une version installée par le Play Store et une version installée avec l'APK n'ont pas la même signature. Pour passer de l'une à l'autre, il faut désinstaller (`adb uninstall com.lipmo.bremus`). Les données du jeu sont sur le serveur : on ne perd rien, il suffit de se reconnecter.
 
 ---
 
@@ -598,7 +598,7 @@ Tes données sont conservées.
 | `--tunnel` refuse de démarrer | Il faut un compte Expo : `npx expo login`. Sinon, mets PC et téléphone sur le même Wi-Fi. |
 | L'app dit « Serveur injoignable » | Vérifie l'adresse (avec `https://`). Ouvre-la dans le navigateur du téléphone : `https://…/api/health` doit afficher `{"ok":true}`. |
 | `adb devices` n'affiche rien | Essaie un autre câble USB (certains ne font que la charge). Accepte la fenêtre sur le téléphone. Sous Windows, installe le pilote USB du fabricant si besoin. |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | L'ancienne version est signée avec une autre clé : `adb uninstall fr.monbremus.app`, puis réinstalle. |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | L'ancienne version est signée avec une autre clé : `adb uninstall com.lipmo.bremus`, puis réinstalle. |
 | Un joueur a oublié son mot de passe | Page `/admin` → Comptes → **🔑 Mot de passe provisoire**, puis envoie-le lui. À sa connexion, l'appli lui fait choisir un nouveau mot de passe. |
 | Pas de notifications | ⚙️ Réglages → Notifications → « Envoyer une notification d'essai ». Rien ? Autorise les notifications dans Android et mets la batterie de l'appli en « Sans restriction ». (Les notifications n'existent que dans l'appli Android classique.) |
 | L'appli TWA affiche une barre d'adresse | `TWA_SHA256` manquant ou faux dans `.env` (voir section 5 bis), puis réinstalle l'appli TWA. |

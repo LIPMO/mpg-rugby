@@ -37,7 +37,7 @@ export const config = {
   legalNom: (process.env.LEGAL_NOM ?? '').trim(),
   legalAdresse: (process.env.LEGAL_ADRESSE ?? '').trim(),
   legalHebergeur: (process.env.LEGAL_HEBERGEUR ?? '').trim(),
-  twaPackage: process.env.TWA_PACKAGE ?? 'fr.monbremus.twa',
+  twaPackage: process.env.TWA_PACKAGE ?? 'com.lipmo.bremus.twa',
   twaFingerprints: (process.env.TWA_SHA256 ?? '')
     .split(/[\s,;]+/)
     .map((f) => f.trim().toUpperCase())

@@ -24,7 +24,7 @@ INFOS
 - Adresse e-mail de contact à afficher sur le Store : <<contact@mon-domaine.fr>>
 - Compte de test pour Google : nom d'utilisateur google-test, mot de passe <<MOT-DE-PASSE-DU-COMPTE-TEST>>
 - Dossier local avec l'AAB, l'icône, la bannière, les 8 captures et FICHE.md : <<C:\chemin\vers\Mon-Bremus-PlayStore>>
-- Identifiant du paquet : fr.monbremus.app
+- Identifiant du paquet : com.lipmo.bremus
 
 CE QUE TU FAIS
 1. Lis le guide et FICHE.md. Partout où il est écrit TON-DOMAINE, utilise l'adresse de mon serveur.

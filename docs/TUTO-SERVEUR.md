@@ -416,7 +416,7 @@ La clé reste enregistrée sur ton téléphone ; **« Quitter le mode développe
 | Erreur Cloudflare « tunnel inactif » | Jeton faux ou incomplet. Relance `BREMUS_TUNNEL_TOKEN=eyJ... bash installer-bremus.sh` avec le bon jeton. |
 | L'appli dit « Serveur injoignable » | Teste `https://bremus.ton-domaine.fr/api/health` dans le navigateur du téléphone. Vérifie que l'adresse commence par `https://` (ou `http://` en local). |
 | `adb devices` vide | Change de câble USB (certains ne font que la charge) et accepte la fenêtre sur le téléphone. |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Désinstalle l'ancienne version : `adb uninstall fr.monbremus.app`, puis réinstalle. |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Désinstalle l'ancienne version : `adb uninstall com.lipmo.bremus`, puis réinstalle. |
 | J'ai perdu la clé admin | `bash scripts/bremus.sh cle-admin` |
 | Le serveur a redémarré, le jeu ne revient pas | `bash scripts/bremus.sh demarrer` |
 
