@@ -11,13 +11,12 @@ import { HttpError } from './errors.ts';
 import { CARD_INFO, CARDS, POSITION_LABELS, POSITIONS, RULES, SLOT_POSITIONS } from './rules/constants.ts';
 import { adminResetPassword, deleteLeague, deleteMessage, importPlayers, importStats, listRecentMessages, listUsers, overview, updateGameweek } from './services/admin.ts';
 import { latestAppVersion } from './services/appVersion.ts';
-import { listMessages, postMessage } from './services/social.ts';
 import { leagueStats, playerDetail } from './services/stats.ts';
 import { closeGameweekAllLeagues, closeGameweekAsOwner, fixtureDetail, simulateStats } from './services/gameweeks.ts';
 import { createLeague, joinLeague, leagueDetail, listFixtures, listMyLeagues, startSeason } from './services/leagues.ts';
 import { getLineup, saveLineup } from './services/lineups.ts';
 import { cancelBid, getRoster, listClubs, listPlayers, mercatoState, placeBid, releasePlayer, resolveRound } from './services/mercato.ts';
-import { adminDeleteAccount, changePassword, deleteAccount, login, publicUser, register, type UserRow } from './services/users.ts';
+import { adminDeleteAccount, assertNotSuspended, changePassword, deleteAccount, login, publicUser, register, type UserRow } from './services/users.ts';
 import { ancienneAdresseAppli, page404, registerSite } from './site.ts';
 import { MODULES } from './routes/index.ts';
 
@@ -69,6 +68,7 @@ export function buildApp(opts: AppOptions) {
     const payload = token ? verifyToken(token) : null;
     const user = payload ? get<UserRow>(db, 'SELECT * FROM users WHERE id = ?', [payload.sub]) : undefined;
     if (!payload || !user || user.token_version !== payload.ver) throw new HttpError(401, 'Session expirée, reconnecte-toi');
+    assertNotSuspended(user);
     return user;
   }
 
@@ -181,17 +181,7 @@ export function buildApp(opts: AppOptions) {
   });
 
   // ---------- Mercato ----------
-  // ---------- Le Comptoir (chat + fil d'actu) ----------
-  app.get('/api/leagues/:id/messages', async (req) => {
-    const { id: leagueId } = z.object({ id }).parse(req.params);
-    const { after } = z.object({ after: z.coerce.number().int().min(0).optional() }).parse(req.query);
-    return listMessages(db, currentUser(req).id, leagueId, after);
-  });
-  app.post('/api/leagues/:id/messages', async (req) => {
-    const { id: leagueId } = z.object({ id }).parse(req.params);
-    const { body } = z.object({ body: z.string().max(2000) }).parse(req.body);
-    return postMessage(db, currentUser(req).id, leagueId, body);
-  });
+  // ---------- Le Comptoir (chat + fil d'actu) : voir src/routes/social.ts ----------
 
   // ---------- Fiches joueurs et statistiques ----------
   app.get('/api/leagues/:id/players/:playerId', async (req) => {

@@ -147,3 +147,168 @@ CREATE TABLE IF NOT EXISTS league_messages (
   UNIQUE (league_id, ref)
 );
 CREATE INDEX IF NOT EXISTS idx_messages_league ON league_messages(league_id, id);
+
+-- v0.4 Social : réactions emoji sur les messages du Comptoir (une de chaque emoji par manager).
+CREATE TABLE IF NOT EXISTS message_reactions (
+  message_id INTEGER NOT NULL REFERENCES league_messages(id) ON DELETE CASCADE,
+  member_id  INTEGER NOT NULL REFERENCES league_members(id) ON DELETE CASCADE,
+  emoji      TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (message_id, member_id, emoji)
+);
+
+-- v0.4 Social : sondages du Comptoir (options = tableau JSON de libellés), un vote par manager.
+CREATE TABLE IF NOT EXISTS league_polls (
+  id         INTEGER PRIMARY KEY,
+  league_id  INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
+  member_id  INTEGER REFERENCES league_members(id) ON DELETE SET NULL,
+  question   TEXT NOT NULL,
+  options    TEXT NOT NULL,
+  closed_at  TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE TABLE IF NOT EXISTS poll_votes (
+  poll_id      INTEGER NOT NULL REFERENCES league_polls(id) ON DELETE CASCADE,
+  member_id    INTEGER NOT NULL REFERENCES league_members(id) ON DELETE CASCADE,
+  option_index INTEGER NOT NULL,
+  PRIMARY KEY (poll_id, member_id)
+);
+
+-- v0.4 Succès débloqués par les managers (calculés à la clôture des journées).
+CREATE TABLE IF NOT EXISTS member_badges (
+  member_id INTEGER NOT NULL REFERENCES league_members(id) ON DELETE CASCADE,
+  league_id INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
+  badge     TEXT NOT NULL,
+  gameweek  INTEGER,
+  earned_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (member_id, badge)
+);
+CREATE INDEX IF NOT EXISTS idx_member_badges_league ON member_badges(league_id);
+
+-- ===== v0.4 Mercato & échanges =====
+
+-- Notifications privées d'un utilisateur (centre de notifications de l'appli).
+-- Alimentée par services/notifications.ts → notifyUser(db, userId, { leagueId, kind, title, body, link }).
+--   kind    : type libre ('wishlist_free', 'trade_offer', 'trade_accepted', 'trade_refused', ...)
+--   link    : route de l'appli à ouvrir (ex. '/league/3?tab=mercato'), facultatif
+--   read_at : NULL tant que la notification n'est pas lue
+CREATE TABLE IF NOT EXISTS user_notifications (
+  id         INTEGER PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  league_id  INTEGER REFERENCES leagues(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL DEFAULT '',
+  link       TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  read_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_user_notifications_user ON user_notifications(user_id, read_at, id);
+
+-- Liste de souhaits (favoris ⭐) d'un manager dans sa ligue
+CREATE TABLE IF NOT EXISTS mercato_wishlist (
+  member_id  INTEGER NOT NULL REFERENCES league_members(id) ON DELETE CASCADE,
+  player_id  INTEGER NOT NULL REFERENCES real_players(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (member_id, player_id)
+);
+CREATE INDEX IF NOT EXISTS idx_wishlist_player ON mercato_wishlist(player_id);
+
+-- Échanges entre managers. cash > 0 : le proposeur verse cash au destinataire ; cash < 0 : l'inverse.
+CREATE TABLE IF NOT EXISTS trade_offers (
+  id             INTEGER PRIMARY KEY,
+  league_id      INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
+  from_member_id INTEGER NOT NULL REFERENCES league_members(id) ON DELETE CASCADE,
+  to_member_id   INTEGER NOT NULL REFERENCES league_members(id) ON DELETE CASCADE,
+  cash           INTEGER NOT NULL DEFAULT 0,
+  message        TEXT,
+  status         TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','refused','cancelled','expired')),
+  created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  resolved_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_trades_league ON trade_offers(league_id, status);
+
+-- Joueurs d'un échange : from_member_id = manager qui cède le joueur
+CREATE TABLE IF NOT EXISTS trade_offer_players (
+  trade_id       INTEGER NOT NULL REFERENCES trade_offers(id) ON DELETE CASCADE,
+  player_id      INTEGER NOT NULL REFERENCES real_players(id),
+  from_member_id INTEGER NOT NULL REFERENCES league_members(id) ON DELETE CASCADE,
+  PRIMARY KEY (trade_id, player_id)
+);
+CREATE INDEX IF NOT EXISTS idx_trade_players_player ON trade_offer_players(player_id);
+
+-- Historique des transferts de la ligue.
+--   kind = 'auction' (enchère gagnée, amount = prix payé), 'release' (libération, amount = remboursement),
+--          'trade' (échange ; player_id NULL + amount = somme versée de from vers to)
+CREATE TABLE IF NOT EXISTS transfer_log (
+  id             INTEGER PRIMARY KEY,
+  league_id      INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
+  kind           TEXT NOT NULL CHECK (kind IN ('auction','release','trade')),
+  player_id      INTEGER REFERENCES real_players(id) ON DELETE SET NULL,
+  from_member_id INTEGER REFERENCES league_members(id) ON DELETE SET NULL,
+  to_member_id   INTEGER REFERENCES league_members(id) ON DELETE SET NULL,
+  amount         INTEGER,
+  trade_id       INTEGER REFERENCES trade_offers(id) ON DELETE SET NULL,
+  created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_transfer_log_league ON transfer_log(league_id, id);
+
+-- Administration : journal des actions de l'admin (qui a fait quoi, quand).
+CREATE TABLE IF NOT EXISTS admin_audit (
+  id         INTEGER PRIMARY KEY,
+  action     TEXT NOT NULL,
+  target     TEXT,
+  details    TEXT,
+  ip         TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit(created_at);
+
+-- Administration : réglages du serveur (annonce globale, mode maintenance…), valeur JSON.
+CREATE TABLE IF NOT EXISTS admin_settings (
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+-- v0.4 Compo & matchs : modèles de compo (5 max par manager, nom unique) et réactions sur les matchs terminés.
+CREATE TABLE IF NOT EXISTS lineup_templates (
+  id         INTEGER PRIMARY KEY,
+  member_id  INTEGER NOT NULL REFERENCES league_members(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  slots      TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (member_id, name)
+);
+CREATE TABLE IF NOT EXISTS fixture_reactions (
+  id         INTEGER PRIMARY KEY,
+  fixture_id INTEGER NOT NULL REFERENCES league_fixtures(id) ON DELETE CASCADE,
+  member_id  INTEGER NOT NULL REFERENCES league_members(id) ON DELETE CASCADE,
+  emoji      TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (fixture_id, member_id)
+);
+CREATE INDEX IF NOT EXISTS idx_reactions_fixture ON fixture_reactions(fixture_id);
+
+-- ===== v0.4 Stats & saisons =====
+-- Palmarès : une ligne par saison terminée et archivée (« Nouvelle saison » lancée par le président).
+--   standings = classement final (JSON), leaders / records = meilleurs joueurs et records de la saison (JSON).
+--   Le champion est recopié en clair : il reste au palmarès même si l'équipe ou le compte disparaît.
+CREATE TABLE IF NOT EXISTS season_archive (
+  id                 INTEGER PRIMARY KEY,
+  league_id          INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
+  season             INTEGER NOT NULL,
+  champion_member_id INTEGER REFERENCES league_members(id) ON DELETE SET NULL,
+  champion_team      TEXT,
+  champion_username  TEXT,
+  champion_points    INTEGER,
+  start_gameweek     INTEGER,
+  end_gameweek       INTEGER,
+  standings          TEXT NOT NULL DEFAULT '[]',
+  leaders            TEXT NOT NULL DEFAULT '{}',
+  records            TEXT NOT NULL DEFAULT '{}',
+  archived_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (league_id, season)
+);
+CREATE INDEX IF NOT EXISTS idx_season_archive_league ON season_archive(league_id, season);

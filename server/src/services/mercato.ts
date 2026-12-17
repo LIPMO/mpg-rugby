@@ -1,6 +1,8 @@
 // Mercato à l'aveugle : enchères secrètes, résolues tour par tour par le président de la ligue.
 import { all, type Db, get, run, tx } from '../db.ts';
 import { postSystem } from './feed.ts';
+import { notifyMercatoResults } from './inbox.ts';
+import { logTransfer, onPlayerReleased } from './transfers.ts';
 import { badRequest, notFound } from '../errors.ts';
 import { RULES } from '../rules/constants.ts';
 import { type LeagueRow, type MemberRow, nowIso, requireMembership, requireOwner } from './leagues.ts';
@@ -185,12 +187,14 @@ export function resolveRoundUnchecked(db: Db, league: LeagueRow) {
     sizes.set(b.member_id, size + 1);
     run(db, "UPDATE mercato_bids SET status = 'won' WHERE id = ?", [b.id]);
     run(db, 'INSERT INTO league_rosters (league_id, member_id, player_id, price) VALUES (?, ?, ?, ?)', [league.id, b.member_id, b.player_id, b.amount]);
+    logTransfer(db, { leagueId: league.id, kind: 'auction', playerId: b.player_id, toMemberId: b.member_id, amount: b.amount });
     deals.push(b);
     won++;
   }
   for (const [id, budget] of budgets) run(db, 'UPDATE league_members SET budget_remaining = ? WHERE id = ?', [budget, id]);
   run(db, 'UPDATE leagues SET mercato_round = mercato_round + 1 WHERE id = ?', [league.id]);
   postSystem(db, league.id, mercatoSummary(db, league.mercato_round, bids.length, deals));
+  notifyMercatoResults(db, league.id, league.mercato_round);
   return { round: league.mercato_round, bids: bids.length, won };
 }
 
@@ -241,6 +245,7 @@ export function releasePlayer(db: Db, userId: number, leagueId: number, playerId
     const refund = Math.floor(row.price * RULES.RELEASE_REFUND_RATIO);
     run(db, 'DELETE FROM league_rosters WHERE id = ?', [row.id]);
     run(db, 'UPDATE league_members SET budget_remaining = budget_remaining + ? WHERE id = ?', [refund, member.id]);
+    onPlayerReleased(db, leagueId, playerId, member.id, refund); // historique + alerte liste de souhaits
     const p = get<{ first_name: string; last_name: string }>(db, 'SELECT first_name, last_name FROM real_players WHERE id = ?', [playerId])!;
     postSystem(db, leagueId, `📤 ${member.team_name} se sépare de ${p.first_name} ${p.last_name}, qui redevient libre.`);
     return { refund };

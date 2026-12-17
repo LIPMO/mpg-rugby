@@ -1,18 +1,21 @@
 // Réglages : compte, serveur, tutoriel, pages légales, déconnexion, suppression du compte.
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Linking } from 'react-native';
-import { Button, Card, ErrorText, H2, InfoBox, Input, P, Screen } from '../components/ui';
+import { Linking, Pressable, Text, View } from 'react-native';
+import { Button, Card, Checkbox, ErrorText, H2, InfoBox, Input, P, Row, Screen, Segmented } from '../components/ui';
+import { HelpButton } from '../features/ux';
 import { ChangePasswordForm } from '../features/ChangePassword';
 import { NotificationSettings } from '../features/NotificationSettings';
 import { api, testServer } from '../lib/api';
 import { confirm, notify } from '../lib/dialog';
 import { useSession } from '../lib/session';
-import { spacing } from '../lib/theme';
+import { ACCENT_CHOICES, colors, fs, radius, setDisplaySettings, spacing, type TextSize, useDisplaySettings } from '../lib/theme';
+import { clearApiCache } from '../lib/useApi';
 
 export default function Settings() {
   const { user, serverUrl, signOut, changeServer } = useSession();
+  useDisplaySettings(); // redessine l'écran quand l'affichage change
   const [url, setUrl] = useState(serverUrl);
   const [testing, setTesting] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -54,6 +57,7 @@ export default function Settings() {
 
   return (
     <Screen>
+      <Stack.Screen options={{ headerRight: () => <HelpButton screen="settings" /> }} />
       <Card>
         <H2>Mon compte</H2>
         <P>👤 {user?.username}</P>
@@ -65,6 +69,8 @@ export default function Settings() {
         <ChangePasswordForm provisional={user?.mustChangePassword} />
         <P muted style={{ fontSize: 12 }}>Mot de passe oublié ? Pas d’e-mail ici : demande un mot de passe provisoire à l’admin du serveur.</P>
       </Card>
+
+      <DisplaySettingsCard />
 
       <NotificationSettings />
 
@@ -105,5 +111,64 @@ export default function Settings() {
       </Card>
       <P muted style={{ height: spacing.xl }}> </P>
     </Screen>
+  );
+}
+
+/** Réglages d'affichage : taille du texte, couleur d'accent, animations (gardés sur cet appareil). */
+function DisplaySettingsCard() {
+  const display = useDisplaySettings();
+  return (
+    <Card>
+      <H2>🎨 Affichage</H2>
+      <P muted style={{ marginBottom: spacing.xs }}>Taille du texte</P>
+      <Segmented<TextSize>
+        value={display.textSize}
+        onChange={(textSize) => void setDisplaySettings({ textSize })}
+        options={[
+          { value: 'normal', label: 'Aa Normal' },
+          { value: 'large', label: 'Aa Grand' },
+        ]}
+      />
+      <P muted style={{ marginTop: spacing.md, marginBottom: spacing.xs }}>Couleur d’accent</P>
+      <Row style={{ flexWrap: 'wrap', marginBottom: spacing.md }}>
+        {ACCENT_CHOICES.map((c) => {
+          const selected = display.accent === c.value;
+          return (
+            <Pressable
+              key={c.value}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`Couleur ${c.label}`}
+              onPress={() => void setDisplaySettings({ accent: c.value })}
+              style={{ alignItems: 'center', width: 72 }}
+            >
+              <View
+                style={{
+                  width: 40, height: 40, borderRadius: 20, backgroundColor: c.value, borderWidth: 3,
+                  borderColor: selected ? colors.text : 'transparent', alignItems: 'center', justifyContent: 'center',
+                }}
+              >
+                {selected ? <Text style={{ color: colors.bg, fontWeight: '900' }}>✓</Text> : null}
+              </View>
+              <Text style={{ color: selected ? colors.text : colors.muted, fontSize: fs(12), marginTop: 4 }}>{c.label}</Text>
+            </Pressable>
+          );
+        })}
+      </Row>
+      <Checkbox checked={display.reduceMotion} onChange={(reduceMotion) => void setDisplaySettings({ reduceMotion })}>
+        <Text style={{ color: colors.text, fontSize: fs(15) }}>Réduire les animations</Text>
+        <Text style={{ color: colors.muted, fontSize: fs(12) }}>Pas de transitions entre les écrans ni de fondus.</Text>
+      </Checkbox>
+      <View style={{ backgroundColor: colors.bg, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border }}>
+        <Text style={{ color: colors.accent, fontWeight: '800', fontSize: fs(15) }}>Aperçu 🏉</Text>
+        <Text style={{ color: colors.text, fontSize: fs(15) }}>Essai transformé sous les poteaux !</Text>
+      </View>
+      <Button
+        title="🧹 Vider les données hors-ligne"
+        variant="ghost"
+        onPress={() => void clearApiCache().then(() => notify('C’est fait', 'Les données gardées pour le mode hors-ligne ont été effacées.'))}
+        style={{ marginTop: spacing.sm }}
+      />
+    </Card>
   );
 }

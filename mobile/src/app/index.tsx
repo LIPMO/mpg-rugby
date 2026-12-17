@@ -1,8 +1,9 @@
 // Accueil : mes ligues + créer / rejoindre une ligue
 import { Link, Stack, router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ChangePasswordForm } from '../features/ChangePassword';
+import { AnnouncementBanner } from '../components/AnnouncementBanner';
 import { InstallBanner } from '../components/InstallBanner';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { Badge, Button, Card, ErrorText, H2, Input, Loading, P, Row, Screen } from '../components/ui';
@@ -11,13 +12,25 @@ import { formatDate, STATUS_LABEL } from '../lib/rules';
 import { getSeenMap } from '../lib/seen';
 import { syncNotifications } from '../lib/notifications';
 import { useSession } from '../lib/session';
-import { colors, spacing } from '../lib/theme';
+import { colors, fs, spacing, useDisplaySettings } from '../lib/theme';
+import { getPendingInvite, HeaderIcon, HelpButton, NotificationBell, OfflineBanner } from '../features/ux';
+import type { Deadline } from '../lib/types-ux';
 import type { League, LeagueSummary } from '../lib/types';
 import { useApi } from '../lib/useApi';
 
 export default function Home() {
   const { user } = useSession();
-  const { data, error, loading, reload } = useApi<LeagueSummary[]>('/leagues');
+  const { data, error, loading, reload, offlineSince } = useApi<LeagueSummary[]>('/leagues');
+  useDisplaySettings();
+  const unread = useApi<{ unread: number }>('/me/notifications/unread-count');
+  const deadlines = useApi<{ now: string; deadlines: Deadline[] }>('/me/deadlines');
+  const reloadUnread = unread.reload;
+  const reloadDeadlines = deadlines.reload;
+  const refreshAll = useCallback(() => {
+    void reload();
+    void reloadUnread();
+    void reloadDeadlines();
+  }, [reload, reloadUnread, reloadDeadlines]);
   const [seen, setSeen] = useState<Record<number, number>>({});
   const ids = (data ?? []).map((l) => l.id).join(',');
   // Recharge en revenant sur l'accueil (compo validée, messages lus…).
@@ -25,10 +38,16 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       if (firstFocus.current) firstFocus.current = false;
-      else void reload();
+      else {
+        void reload();
+        void reloadUnread();
+        void reloadDeadlines();
+      }
+      // Lien d'invitation ouvert avant la connexion : on reprend où on en était.
+      void getPendingInvite().then((code) => (code ? router.push(`/rejoindre?code=${encodeURIComponent(code)}`) : undefined));
       // Remet à jour les rappels de compo (ex. compo validée → plus de rappel).
       void syncNotifications().catch(() => undefined);
-    }, [reload]),
+    }, [reload, reloadUnread, reloadDeadlines]),
   );
   useFocusEffect(
     useCallback(() => {
@@ -64,18 +83,26 @@ export default function Home() {
   }
 
   return (
-    <Screen refreshing={loading} onRefresh={reload}>
+    <Screen refreshing={loading} onRefresh={refreshAll}>
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Link href="/settings" asChild>
-              <Pressable hitSlop={12}>
-                <Text style={{ color: colors.text, fontSize: 22 }}>⚙️</Text>
-              </Pressable>
-            </Link>
+            <Row style={{ gap: 2 }}>
+              <HeaderIcon label="Rechercher un joueur ou une ligue" onPress={() => router.push('/recherche')}>
+                🔍
+              </HeaderIcon>
+              <NotificationBell unread={unread.data?.unread ?? 0} />
+              <HelpButton screen="home" />
+              <Link href="/settings" asChild>
+                <Pressable hitSlop={12} accessibilityRole="button" accessibilityLabel="Réglages" style={{ paddingHorizontal: 6 }}>
+                  <Text style={{ color: colors.text, fontSize: 20 }}>⚙️</Text>
+                </Pressable>
+              </Link>
+            </Row>
           ),
         }}
       />
+      <AnnouncementBanner />
       {user?.mustChangePassword ? (
         <Card>
           <H2>🔑 Choisis ton mot de passe</H2>
@@ -85,6 +112,8 @@ export default function Home() {
       <UpdateBanner />
       <InstallBanner />
       <P muted>Salut {user?.username} 👋</P>
+      <OfflineBanner since={offlineSince} />
+      <NextDeadline deadlines={deadlines.data?.deadlines ?? []} onExpired={reloadDeadlines} />
       <H2>Mes ligues</H2>
       {loading && !data ? <Loading /> : null}
       <ErrorText>{error}</ErrorText>
@@ -163,4 +192,61 @@ function LeagueAlerts({ l, unread }: { l: LeagueSummary; unread: boolean }) {
       ))}
     </View>
   );
+}
+
+/** Carte « Prochaine échéance » : compte à rebours vers le prochain verrouillage de compo / fin de mercato / clôture. */
+function NextDeadline({ deadlines, onExpired }: { deadlines: Deadline[]; onExpired: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  const upcoming = deadlines.filter((d) => new Date(d.at).getTime() > now);
+  const next = upcoming[0];
+  const nextAt = next ? new Date(next.at).getTime() : null;
+  useEffect(() => {
+    if (!nextAt) return;
+    const remaining = nextAt - Date.now();
+    // Toutes les secondes dans la dernière heure, sinon toutes les 30 s.
+    const t = setInterval(() => setNow(Date.now()), remaining < 3600_000 ? 1000 : 30_000);
+    return () => clearInterval(t);
+  }, [nextAt]);
+  useEffect(() => {
+    if (deadlines.length > 0 && !next) onExpired();
+  }, [deadlines.length, next, onExpired]);
+
+  return (
+    <Card style={{ borderColor: colors.accent }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <H2 style={{ marginBottom: 0, flex: 1 }}>⏰ Prochaine échéance</H2>
+        <Pressable accessibilityRole="button" accessibilityLabel="Ouvrir le calendrier des journées" hitSlop={8} onPress={() => router.push(next ? `/calendrier?leagueId=${next.leagueId}` : '/calendrier')}>
+          <Text style={{ color: colors.accent, fontWeight: '700', fontSize: fs(14) }}>📅 Calendrier ›</Text>
+        </Pressable>
+      </Row>
+      {next ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push(next.link as never)} style={{ marginTop: spacing.sm }}>
+          <Text style={{ color: colors.text, fontSize: fs(30), fontWeight: '900', fontVariant: ['tabular-nums'] }}>{countdown(nextAt! - now)}</Text>
+          <Text style={{ color: colors.text, fontWeight: '700', fontSize: fs(14) }}>{next.title}</Text>
+          <Text style={{ color: colors.muted, fontSize: fs(12) }}>
+            {next.leagueName} • {formatDate(next.at)}
+          </Text>
+          {upcoming.length > 1 ? (
+            <Text style={{ color: colors.faint, fontSize: fs(12), marginTop: spacing.xs }}>
+              Ensuite : {upcoming[1].title} ({upcoming[1].leagueName}, {formatDate(upcoming[1].at)})
+            </Text>
+          ) : null}
+        </Pressable>
+      ) : (
+        <P muted style={{ marginTop: spacing.sm, marginBottom: 0 }}>Rien d’urgent : profites-en pour chambrer au Comptoir 🍺</P>
+      )}
+    </Card>
+  );
+}
+
+function countdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const two = (n: number) => String(n).padStart(2, '0');
+  if (d > 0) return `${d} j ${two(h)} h ${two(m)} min`;
+  if (h > 0) return `${h} h ${two(m)} min ${two(s)} s`;
+  return `${m} min ${two(s)} s`;
 }

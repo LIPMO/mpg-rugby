@@ -1,41 +1,44 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
-import { Badge, Button, Card, Checkbox, ErrorText, H2, InfoBox, Input, Loading, P, Row, Segmented } from '../../components/ui';
+import { useCallback, useRef, useState } from 'react';
+import { Modal, Text, View } from 'react-native';
+import { Badge, Button, Card, ErrorText, H2, InfoBox, Input, Loading, P, Row, Segmented } from '../../components/ui';
+import { BudgetSection } from '../mercato/BudgetSection';
+import { Stat } from '../mercato/common';
+import { PlayerBrowser } from '../mercato/PlayerBrowser';
+import { type TradeDraft, TradeComposer } from '../mercato/TradeComposer';
+import { TradesSection } from '../mercato/TradesSection';
+import { TransfersSection } from '../mercato/TransfersSection';
 import { api } from '../../lib/api';
 import { confirm, notify } from '../../lib/dialog';
-import { playerName, POSITION_LABELS, POSITIONS } from '../../lib/rules';
-import { colors, radius, spacing } from '../../lib/theme';
-import type { LeagueDetail, MercatoState, Player, Position } from '../../lib/types';
+import { playerName, POSITION_LABELS } from '../../lib/rules';
+import { colors, spacing } from '../../lib/theme';
+import type { LeagueDetail, MercatoState, Player } from '../../lib/types';
 import { useApi } from '../../lib/useApi';
+
+type Section = 'players' | 'trades' | 'budget' | 'history';
 
 export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: () => void }) {
   const leagueId = detail.league.id;
   const mercato = useApi<MercatoState>(`/leagues/${leagueId}/mercato`);
+  const [section, setSection] = useState<Section>('players');
+  // Incrémenté pour demander aux sous-sections de se recharger.
+  const [refreshKey, setRefreshKey] = useState(0);
+  const bump = useCallback(() => setRefreshKey((k) => k + 1), []);
   // Recharge en revenant d'une fiche joueur (où l'on a pu enchérir).
   const firstFocus = useRef(true);
+  const reloadMercato = mercato.reload;
   useFocusEffect(
     useCallback(() => {
       if (firstFocus.current) firstFocus.current = false;
-      else void mercato.reload();
-    }, [mercato.reload]),
+      else {
+        void reloadMercato();
+        bump();
+      }
+    }, [reloadMercato, bump]),
   );
-  const [position, setPosition] = useState<Position | 'ALL'>('ALL');
-  const [search, setSearch] = useState('');
-  const [availableOnly, setAvailableOnly] = useState(true);
-  const [limit, setLimit] = useState(40);
-  const query = useMemo(() => {
-    const q = new URLSearchParams();
-    if (position !== 'ALL') q.set('position', position);
-    if (search.trim().length >= 2) q.set('search', search.trim());
-    if (availableOnly) q.set('available', 'true');
-    return `/leagues/${leagueId}/players?${q.toString()}`;
-  }, [leagueId, position, search, availableOnly]);
-  const players = useApi<Player[]>(query);
   const [target, setTarget] = useState<Player | null>(null);
   const [resolving, setResolving] = useState(false);
-
-  useEffect(() => setLimit(40), [query]);
+  const [tradeDraft, setTradeDraft] = useState<TradeDraft | null>(null);
 
   const m = mercato.data;
   const bidsByPlayer = new Map(m?.myBids.filter((b) => b.status === 'pending').map((b) => [b.player_id, b]) ?? []);
@@ -43,6 +46,7 @@ export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: (
   async function cancelBid(bidId: number) {
     try {
       mercato.setData(await api<MercatoState>(`/leagues/${leagueId}/bids/${bidId}`, { method: 'DELETE' }));
+      bump();
     } catch (e) {
       notify('Erreur', (e as Error).message);
     }
@@ -59,7 +63,8 @@ export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: (
     try {
       const r = await api<{ bids: number; won: number }>(`/leagues/${leagueId}/mercato/resolve`, { method: 'POST' });
       notify('Tour clôturé 🔨', `${r.won} joueur(s) attribué(s) sur ${r.bids} enchère(s).`);
-      await Promise.all([mercato.reload(), players.reload()]);
+      await mercato.reload();
+      bump();
       reload();
     } catch (e) {
       notify('Erreur', (e as Error).message);
@@ -87,88 +92,91 @@ export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: (
         </P>
       </Card>
 
-      {detail.league.is_owner ? (
-        <Card>
-          <H2>Président : clôture du tour</H2>
-          {m.bidders.map((b) => (
-            <P key={b.team_name} muted style={{ marginBottom: 2 }}>
-              {b.team_name} : {b.n} enchère(s) posée(s)
-            </P>
-          ))}
-          <Button title={`🔨 Clôturer le tour ${m.round}`} onPress={resolve} loading={resolving} style={{ marginTop: spacing.sm }} />
-        </Card>
-      ) : null}
-
-      {m.myBids.length > 0 ? (
-        <Card>
-          <H2>Mes enchères du tour</H2>
-          {m.myBids.map((b) => (
-            <Row key={b.id} style={{ justifyContent: 'space-between', paddingVertical: 6 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '600' }}>{playerName(b)}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>
-                  {POSITION_LABELS[b.position]} • {b.club}
-                </Text>
-              </View>
-              <Text style={{ color: colors.gold, fontWeight: '800', width: 50, textAlign: 'right' }}>{b.amount}</Text>
-              {b.status === 'pending' ? <Button title="✕" small variant="secondary" onPress={() => cancelBid(b.id)} /> : null}
-            </Row>
-          ))}
-        </Card>
-      ) : null}
-
-      {m.lastRound && m.lastResults.length > 0 ? (
-        <Card>
-          <H2>Résultats du tour {m.lastRound}</H2>
-          {m.lastResults.map((r, i) => (
-            <Row key={i} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-              <Text style={{ color: colors.text, flex: 1 }} numberOfLines={1}>
-                {r.status === 'won' ? '✅' : '❌'} {playerName(r)} → {r.team_name}
-              </Text>
-              <Text style={{ color: r.status === 'won' ? colors.success : colors.faint, fontWeight: '700' }}>{r.amount}</Text>
-            </Row>
-          ))}
-        </Card>
-      ) : null}
-
-      <H2 style={{ marginTop: spacing.sm }}>Joueurs</H2>
-      <Segmented<Position | 'ALL'>
-        value={position}
-        onChange={setPosition}
-        options={[{ value: 'ALL', label: 'Tous' }, ...POSITIONS.map((p) => ({ value: p, label: POSITION_LABELS[p] }))]}
+      <Segmented<Section>
+        value={section}
+        onChange={setSection}
+        options={[
+          { value: 'players', label: '🔎 Joueurs' },
+          { value: 'trades', label: '🤝 Échanges' },
+          { value: 'budget', label: '💰 Budget' },
+          { value: 'history', label: '📜 Historique' },
+        ]}
       />
       <View style={{ height: spacing.sm }} />
-      <Input placeholder="Rechercher un joueur…" value={search} onChangeText={setSearch} />
-      <Checkbox checked={availableOnly} onChange={setAvailableOnly}>
-        <Text style={{ color: colors.text }}>Seulement les joueurs libres</Text>
-      </Checkbox>
-      {players.loading && !players.data ? <Loading /> : null}
-      <ErrorText>{players.error}</ErrorText>
-      {players.data?.slice(0, limit).map((p) => {
-        const myBid = bidsByPlayer.get(p.id);
-        return (
-          <Pressable key={p.id} disabled={!!p.owner_team} onPress={() => setTarget(p)}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.xs, borderWidth: 1, borderColor: myBid ? colors.gold : colors.border }}>
-              <View style={{ width: 44 }}>
-                <Text style={{ color: colors.accent, fontWeight: '800', fontSize: 12 }}>{p.position}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '600' }}>
-                  {p.first_name} {p.last_name}
-                </Text>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>
-                  {p.club}
-                  {p.owner_team ? ` • chez ${p.owner_team}` : ''}
-                  {myBid ? ` • ta mise : ${myBid.amount}` : ''}
-                </Text>
-              </View>
-              <Text style={{ color: colors.gold, fontWeight: '800' }}>{p.price}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
-      {players.data && players.data.length > limit ? <Button title="Voir plus" variant="secondary" onPress={() => setLimit((l) => l + 40)} /> : null}
-      {players.data?.length === 0 ? <P muted>Aucun joueur trouvé.</P> : null}
+
+      {section === 'players' ? (
+        <>
+          {detail.league.is_owner ? (
+            <Card>
+              <H2>Président : clôture du tour</H2>
+              {m.bidders.map((b) => (
+                <P key={b.team_name} muted style={{ marginBottom: 2 }}>
+                  {b.team_name} : {b.n} enchère(s) posée(s)
+                </P>
+              ))}
+              <Button title={`🔨 Clôturer le tour ${m.round}`} onPress={resolve} loading={resolving} style={{ marginTop: spacing.sm }} />
+            </Card>
+          ) : null}
+
+          {m.myBids.length > 0 ? (
+            <Card>
+              <H2>Mes enchères du tour</H2>
+              {m.myBids.map((b) => (
+                <Row key={b.id} style={{ justifyContent: 'space-between', paddingVertical: 6 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: colors.text, fontWeight: '600' }}>{playerName(b)}</Text>
+                    <Text style={{ color: colors.muted, fontSize: 12 }}>
+                      {POSITION_LABELS[b.position]} • {b.club}
+                    </Text>
+                  </View>
+                  <Text style={{ color: colors.gold, fontWeight: '800', width: 50, textAlign: 'right' }}>{b.amount}</Text>
+                  {b.status === 'pending' ? <Button title="✕" small variant="secondary" onPress={() => cancelBid(b.id)} /> : null}
+                </Row>
+              ))}
+            </Card>
+          ) : null}
+
+          {m.lastRound && m.lastResults.length > 0 ? (
+            <Card>
+              <H2>Résultats du tour {m.lastRound}</H2>
+              {m.lastResults.map((r, i) => (
+                <Row key={i} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
+                  <Text style={{ color: colors.text, flex: 1 }} numberOfLines={1}>
+                    {r.status === 'won' ? '✅' : '❌'} {playerName(r)} → {r.team_name}
+                  </Text>
+                  <Text style={{ color: r.status === 'won' ? colors.success : colors.faint, fontWeight: '700' }}>{r.amount}</Text>
+                </Row>
+              ))}
+            </Card>
+          ) : null}
+
+          <PlayerBrowser
+            leagueId={leagueId}
+            myMemberId={detail.me.id}
+            refreshKey={refreshKey}
+            onBid={(p) => setTarget(p)}
+            onProposeTrade={(p) => {
+              setSection('trades');
+              setTradeDraft({ toMemberId: p.owner_member_id ?? undefined, requestedPlayerIds: [p.id] });
+            }}
+          />
+        </>
+      ) : null}
+
+      {section === 'trades' ? (
+        <TradesSection
+          leagueId={leagueId}
+          refreshKey={refreshKey}
+          onPropose={() => setTradeDraft({})}
+          onChanged={() => {
+            void mercato.reload();
+            bump();
+            reload();
+          }}
+        />
+      ) : null}
+      {section === 'budget' ? <BudgetSection leagueId={leagueId} refreshKey={refreshKey} /> : null}
+      {section === 'history' ? <TransfersSection leagueId={leagueId} refreshKey={refreshKey} /> : null}
 
       <BidModal
         player={target}
@@ -179,17 +187,21 @@ export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: (
         onDone={(state) => {
           mercato.setData(state);
           setTarget(null);
+          bump();
         }}
       />
-    </View>
-  );
-}
-
-function Stat({ label, value, color = colors.text }: { label: string; value: number; color?: string }) {
-  return (
-    <View style={{ alignItems: 'center', flex: 1 }}>
-      <Text style={{ color, fontSize: 22, fontWeight: '800' }}>{value}</Text>
-      <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
+      {tradeDraft ? (
+        <TradeComposer
+          detail={detail}
+          draft={tradeDraft}
+          onClose={() => setTradeDraft(null)}
+          onDone={() => {
+            setTradeDraft(null);
+            notify('Offre envoyée 🤝', 'Ton adversaire a reçu une notification. Croise les doigts !');
+            bump();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -216,10 +228,13 @@ export function BidModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Réinitialise le formulaire quand on change de joueur (ajustement pendant le rendu, sans effet).
+  const [shownFor, setShownFor] = useState<{ player: typeof player; currentBid: typeof currentBid } | null>(null);
+  if (!shownFor || shownFor.player !== player || shownFor.currentBid !== currentBid) {
+    setShownFor({ player, currentBid });
     setAmount(player ? String(currentBid ?? player.price) : '');
     setError(null);
-  }, [player, currentBid]);
+  }
 
   async function submit() {
     if (!player) return;

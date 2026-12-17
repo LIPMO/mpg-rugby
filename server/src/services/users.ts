@@ -10,6 +10,17 @@ export interface UserRow {
   token_version: number;
   must_change_password: number;
   created_at: string;
+  /** 1 = compte suspendu par l'admin (colonne ajoutée via EXTRA_COLUMNS). */
+  suspended?: number;
+  suspended_reason?: string | null;
+}
+
+/** Compte suspendu par l'admin : plus de connexion ni d'accès à l'API. */
+export function assertNotSuspended(user: UserRow) {
+  if (user.suspended) {
+    const reason = user.suspended_reason ? ` (motif : ${user.suspended_reason})` : '';
+    throw new HttpError(403, `Ton compte est suspendu par l’organisateur du serveur${reason}. Contacte-le pour en savoir plus.`);
+  }
 }
 
 export function publicUser(u: UserRow) {
@@ -31,6 +42,7 @@ export function register(db: Db, username: string, password: string) {
 export function login(db: Db, username: string, password: string) {
   const user = get<UserRow>(db, 'SELECT * FROM users WHERE username = ?', [username]);
   if (!user || !verifyPassword(password, user.password_hash)) throw new HttpError(401, 'Nom d’utilisateur ou mot de passe incorrect');
+  assertNotSuspended(user);
   return session(user);
 }
 

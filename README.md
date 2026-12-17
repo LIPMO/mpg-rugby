@@ -6,7 +6,21 @@ Le jeu marche sur **téléphone Android** (APK installé avec ADB, sans Play Sto
 
 | Premier lancement | Classement | Compo du XV | Feuille de match |
 |:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/01-assistant-bienvenue.png" width="190"> | <img src="docs/screenshots/07-classement.png" width="190"> | <img src="docs/screenshots/08-compo.png" width="190"> | <img src="docs/screenshots/10-feuille-de-match.png" width="190"> |
+| <img src="docs/screenshots/01-assistant-bienvenue.png" width="190"> | <img src="docs/screenshots/31-classement.png" width="190"> | <img src="docs/screenshots/33-compo.png" width="190"> | <img src="docs/screenshots/10-feuille-de-match.png" width="190"> |
+
+| Accueil | Stats | Mercato | Le Comptoir |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/30-accueil.png" width="190"> | <img src="docs/screenshots/32-stats.png" width="190"> | <img src="docs/screenshots/34-mercato.png" width="190"> | <img src="docs/screenshots/35-comptoir.png" width="190"> |
+
+### Nouveautés de la version 0.4
+
+- **Mercato** : liste de souhaits, recherche et filtres, comparateur de joueurs, **échanges entre managers** (proposer / accepter / refuser), historique des transferts, suivi du budget.
+- **Compo** : compos enregistrées (modèles), vérification avant validation (joueurs blessés, postes vides), conseils, compte à rebours, face-à-face avec l'adversaire.
+- **Matchs** : réactions sur les feuilles de match, historique des confrontations.
+- **Comptoir** : réponses, réactions emoji, **sondages**, écusson et devise de ton équipe, **15 badges** à débloquer, profil de chaque manager.
+- **Stats** : équipe type de la journée, courbe du classement, records, meilleurs joueurs, palmarès, partage du classement, **nouvelle saison** (l'ancienne est archivée).
+- **Appli** : centre de notifications 🔔, calendrier, recherche, rejoindre une ligue par **QR code**, aide « ? » sur chaque écran, mode hors connexion, couleur d'accent et taille du texte.
+- **Admin** : page entièrement refaite (voir section 6).
 
 ---
 
@@ -357,7 +371,9 @@ Si la barre d'adresse reste visible : vérifie l'étape 4, puis désinstalle/ré
 
 ### Sur la page /admin (toi, l'hébergeur)
 
-<img src="docs/screenshots/15-admin.png" width="600">
+<img src="docs/screenshots/27-admin-tableau-de-bord.png" width="600">
+
+La page a **10 onglets** : 📊 Tableau de bord (chiffres et courbes), 🧑‍🤝‍🧑 Comptes (mot de passe provisoire, **suspendre**, supprimer), 🏆 Ligues, 🏉 Joueurs (import CSV, modifier, marquer **indisponible**), 📅 Journées, 📝 Stats (import CSV ou saisie à la main), 🍺 Comptoir (modération), 💾 Sauvegardes (créer / télécharger), 🖥️ Serveur (**annonce** affichée dans l'appli, **mode maintenance**), 📜 Journal (tout ce que l'admin a fait).
 
 **Chaque week-end :**
 
@@ -430,7 +446,7 @@ GitHub compile l'APK tout seul, sans Android Studio et sans compte Expo :
   ```
 - Sans version, l'APK est simplement disponible en « artifact » en bas de la page du run (pour tester).
 
-**Pré-remplir l'adresse du serveur dans l'APK** : sur GitHub, **Settings → Secrets and variables → Actions → onglet Variables → New repository variable**. Nom `BREMUS_SERVER_URL`, valeur `https://bremus.ton-domaine.fr`. Les APK suivants proposeront directement cette adresse.
+**Mettre ton serveur par défaut dans l'APK** : au moment du **Run workflow**, remplis la case **serveur** (ex. `https://bremus.ton-domaine.fr`). L'appli se connecte alors directement à ton serveur, sans rien taper. Ou, une fois pour toutes : sur GitHub, **Settings → Secrets and variables → Actions → onglet Variables → New repository variable**. Nom `BREMUS_SERVER_URL`, valeur `https://bremus.ton-domaine.fr`. Les APK suivants proposeront directement cette adresse.
 
 **Signature de l'APK** : l'APK est toujours signé avec la clé standard d'Android (la même à chaque compilation). Les mises à jour s'installent donc par-dessus avec `adb install -r`, sans jamais désinstaller. Ta clé personnelle ne sert qu'au fichier **AAB** du Play Store (section suivante).
 

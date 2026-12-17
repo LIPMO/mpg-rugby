@@ -69,6 +69,17 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       'Chaque carte est utilisable 2 fois par saison.',
     ],
   },
+  {
+    emoji: '📱',
+    title: 'Astuces de l’appli',
+    points: [
+      '🔔 La cloche de l’accueil rassemble tes résultats, le bilan de tes enchères et les offres d’échange.',
+      '⏰ La carte « Prochaine échéance » te montre le compte à rebours avant le verrouillage de ta compo.',
+      '📨 Pour inviter tes potes : bouton « Inviter » dans ta ligue → lien ou QR code, le code est rempli tout seul.',
+      '🔍 La loupe retrouve n’importe quel joueur du Top 14 ; le bouton ❔ explique chaque écran.',
+      '📡 Pas de réseau au fond du stade ? Tu vois quand même les dernières données chargées.',
+    ],
+  },
 ];
 
 export function CardsList() {

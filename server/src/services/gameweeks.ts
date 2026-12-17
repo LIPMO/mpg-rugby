@@ -7,6 +7,8 @@ import { computeMatch, type PlayerInfo, type PlayerStats } from '../rules/scorin
 import { postSystem } from './feed.ts';
 import { getGameweek, isLocked, requireMembership, requireOwner, standings } from './leagues.ts';
 import { effectiveLineup } from './lineups.ts';
+import { notifyGameweekResults } from './inbox.ts';
+import { awardBadges } from './badges.ts';
 
 function loadPlayers(db: Db): Map<number, PlayerInfo> {
   const rows = all<{ id: number; first_name: string; last_name: string; position: Position }>(db, 'SELECT id, first_name, last_name, position FROM real_players');
@@ -85,6 +87,8 @@ export function closeGameweekForLeague(db: Db, leagueId: number, gameweek: numbe
       const champ = standings(db, leagueId)[0];
       if (champ) postSystem(db, leagueId, `🏆 Saison terminée ! ${champ.team_name} soulève le Brémus avec ${champ.table_points} points. Tournée générale !`, 'champion');
     }
+    notifyGameweekResults(db, leagueId, gameweek);
+    awardBadges(db, leagueId); // succès débloqués (annoncés au Comptoir)
     return { leagueId, gameweek, fixtures: fixtures.length, seasonFinished: remaining === 0 };
   });
 }

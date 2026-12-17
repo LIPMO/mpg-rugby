@@ -24,6 +24,16 @@ export function openDb(path: string): Db {
  * Ajoute une ligne ici au lieu de modifier un CREATE TABLE (les bases déjà créées seront mises à niveau).
  */
 export const EXTRA_COLUMNS: [string, string, string][] = [
+  ['users', 'suspended', 'INTEGER NOT NULL DEFAULT 0'],
+  ['users', 'suspended_reason', 'TEXT'],
+  ['users', 'last_seen_at', 'TEXT'],
+  ['real_players', 'unavailable', 'INTEGER NOT NULL DEFAULT 0'],
+  ['league_messages', 'reply_to_id', 'INTEGER'],
+  ['league_messages', 'poll_id', 'INTEGER'],
+  ['league_members', 'badge_emoji', 'TEXT'],
+  ['league_members', 'badge_color1', 'TEXT'],
+  ['league_members', 'badge_color2', 'TEXT'],
+  ['league_members', 'motto', 'TEXT'],
 ];
 
 function addColumns(db: Db) {

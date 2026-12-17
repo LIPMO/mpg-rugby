@@ -24,7 +24,7 @@ const POSITION_ALIASES: Record<string, Position> = {
   OUVREUR: 'DO', CENTRE: 'CEN', AILIER: 'AIL', ARRIERE: 'ARR',
 };
 
-function toPosition(raw: string): Position | null {
+export function toPosition(raw: string): Position | null {
   const up = raw.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/'/g, ' ').trim();
   if ((POSITIONS as readonly string[]).includes(up)) return up as Position;
   return POSITION_ALIASES[up] ?? null;

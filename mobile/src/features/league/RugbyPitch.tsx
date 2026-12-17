@@ -33,18 +33,48 @@ type Props = {
   byId: Map<number, RosterPlayer>;
   locked: boolean;
   onPick: (slot: number) => void;
+  /** Mode « échanger » : numéro sélectionné (surligné en jaune). */
+  selectedSlot?: number | null;
+  /** Mode « échanger » : numéros où le joueur sélectionné peut aller (surlignés en bleu), les autres sont estompés. */
+  targetSlots?: Set<number> | null;
+  /** Joueurs marqués indisponibles (pastille rouge). */
+  flaggedIds?: Set<number>;
 };
 
-function Token({ slot, player, locked, onPick, size = 50 }: { slot: number; player?: RosterPlayer; locked: boolean; onPick: (s: number) => void; size?: number }) {
+type TokenProps = {
+  slot: number;
+  player?: RosterPlayer;
+  locked: boolean;
+  onPick: (s: number) => void;
+  size?: number;
+  selected?: boolean;
+  target?: boolean;
+  dimmed?: boolean;
+  flagged?: boolean;
+};
+
+function Token({ slot, player, locked, onPick, size = 50, selected, target, dimmed, flagged }: TokenProps) {
   const bg = player ? clubColor(player.club) : 'transparent';
+  const ring = selected ? colors.gold : target ? colors.accent : null;
+  const label = player ? `N°${slot} ${player.first_name} ${player.last_name}` : `N°${slot} ${SLOT_NAMES[slot] ?? 'Remplaçant'} : choisir un joueur`;
   return (
     <Pressable
       disabled={locked}
       onPress={() => onPick(slot)}
       accessibilityRole="button"
-      accessibilityLabel={player ? `N°${slot} ${player.first_name} ${player.last_name}` : `N°${slot} ${SLOT_NAMES[slot] ?? 'Remplaçant'} : choisir un joueur`}
-      style={({ pressed }) => ({ width: 78, alignItems: 'center', opacity: pressed ? 0.7 : 1 })}
+      accessibilityLabel={`${label}${flagged ? ' (indisponible)' : ''}${selected ? ' — sélectionné pour un échange' : ''}`}
+      accessibilityState={{ selected: !!selected }}
+      style={({ pressed }) => ({ width: 78, alignItems: 'center', opacity: pressed ? 0.7 : dimmed ? 0.4 : 1 })}
     >
+      <View
+        style={{
+          padding: 3,
+          borderRadius: size / 2 + 5,
+          borderWidth: 2,
+          borderColor: ring ?? 'transparent',
+          backgroundColor: selected ? '#eab30833' : target ? '#38bdf826' : 'transparent',
+        }}
+      >
       <View
         style={{
           width: size,
@@ -82,6 +112,26 @@ function Token({ slot, player, locked, onPick, size = 50 }: { slot: number; play
         >
           <Text style={{ color: slot <= 15 ? colors.bg : colors.text, fontSize: 11, fontWeight: '900' }}>{slot}</Text>
         </View>
+        {flagged ? (
+          <View
+            style={{
+              position: 'absolute',
+              left: -6,
+              top: -4,
+              width: 20,
+              height: 20,
+              borderRadius: 10,
+              backgroundColor: colors.danger,
+              borderWidth: 2,
+              borderColor: colors.bg,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>!</Text>
+          </View>
+        ) : null}
+      </View>
       </View>
       <Text numberOfLines={1} style={{ marginTop: 6, color: '#fff', fontSize: 11, fontWeight: '700', maxWidth: 76, textShadowColor: '#000c', textShadowRadius: 3 }}>
         {player ? player.last_name : SLOT_NAMES[slot] ?? 'Remplaçant'}
@@ -112,10 +162,23 @@ function Line({ top, dashed, thick }: { top: string; dashed?: boolean; thick?: b
   );
 }
 
-export function RugbyPitch({ slots, byId, locked, onPick }: Props) {
+export function RugbyPitch({ slots, byId, locked, onPick, selectedSlot = null, targetSlots = null, flaggedIds }: Props) {
   const playerAt = (slot: number) => {
     const id = slots[String(slot)];
     return id ? byId.get(id) : undefined;
+  };
+  const tokenProps = (slot: number) => {
+    const player = playerAt(slot);
+    return {
+      slot,
+      player,
+      locked,
+      onPick,
+      selected: selectedSlot === slot,
+      target: selectedSlot !== null && selectedSlot !== slot && !!targetSlots?.has(slot),
+      dimmed: selectedSlot !== null && selectedSlot !== slot && !!targetSlots && !targetSlots.has(slot),
+      flagged: !!player && !!flaggedIds?.has(player.id),
+    };
   };
   return (
     <View>
@@ -161,7 +224,7 @@ export function RugbyPitch({ slots, byId, locked, onPick }: Props) {
         {PITCH_ROWS.map((row, i) => (
           <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-evenly', marginBottom: i === 2 ? spacing.lg : spacing.md }}>
             {row.map((slot) => (
-              <Token key={slot} slot={slot} player={playerAt(slot)} locked={locked} onPick={onPick} />
+              <Token key={slot} {...tokenProps(slot)} />
             ))}
           </View>
         ))}
@@ -171,7 +234,7 @@ export function RugbyPitch({ slots, byId, locked, onPick }: Props) {
         <Text style={{ color: colors.accent, fontWeight: '800', marginLeft: spacing.xs, marginBottom: spacing.sm }}>🪑 Banc (remplaçants)</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', rowGap: spacing.md }}>
           {BENCH.map((slot) => (
-            <Token key={slot} slot={slot} player={playerAt(slot)} locked={locked} onPick={onPick} size={42} />
+            <Token key={slot} {...tokenProps(slot)} size={42} />
           ))}
         </View>
       </View>

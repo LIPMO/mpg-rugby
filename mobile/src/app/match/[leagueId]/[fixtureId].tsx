@@ -1,18 +1,31 @@
 // Feuille de match détaillée
 import { router, useLocalSearchParams } from 'expo-router';
+import { type ReactNode, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Card, ErrorText, H2, InfoBox, Loading, P, Row, Screen } from '../../../components/ui';
+import { HeadToHeadCard } from '../../../features/league/HeadToHeadCard';
+import { api } from '../../../lib/api';
 import { CARD_INFO, formatDate, ratingColor, SLOT_NAMES } from '../../../lib/rules';
-import { colors, spacing } from '../../../lib/theme';
+import { colors, radius, spacing } from '../../../lib/theme';
 import type { FixtureDetail, TeamResult } from '../../../lib/types';
+import { type FixtureExtras, type MatchStory, type Reaction, REACTIONS, type Reactions, type Side } from '../../../lib/types-matchs';
 import { useApi } from '../../../lib/useApi';
 
 export default function MatchScreen() {
   const { leagueId, fixtureId } = useLocalSearchParams<{ leagueId: string; fixtureId: string }>();
   const { data, error, loading, reload } = useApi<FixtureDetail>(`/leagues/${leagueId}/fixtures/${fixtureId}`);
+  const extras = useApi<FixtureExtras>(`/leagues/${leagueId}/fixtures/${fixtureId}/extras`);
+  const ex = extras.data;
+  const story = ex?.story ?? null;
 
   return (
-    <Screen refreshing={loading} onRefresh={reload}>
+    <Screen
+      refreshing={loading || extras.loading}
+      onRefresh={() => {
+        void reload();
+        void extras.reload();
+      }}
+    >
       {!data && loading ? <Loading /> : null}
       <ErrorText>{error}</ErrorText>
       {data ? (
@@ -42,6 +55,21 @@ export default function MatchScreen() {
           </Card>
 
           {!data.revealed ? <InfoBox>🤫 Les compos et cartes seront révélées au coup d’envoi ({formatDate(data.first_kickoff)}).</InfoBox> : null}
+          {ex?.lineupStatus && !data.revealed ? (
+            <Card style={{ padding: spacing.md }}>
+              <Text style={{ color: colors.accent, fontWeight: '800', marginBottom: spacing.xs }}>📋 Les compos</Text>
+              {(['home', 'away'] as const).map((side) => (
+                <Row key={side} style={{ paddingVertical: 4 }}>
+                  <Text style={{ flex: 1, color: colors.text }} numberOfLines={1}>{data[side].team}</Text>
+                  <Text style={{ color: ex.lineupStatus![side] ? colors.success : colors.muted, fontWeight: '700' }}>
+                    {ex.lineupStatus![side] ? 'enregistrée ✓' : 'pas encore ⏳'}
+                  </Text>
+                </Row>
+              ))}
+            </Card>
+          ) : null}
+          {story?.motm ? <MotmCard motm={story.motm} team={data[story.motm.side].team} leagueId={leagueId} /> : null}
+          {ex?.reactions ? <ReactionsBar leagueId={leagueId} fixtureId={fixtureId} reactions={ex.reactions} onChange={(r) => extras.setData({ ...ex, reactions: r })} /> : null}
           {data.revealed && data.status !== 'played' ? <InfoBox tone="warning">Match en cours : résultat après la saisie des stats et le calcul de la journée.</InfoBox> : null}
 
           {data.preview && data.status !== 'played'
@@ -61,22 +89,26 @@ export default function MatchScreen() {
               })
             : null}
 
+          {story ? <StoryCard story={story} teams={{ home: data.home.team, away: data.away.team }} /> : null}
+
           {data.result ? (
             <>
-              <TeamSheet title={data.home.team} team={data.result.home} leagueId={leagueId} />
-              <TeamSheet title={data.away.team} team={data.result.away} leagueId={leagueId} />
+              <TeamSheet title={data.home.team} team={data.result.home} leagueId={leagueId} motmSlot={story?.motm?.side === 'home' ? story.motm.slot : null} />
+              <TeamSheet title={data.away.team} team={data.result.away} leagueId={leagueId} motmSlot={story?.motm?.side === 'away' ? story.motm.slot : null} />
               <P muted style={{ fontSize: 12 }}>
-                🟢 essai réel • ✨ essai virtuel (note ≥ 7,5 et supérieure à la moyenne défensive adverse) • 🔄 remplaçant entré automatiquement • 🟧 carton orange • ×2 chistera
+                🟢 essai réel • ✨ essai virtuel (note ≥ 7,5 et supérieure à la moyenne défensive adverse) • 🔄 remplaçant entré automatiquement • 🟧 carton orange • ×2 chistera • ⭐ homme du match
               </P>
             </>
           ) : null}
+
+          {ex?.headToHead ? <HeadToHeadCard h2h={ex.headToHead} leagueId={leagueId} title={`🆚 Face-à-face ${ex.headToHead.team} – ${ex.headToHead.opponent}`} /> : null}
         </>
       ) : null}
     </Screen>
   );
 }
 
-function TeamSheet({ title, team, leagueId }: { title: string; team: TeamResult; leagueId: string }) {
+function TeamSheet({ title, team, leagueId, motmSlot }: { title: string; team: TeamResult; leagueId: string; motmSlot: number | null }) {
   return (
     <Card style={{ padding: spacing.md }}>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -92,7 +124,14 @@ function TeamSheet({ title, team, leagueId }: { title: string; team: TeamResult;
           key={p.slot}
           disabled={!p.playerId}
           onPress={() => router.push(`/player/${leagueId}/${p.playerId}`)}
-          style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderTopWidth: 1, borderColor: colors.border }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingVertical: 6,
+            borderTopWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: p.slot === motmSlot ? '#eab3081f' : 'transparent',
+          }}
         >
           <Text style={{ width: 26, color: colors.muted, fontWeight: '700' }}>{p.slot}</Text>
           <View style={{ flex: 1 }}>
@@ -100,6 +139,7 @@ function TeamSheet({ title, team, leagueId }: { title: string; team: TeamResult;
               {p.substitute ? '🔄 ' : ''}
               {p.name}
               {p.cartonOrange ? ' 🟧' : ''}
+              {p.slot === motmSlot ? ' ⭐' : ''}
             </Text>
             <Text style={{ color: colors.faint, fontSize: 11 }}>
               {SLOT_NAMES[p.slot]}
@@ -121,3 +161,124 @@ function TeamSheet({ title, team, leagueId }: { title: string; team: TeamResult;
   );
 }
 
+
+function MotmCard({ motm, team, leagueId }: { motm: NonNullable<MatchStory['motm']>; team: string; leagueId: string }) {
+  return (
+    <Pressable
+      disabled={!motm.playerId}
+      onPress={() => router.push(`/player/${leagueId}/${motm.playerId}`)}
+      accessibilityRole="button"
+      accessibilityLabel={`Homme du match : ${motm.name}, ${team}`}
+      style={{ borderWidth: 2, borderColor: colors.gold, backgroundColor: '#eab30814', borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
+    >
+      <Text style={{ fontSize: 34 }}>⭐</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.gold, fontWeight: '800', fontSize: 12, letterSpacing: 1 }}>HOMME DU MATCH</Text>
+        <Text style={{ color: colors.text, fontWeight: '900', fontSize: 18 }} numberOfLines={1}>{motm.name}</Text>
+        <Text style={{ color: colors.muted, fontSize: 13 }}>
+          {team} • n°{motm.slot} • {motm.points} pts{motm.rating !== null ? ` • note ${String(motm.rating).replace('.', ',')}` : ''}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function StoryCard({ story, teams }: { story: MatchStory; teams: Record<Side, string> }) {
+  const empty = !story.substitutions.length && !story.virtualTries.length && !story.cards.length;
+  if (empty) return null;
+  return (
+    <Card style={{ padding: spacing.md }}>
+      <H2>📰 Le film du match</H2>
+      {story.cards.length ? (
+        <Section title="🃏 Cartes bonus">
+          {story.cards.map((c) => (
+            <Line key={c.side} team={teams[c.side]} emoji={c.card ? CARD_INFO[c.card].emoji : '↩️'} text={c.text} />
+          ))}
+        </Section>
+      ) : null}
+      {story.substitutions.length ? (
+        <Section title="🔄 Remplacements automatiques">
+          {story.substitutions.map((s) => (
+            <Line key={`${s.side}-${s.slot}`} team={teams[s.side]} emoji={s.reason === 'absent' ? '🚑' : '📉'} text={`${s.in} ⬆ / ${s.out} ⬇ — ${s.text}`} />
+          ))}
+        </Section>
+      ) : null}
+      {story.virtualTries.length ? (
+        <Section title="✨ Essais virtuels">
+          {story.virtualTries.map((v) => (
+            <Line key={`${v.side}-${v.slot}`} team={teams[v.side]} emoji="✨" text={v.text} />
+          ))}
+        </Section>
+      ) : null}
+    </Card>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={{ marginTop: spacing.sm }}>
+      <Text style={{ color: colors.accent, fontWeight: '800', marginBottom: spacing.xs }}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+function Line({ team, emoji, text }: { team: string; emoji: string; text: string }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: spacing.sm, paddingVertical: 5, borderTopWidth: 1, borderColor: colors.border }}>
+      <Text style={{ width: 22 }}>{emoji}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.faint, fontSize: 11, fontWeight: '700' }} numberOfLines={1}>{team}</Text>
+        <Text style={{ color: colors.text, fontSize: 13 }}>{text}</Text>
+      </View>
+    </View>
+  );
+}
+
+const REACTION_LABELS: Record<Reaction, string> = { '🔥': 'Le feu', '😂': 'Mort de rire', '😱': 'Choqué', '👏': 'Bravo', '🍺': 'Ça s’arrose' };
+
+function ReactionsBar({ leagueId, fixtureId, reactions, onChange }: { leagueId: string; fixtureId: string; reactions: Reactions; onChange: (r: Reactions) => void }) {
+  const [busy, setBusy] = useState(false);
+  async function react(e: Reaction) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      onChange(await api<Reactions>(`/leagues/${leagueId}/fixtures/${fixtureId}/reaction`, { method: 'PUT', body: { emoji: reactions.mine === e ? null : e } }));
+    } catch {
+      // réseau : on laisse l'état tel quel
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md, justifyContent: 'center' }}>
+      {REACTIONS.map((e) => {
+        const mine = reactions.mine === e;
+        return (
+          <Pressable
+            key={e}
+            onPress={() => void react(e)}
+            accessibilityRole="button"
+            accessibilityLabel={`${REACTION_LABELS[e]} : ${reactions.counts[e]}${mine ? ' (ta réaction, touche pour la retirer)' : ''}`}
+            accessibilityState={{ selected: mine }}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: 999,
+              borderWidth: 2,
+              borderColor: mine ? colors.accent : colors.border,
+              backgroundColor: mine ? '#38bdf826' : colors.card,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Text style={{ fontSize: 18 }}>{e}</Text>
+            <Text style={{ color: mine ? colors.accent : colors.muted, fontWeight: '800' }}>{reactions.counts[e]}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

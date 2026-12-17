@@ -1,13 +1,37 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from './api';
+import { api, ApiError, getServerUrl } from './api';
 
-/** Charge une ressource de l'API, avec rechargement manuel. */
+// Mode hors-ligne : la dernière réponse de chaque GET est gardée dans AsyncStorage.
+// Si le réseau échoue, on affiche ces données avec la date de la sauvegarde (`offlineSince`).
+const CACHE_PREFIX = 'bremus.cache.v1:';
+
+/** Petit hachage (djb2) : sépare les caches par serveur et par compte sans stocker le jeton en clair. */
+function hash(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+async function cacheKey(path: string): Promise<string> {
+  const token = (await AsyncStorage.getItem('bremus.token').catch(() => null)) ?? '';
+  return `${CACHE_PREFIX}${hash(`${getServerUrl()}|${token}`)}:${path}`;
+}
+
+/** Efface toutes les réponses gardées pour le mode hors-ligne. */
+export async function clearApiCache() {
+  const keys = await AsyncStorage.getAllKeys();
+  await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith(CACHE_PREFIX)));
+}
+
+/** Charge une ressource de l'API, avec rechargement manuel et repli hors-ligne. */
 export function useApi<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!path);
+  /** Date (ISO) des données affichées quand elles viennent du cache hors-ligne, sinon null. */
+  const [offlineSince, setOfflineSince] = useState<string | null>(null);
   const pathRef = useRef(path);
-  pathRef.current = path;
 
   const reload = useCallback(async () => {
     const p = pathRef.current;
@@ -18,8 +42,29 @@ export function useApi<T>(path: string | null) {
       if (pathRef.current === p) {
         setData(result);
         setError(null);
+        setOfflineSince(null);
       }
+      void cacheKey(p)
+        .then((k) => AsyncStorage.setItem(k, JSON.stringify({ at: new Date().toISOString(), data: result })))
+        .catch(() => undefined);
     } catch (e) {
+      // Réseau injoignable (pas une erreur du serveur) : on ressort la dernière réponse connue.
+      if (e instanceof ApiError && e.status === 0) {
+        const cached = await cacheKey(p)
+          .then((k) => AsyncStorage.getItem(k))
+          .catch(() => null);
+        if (cached && pathRef.current === p) {
+          try {
+            const { at, data: old } = JSON.parse(cached) as { at: string; data: T };
+            setData(old);
+            setError(null);
+            setOfflineSince(at);
+            return;
+          } catch {
+            // cache illisible : on affiche l'erreur
+          }
+        }
+      }
       setError((e as Error).message);
     } finally {
       setLoading(false);
@@ -27,8 +72,16 @@ export function useApi<T>(path: string | null) {
   }, []);
 
   useEffect(() => {
+    pathRef.current = path;
     void reload();
   }, [path, reload]);
 
-  return { data, error, loading, reload, setData };
+  return { data, error, loading, reload, setData, offlineSince };
+}
+
+/** « Hors ligne — données du JJ/MM HH:MM » */
+export function offlineLabel(iso: string): string {
+  const d = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `Hors ligne — données du ${two(d.getDate())}/${two(d.getMonth() + 1)} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }

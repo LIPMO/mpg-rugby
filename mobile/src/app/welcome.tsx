@@ -1,10 +1,10 @@
 // Assistant de premier lancement (façon installation Windows) : bienvenue → serveur → tutoriel → c'est parti.
-import { useState } from 'react';
-import { Image, Platform, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ScrollView } from 'react-native';
 import { Button, Card, ErrorText, InfoBox, Input, P } from '../components/ui';
 import { StepView, TUTORIAL_STEPS } from '../features/tutorial';
+import { getPendingInvite } from '../features/ux';
 import { defaultServerUrl, normalizeServerUrl, testServer } from '../lib/api';
 import { useSession } from '../lib/session';
 import { colors, radius, spacing } from '../lib/theme';
@@ -18,6 +18,11 @@ export default function Welcome() {
   const [url, setUrl] = useState(serverUrl || defaultServerUrl());
   const [serverOk, setServerOk] = useState<boolean | null>(null);
   const [testing, setTesting] = useState(false);
+  // Arrivé par un lien d'invitation : on rappelle le code gardé de côté.
+  const [invite, setInvite] = useState<string | null>(null);
+  useEffect(() => {
+    void getPendingInvite().then(setInvite);
+  }, []);
 
   const step = STEPS[index];
   const isLast = index === STEPS.length - 1;
@@ -114,6 +119,9 @@ export default function Welcome() {
                 <P>☐ Le président lance la saison, puis aligne ton XV avant chaque journée</P>
                 <P style={{ marginBottom: 0 }}>☐ Savoure la troisième mi-temps 🍻</P>
               </Card>
+              {invite ? (
+                <InfoBox tone="success">📨 Tu as été invité dans une ligue (code {invite}) : connecte-toi ou crée ton compte, on t’y emmène directement.</InfoBox>
+              ) : null}
               <P muted>Tu pourras revoir ce tutoriel à tout moment dans Réglages → Tutoriel & règles.</P>
             </View>
           )}

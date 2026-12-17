@@ -1,9 +1,9 @@
 // Fiches joueurs et statistiques de ligue (calculées à partir des feuilles de match enregistrées).
 import { all, type Db, get } from '../db.ts';
 import { notFound } from '../errors.ts';
-import { RULES } from '../rules/constants.ts';
+import { type Position, RULES, SLOT_POSITIONS, STARTER_SLOTS } from '../rules/constants.ts';
 import type { MatchResult } from '../rules/scoring.ts';
-import { requireMembership } from './leagues.ts';
+import { requireMembership, standings } from './leagues.ts';
 
 const realPoints = (s: { tries: number; conversions: number; penalties: number; drop_goals: number }) =>
   s.tries * RULES.TRY_POINTS + s.conversions * RULES.CONVERSION_POINTS + s.penalties * RULES.PENALTY_POINTS + s.drop_goals * RULES.DROP_POINTS;
@@ -136,4 +136,369 @@ export function leagueStats(db: Db, userId: number, leagueId: number) {
     mvps: [...mvps.values()].sort((a, b) => b.gameweek - a.gameweek),
     records: { bestScore, biggestWin, mostTries },
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// v0.4 : équipe type, évolution du classement, records, classements individuels, managers, partage.
+// Tout est recalculé à partir des matchs joués (league_fixtures.details = MatchResult en JSON).
+// ---------------------------------------------------------------------------------------------
+
+export interface PlayedFixture {
+  id: number;
+  gameweek: number;
+  round: number;
+  home_member_id: number | null;
+  away_member_id: number | null;
+  home_team: string;
+  away_team: string;
+  home_score: number;
+  away_score: number;
+  home_points: number;
+  away_points: number;
+  home_tries: number;
+  away_tries: number;
+  result: MatchResult | null;
+}
+
+/** Matchs joués d'une ligue, dans l'ordre chronologique. */
+export function playedFixtures(db: Db, leagueId: number): PlayedFixture[] {
+  return all<Omit<PlayedFixture, 'result'> & { details: string | null }>(
+    db,
+    `SELECT f.id, f.gameweek, f.round, f.home_member_id, f.away_member_id, f.details,
+            f.home_score, f.away_score, f.home_points, f.away_points, f.home_tries, f.away_tries,
+            COALESCE(h.team_name,'Équipe supprimée') AS home_team, COALESCE(a.team_name,'Équipe supprimée') AS away_team
+       FROM league_fixtures f
+       LEFT JOIN league_members h ON h.id = f.home_member_id LEFT JOIN league_members a ON a.id = f.away_member_id
+      WHERE f.league_id = ? AND f.status = 'played' ORDER BY f.gameweek, f.id`,
+    [leagueId],
+  ).map(({ details, ...f }) => ({ ...f, result: details ? (JSON.parse(details) as MatchResult) : null }));
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+// --- 39. Équipe type de la journée -------------------------------------------------------------
+
+export interface TeamOfWeekPlayer {
+  slot: number;
+  playerId: number;
+  name: string;
+  position: Position;
+  club: string | null;
+  team: string;
+  memberId: number | null;
+  points: number;
+  rating: number | null;
+  realTries: number;
+  virtualTry: boolean;
+}
+
+/**
+ * Meilleur XV d'une journée parmi tous les joueurs alignés (ayant joué) de la ligue.
+ * Attribution gloutonne par points (puis note) : d'abord au poste principal de chaque numéro,
+ * puis aux postes secondaires acceptés (SLOT_POSITIONS) pour les numéros restés libres.
+ */
+export function bestXV(
+  candidates: Omit<TeamOfWeekPlayer, 'slot'>[],
+): TeamOfWeekPlayer[] {
+  const seen = new Set<number>();
+  const pool = [...candidates]
+    .sort((a, b) => b.points - a.points || (b.rating ?? 0) - (a.rating ?? 0) || a.playerId - b.playerId)
+    .filter((c) => (seen.has(c.playerId) ? false : (seen.add(c.playerId), true)));
+  const taken = new Set<number>();
+  const out = new Map<number, TeamOfWeekPlayer>();
+  for (const pass of [0, 1]) {
+    for (const c of pool) {
+      if (taken.has(c.playerId)) continue;
+      const slot = STARTER_SLOTS.find((s) =>
+        !out.has(s) && (pass === 0 ? SLOT_POSITIONS[s][0] === c.position : SLOT_POSITIONS[s].includes(c.position)),
+      );
+      if (slot === undefined) continue;
+      out.set(slot, { ...c, slot });
+      taken.add(c.playerId);
+    }
+  }
+  return [...out.values()].sort((a, b) => a.slot - b.slot);
+}
+
+export function teamOfTheWeek(db: Db, userId: number, leagueId: number, gameweek?: number) {
+  requireMembership(db, userId, leagueId);
+  const fixtures = playedFixtures(db, leagueId).filter((f) => f.result);
+  const gameweeks = [...new Set(fixtures.map((f) => f.gameweek))];
+  const gw = gameweek ?? gameweeks.at(-1) ?? null;
+  if (gw === null || !gameweeks.includes(gw)) return { gameweeks, gameweek: gw, players: [] as TeamOfWeekPlayer[], total: 0 };
+  const clubs = new Map(all<{ id: number; club: string }>(db, 'SELECT id, club FROM real_players').map((p) => [p.id, p.club]));
+  const candidates: Omit<TeamOfWeekPlayer, 'slot'>[] = [];
+  for (const f of fixtures.filter((x) => x.gameweek === gw)) {
+    for (const [side, team, memberId] of [
+      [f.result!.home, f.home_team, f.home_member_id],
+      [f.result!.away, f.away_team, f.away_member_id],
+    ] as const) {
+      for (const p of side.players) {
+        if (!p.playerId || !p.played || !p.position || p.slot > 15) continue;
+        candidates.push({
+          playerId: p.playerId, name: p.name, position: p.position, club: clubs.get(p.playerId) ?? null, team, memberId,
+          points: p.points, rating: p.rating, realTries: p.realTries, virtualTry: p.virtualTry,
+        });
+      }
+    }
+  }
+  const players = bestXV(candidates);
+  return { gameweeks, gameweek: gw, players, total: players.reduce((a, p) => a + p.points, 0) };
+}
+
+// --- 40. Évolution du classement journée par journée --------------------------------------------
+
+interface TableRow {
+  member_id: number;
+  team_name: string;
+  table_points: number;
+  points_for: number;
+  points_against: number;
+}
+
+function sortTable(rows: TableRow[]) {
+  return [...rows].sort(
+    (a, b) =>
+      b.table_points - a.table_points ||
+      b.points_for - b.points_against - (a.points_for - a.points_against) ||
+      b.points_for - a.points_for ||
+      a.team_name.localeCompare(b.team_name),
+  );
+}
+
+export function rankingHistory(db: Db, userId: number, leagueId: number) {
+  const { member } = requireMembership(db, userId, leagueId);
+  const members = all<{ id: number; team_name: string }>(db, 'SELECT id, team_name FROM league_members WHERE league_id = ? ORDER BY joined_at, id', [leagueId]);
+  const table = new Map<number, TableRow>(members.map((m) => [m.id, { member_id: m.id, team_name: m.team_name, table_points: 0, points_for: 0, points_against: 0 }]));
+  const series = new Map<number, { ranks: number[]; points: number[] }>(members.map((m) => [m.id, { ranks: [], points: [] }]));
+  const fixtures = playedFixtures(db, leagueId);
+  const gameweeks = [...new Set(fixtures.map((f) => f.gameweek))];
+  for (const gw of gameweeks) {
+    for (const f of fixtures.filter((x) => x.gameweek === gw)) {
+      for (const [id, pf, pa, pts] of [
+        [f.home_member_id, f.home_score, f.away_score, f.home_points],
+        [f.away_member_id, f.away_score, f.home_score, f.away_points],
+      ] as const) {
+        const row = id ? table.get(id) : undefined;
+        if (!row) continue;
+        row.points_for += pf;
+        row.points_against += pa;
+        row.table_points += pts;
+      }
+    }
+    sortTable([...table.values()]).forEach((row, i) => {
+      const s = series.get(row.member_id)!;
+      s.ranks.push(i + 1);
+      s.points.push(row.table_points);
+    });
+  }
+  return {
+    gameweeks,
+    teamCount: members.length,
+    myMemberId: member.id,
+    teams: members.map((m) => ({ member_id: m.id, team_name: m.team_name, ...series.get(m.id)! })),
+  };
+}
+
+// --- 41. Records de la ligue ---------------------------------------------------------------------
+
+export interface LeagueRecords {
+  bestScore: { team: string; score: number; gameweek: number; fixtureId: number } | null;
+  biggestWin: { winner: string; loser: string; score: string; margin: number; gameweek: number; fixtureId: number } | null;
+  bestPlayerMatch: { name: string; playerId: number; team: string; points: number; rating: number | null; gameweek: number; fixtureId: number } | null;
+  longestWinStreak: { team: string; memberId: number; count: number; fromGameweek: number; toGameweek: number } | null;
+  mostTries: { team: string; tries: number; realTries: number; virtualTries: number; gameweek: number; fixtureId: number } | null;
+}
+
+/** Calcul pur des records à partir des matchs joués (réutilisé par l'archive de saison). */
+export function computeRecords(fixtures: PlayedFixture[]): LeagueRecords {
+  const rec: LeagueRecords = { bestScore: null, biggestWin: null, bestPlayerMatch: null, longestWinStreak: null, mostTries: null };
+  const streaks = new Map<number, { team: string; count: number; from: number }>();
+  for (const f of fixtures) {
+    const sides = [
+      { team: f.home_team, memberId: f.home_member_id, score: f.home_score, opp: f.away_score, res: f.result?.home },
+      { team: f.away_team, memberId: f.away_member_id, score: f.away_score, opp: f.home_score, res: f.result?.away },
+    ];
+    for (const s of sides) {
+      if (!rec.bestScore || s.score > rec.bestScore.score) rec.bestScore = { team: s.team, score: s.score, gameweek: f.gameweek, fixtureId: f.id };
+      if (s.res) {
+        const tries = s.res.realTries + s.res.virtualTries;
+        if (!rec.mostTries || tries > rec.mostTries.tries) {
+          rec.mostTries = { team: s.team, tries, realTries: s.res.realTries, virtualTries: s.res.virtualTries, gameweek: f.gameweek, fixtureId: f.id };
+        }
+        for (const p of s.res.players) {
+          if (!p.playerId || !p.played) continue;
+          if (!rec.bestPlayerMatch || p.points > rec.bestPlayerMatch.points || (p.points === rec.bestPlayerMatch.points && (p.rating ?? 0) > (rec.bestPlayerMatch.rating ?? 0))) {
+            rec.bestPlayerMatch = { name: p.name, playerId: p.playerId, team: s.team, points: p.points, rating: p.rating, gameweek: f.gameweek, fixtureId: f.id };
+          }
+        }
+      }
+      if (s.memberId) {
+        const cur = streaks.get(s.memberId);
+        if (s.score > s.opp) {
+          const next = cur && cur.count > 0 ? { ...cur, count: cur.count + 1 } : { team: s.team, count: 1, from: f.gameweek };
+          streaks.set(s.memberId, next);
+          if (!rec.longestWinStreak || next.count > rec.longestWinStreak.count) {
+            rec.longestWinStreak = { team: s.team, memberId: s.memberId, count: next.count, fromGameweek: next.from, toGameweek: f.gameweek };
+          }
+        } else {
+          streaks.set(s.memberId, { team: s.team, count: 0, from: f.gameweek });
+        }
+      }
+    }
+    const margin = Math.abs(f.home_score - f.away_score);
+    if (margin > 0 && (!rec.biggestWin || margin > rec.biggestWin.margin)) {
+      const homeWon = f.home_score > f.away_score;
+      rec.biggestWin = {
+        winner: homeWon ? f.home_team : f.away_team,
+        loser: homeWon ? f.away_team : f.home_team,
+        score: homeWon ? `${f.home_score}–${f.away_score}` : `${f.away_score}–${f.home_score}`,
+        margin, gameweek: f.gameweek, fixtureId: f.id,
+      };
+    }
+  }
+  return rec;
+}
+
+export function leagueRecords(db: Db, userId: number, leagueId: number) {
+  requireMembership(db, userId, leagueId);
+  return computeRecords(playedFixtures(db, leagueId));
+}
+
+// --- 42. Classements individuels ------------------------------------------------------------------
+
+export interface LeaderRow {
+  playerId: number;
+  name: string;
+  position: Position | null;
+  team: string;
+  points: number;
+  appearances: number;
+  averageRating: number;
+  realTries: number;
+  virtualTries: number;
+  mvps: number;
+}
+
+/** Nombre de matchs minimum pour figurer au classement des notes. */
+export const MIN_MATCHES_FOR_RATING = 3;
+
+export function computeLeaders(fixtures: PlayedFixture[], limit = 10) {
+  const agg = new Map<string, LeaderRow & { ratingSum: number }>();
+  for (const f of fixtures) {
+    if (!f.result) continue;
+    let mvp: { key: string; points: number; rating: number } | null = null;
+    for (const [side, team] of [[f.result.home, f.home_team], [f.result.away, f.away_team]] as const) {
+      for (const p of side.players) {
+        if (!p.playerId || !p.played) continue;
+        const key = `${team}:${p.playerId}`;
+        const a = agg.get(key) ?? {
+          playerId: p.playerId, name: p.name, position: p.position, team, points: 0, appearances: 0, averageRating: 0,
+          ratingSum: 0, realTries: 0, virtualTries: 0, mvps: 0,
+        };
+        a.points += p.points;
+        a.appearances++;
+        a.ratingSum += p.rating ?? 0;
+        a.realTries += p.realTries;
+        a.virtualTries += p.virtualTry ? 1 : 0;
+        agg.set(key, a);
+        const r = p.rating ?? 0;
+        if (!mvp || p.points > mvp.points || (p.points === mvp.points && r > mvp.rating)) mvp = { key, points: p.points, rating: r };
+      }
+    }
+    // Homme du match : le plus de points (puis la meilleure note) des deux équipes.
+    if (mvp) agg.get(mvp.key)!.mvps++;
+  }
+  const list: LeaderRow[] = [...agg.values()].map(({ ratingSum, ...a }) => ({ ...a, averageRating: r2(ratingSum / a.appearances) }));
+  const top = (filter: (p: LeaderRow) => boolean, cmp: (a: LeaderRow, b: LeaderRow) => number) =>
+    list.filter(filter).sort((a, b) => cmp(a, b) || b.points - a.points || a.name.localeCompare(b.name)).slice(0, limit);
+  return {
+    minMatchesForRating: MIN_MATCHES_FOR_RATING,
+    scorers: top((p) => p.points > 0, (a, b) => b.points - a.points),
+    realTries: top((p) => p.realTries > 0, (a, b) => b.realTries - a.realTries),
+    virtualTries: top((p) => p.virtualTries > 0, (a, b) => b.virtualTries - a.virtualTries),
+    ratings: top((p) => p.appearances >= MIN_MATCHES_FOR_RATING, (a, b) => b.averageRating - a.averageRating),
+    mvps: top((p) => p.mvps > 0, (a, b) => b.mvps - a.mvps),
+  };
+}
+
+export function leagueLeaders(db: Db, userId: number, leagueId: number) {
+  requireMembership(db, userId, leagueId);
+  return computeLeaders(playedFixtures(db, leagueId));
+}
+
+// --- 44. Statistiques par manager -----------------------------------------------------------------
+
+type Outcome = 'V' | 'N' | 'D';
+interface MatchLine { fixtureId: number; gameweek: number; opponent: string; scored: number; conceded: number; outcome: Outcome }
+
+export function managerStats(db: Db, userId: number, leagueId: number) {
+  const { member } = requireMembership(db, userId, leagueId);
+  const members = all<{ id: number; team_name: string; username: string | null }>(
+    db,
+    'SELECT m.id, m.team_name, u.username FROM league_members m LEFT JOIN users u ON u.id = m.user_id WHERE m.league_id = ? ORDER BY m.joined_at, m.id',
+    [leagueId],
+  );
+  const fixtures = playedFixtures(db, leagueId);
+  const managers = members.map((m) => {
+    const matches: MatchLine[] = [];
+    for (const f of fixtures) {
+      const home = f.home_member_id === m.id;
+      if (!home && f.away_member_id !== m.id) continue;
+      const scored = home ? f.home_score : f.away_score;
+      const conceded = home ? f.away_score : f.home_score;
+      matches.push({
+        fixtureId: f.id, gameweek: f.gameweek, opponent: home ? f.away_team : f.home_team, scored, conceded,
+        outcome: scored > conceded ? 'V' : scored === conceded ? 'N' : 'D',
+      });
+    }
+    const last = matches.at(-1);
+    let streak: { outcome: Outcome; count: number } | null = null;
+    if (last) {
+      let count = 0;
+      for (let i = matches.length - 1; i >= 0 && matches[i].outcome === last.outcome; i--) count++;
+      streak = { outcome: last.outcome, count };
+    }
+    const byMargin = [...matches].sort((a, b) => b.scored - b.conceded - (a.scored - a.conceded) || b.scored - a.scored || a.gameweek - b.gameweek);
+    const n = matches.length;
+    return {
+      member_id: m.id,
+      team_name: m.team_name,
+      username: m.username,
+      played: n,
+      won: matches.filter((x) => x.outcome === 'V').length,
+      drawn: matches.filter((x) => x.outcome === 'N').length,
+      lost: matches.filter((x) => x.outcome === 'D').length,
+      /** 5 derniers résultats, du plus ancien au plus récent. */
+      form: matches.slice(-5).map((x) => x.outcome),
+      streak,
+      averageFor: n ? r2(matches.reduce((a, x) => a + x.scored, 0) / n) : 0,
+      averageAgainst: n ? r2(matches.reduce((a, x) => a + x.conceded, 0) / n) : 0,
+      best: byMargin[0] ?? null,
+      worst: n ? byMargin[n - 1] : null,
+    };
+  });
+  return { myMemberId: member.id, managers };
+}
+
+// --- 45. Partage du classement ----------------------------------------------------------------------
+
+export function standingsShareText(db: Db, userId: number, leagueId: number) {
+  const { league } = requireMembership(db, userId, leagueId);
+  const table = standings(db, leagueId);
+  const lastGw = get<{ gw: number | null }>(db, "SELECT MAX(gameweek) AS gw FROM league_fixtures WHERE league_id = ? AND status = 'played'", [leagueId])!.gw;
+  const medals = ['🥇', '🥈', '🥉'];
+  const head =
+    league.status === 'finished'
+      ? `🏆 ${league.name} — classement final`
+      : lastGw
+        ? `🏉 ${league.name} — classement après la J${lastGw}`
+        : `🏉 ${league.name} — classement`;
+  const lines = table.map((s, i) => {
+    const diff = s.points_for - s.points_against;
+    const rank = medals[i] ?? `${i + 1}.`;
+    return `${rank} ${s.team_name} — ${s.table_points} pts (${s.won}V ${s.drawn}N ${s.lost}D, ${diff > 0 ? '+' : ''}${diff})`;
+  });
+  const tail = league.status === 'finished' && table[0] ? `\n\n🍾 ${table[0].team_name} soulève le Brémus !` : '';
+  return { text: `${head}\n\n${lines.join('\n')}${tail}\n\nEnvoyé depuis Mon Brémus 🍺` };
 }
