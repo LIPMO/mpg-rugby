@@ -15,6 +15,8 @@ Tout ce qui peut être préparé à l'avance l'est déjà dans le dépôt :
 | Envoi automatique des mises à jour | GitHub → Google Play (étape 9, facultatif) |
 
 > ❓ **Un outil peut-il tout faire à ma place ?** Non, pas entièrement. Google exige que **toi** tu crées le compte développeur (paiement et pièce d'identité), que tu valides les déclarations légales et que tu appuies sur « Publier ». Aucun outil ne peut le faire à ta place, et c'est voulu. Par contre, une fois le premier envoi fait à la main, **GitHub peut envoyer chaque nouvelle version sur Google Play tout seul** (étape 9).
+>
+> 🤖 **Claude Desktop peut faire les clics pour toi** dans la Play Console (formulaires, fiche, envoi de l'AAB) : utilise le prompt de [PROMPT-CLAUDE-DESKTOP.md](PROMPT-CLAUDE-DESKTOP.md).
 
 ---
 
