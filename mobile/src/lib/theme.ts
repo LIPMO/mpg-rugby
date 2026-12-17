@@ -1,24 +1,87 @@
-// Identité visuelle Mon Brémus (thème sombre)
+// Identité visuelle Mon Brémus : « Le Comptoir » (voir docs/DESIGN.md).
+// Bois sombre, lumière ambrée, verre dépoli façon Apple.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform, type ViewStyle } from 'react-native';
 import { useSyncExternalStore } from 'react';
 
 export const colors = {
-  bg: '#0f172a',
-  card: '#1e293b',
-  cardAlt: '#273449',
-  border: '#334155',
-  accent: '#38bdf8',
-  success: '#22c55e',
-  danger: '#dc2626',
-  warning: '#f59e0b',
-  gold: '#eab308',
-  text: '#f1f5f9',
-  muted: '#94a3b8',
-  faint: '#64748b',
+  bg: '#120c09',
+  bg2: '#1c120d',
+  header: '#1a110c',
+  card: 'rgba(255,240,220,0.07)',
+  cardAlt: 'rgba(255,240,220,0.12)',
+  border: 'rgba(255,230,200,0.14)',
+  borderStrong: 'rgba(255,230,200,0.26)',
+  field: 'rgba(0,0,0,0.28)',
+  accent: '#f5a524',
+  amber: '#f5a524',
+  amberSoft: '#ffcf7a',
+  onAccent: '#2a1607',
+  saucisson: '#b4232c',
+  rose: '#e8a0a0',
+  table: '#1f6f4a',
+  tableLine: '#e8f1ea',
+  success: '#4ade80',
+  danger: '#ef4444',
+  warning: '#fbbf24',
+  gold: '#f5c451',
+  text: '#fbf1e3',
+  muted: '#c9b49c',
+  faint: '#8a7562',
+  overlay: 'rgba(10,6,4,0.72)',
 };
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
-export const radius = { sm: 6, md: 10, lg: 16 };
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+export const radius = { sm: 12, md: 18, lg: 22, pill: 999 };
+
+export const fonts = {
+  family: Platform.select({
+    web: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Segoe UI", Roboto, sans-serif',
+    default: undefined,
+  }),
+};
+
+/** Éclaircit / assombrit une couleur hexadécimale (#rrggbb). amount entre -1 et 1. */
+export function shade(hex: string, amount: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) =>
+    Math.round(amount >= 0 ? c + (255 - c) * amount : c * (1 + amount)),
+  );
+  return `#${ch.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Couleur avec transparence (#rrggbb + alpha 0–1). */
+export function alpha(hex: string, a: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  return `#${m[1]}${Math.round(a * 255).toString(16).padStart(2, '0')}`;
+}
+
+/** Matière « verre » : sur le web le flou d'arrière-plan, sur Android un voile chaud. */
+export function glass(strong = false): ViewStyle {
+  const base: ViewStyle = {
+    backgroundColor: Platform.OS === 'web' ? (strong ? colors.cardAlt : colors.card) : strong ? 'rgba(58,40,30,0.78)' : 'rgba(46,31,23,0.72)',
+    borderWidth: 1,
+    borderColor: colors.border,
+  };
+  if (Platform.OS === 'web') {
+    Object.assign(base, {
+      backdropFilter: 'blur(24px) saturate(160%)',
+      WebkitBackdropFilter: 'blur(24px) saturate(160%)',
+      boxShadow: '0 10px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08)',
+    });
+  } else {
+    Object.assign(base, { shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 6 });
+  }
+  return base;
+}
+
+/** Fond des fenêtres posées sur un voile sombre (sheets, modales). */
+export function panel(): ViewStyle {
+  return { ...glass(true), backgroundColor: Platform.OS === 'web' ? 'rgba(40,27,19,0.86)' : '#24170f' };
+}
 
 // ---------------------------------------------------------------------------
 // Réglages d'affichage (taille du texte, couleur d'accent, animations réduites).
@@ -27,14 +90,14 @@ export const radius = { sm: 6, md: 10, lg: 16 };
 // tout de suite utilisent le hook `useDisplaySettings()`.
 // ---------------------------------------------------------------------------
 
-export const DEFAULT_ACCENT = '#38bdf8';
+export const DEFAULT_ACCENT = '#f5a524';
 
 /** Les 4 couleurs d'accent proposées dans les réglages. */
 export const ACCENT_CHOICES: { value: string; label: string }[] = [
-  { value: DEFAULT_ACCENT, label: 'Ciel' },
-  { value: '#22c55e', label: 'Pelouse' },
-  { value: '#f97316', label: 'Mandarine' },
-  { value: '#e879f9', label: 'Fuchsia' },
+  { value: DEFAULT_ACCENT, label: 'Ambre' },
+  { value: '#f0616d', label: 'Saucisson' },
+  { value: '#34d399', label: 'Table' },
+  { value: '#7dd3fc', label: 'Pastis' },
 ];
 
 export type TextSize = 'normal' | 'large';

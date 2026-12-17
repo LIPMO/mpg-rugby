@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 const SKINS = ['#f5d0b0', '#eab38a', '#d99a6c', '#b97a4d', '#8d5a36', '#6b4226'];
 const HAIRS = ['#1c1917', '#3f2a1d', '#6b4423', '#c9a15a', '#a0442a', '#8b8b8b'];
-const BACKS = ['#334155', '#1e3a5f', '#3b2f4a', '#2f4a3b', '#4a3b2f', '#3a3f4b'];
+const BACKS = ['#4a3426', '#3a2a22', '#3b2f4a', '#2f4a3b', '#5a3a26', '#43332a'];
 
 function hash(s: string) {
   let h = 2166136261;

@@ -11,7 +11,7 @@ import { TransfersSection } from '../mercato/TransfersSection';
 import { api } from '../../lib/api';
 import { confirm, notify } from '../../lib/dialog';
 import { playerName, POSITION_LABELS } from '../../lib/rules';
-import { colors, spacing } from '../../lib/theme';
+import { colors, panel, spacing } from '../../lib/theme';
 import type { LeagueDetail, MercatoState, Player } from '../../lib/types';
 import { useApi } from '../../lib/useApi';
 
@@ -251,10 +251,10 @@ export function BidModal({
 
   return (
     <Modal visible={!!player} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: '#000a', justifyContent: 'center', padding: spacing.lg }}>
+      <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: spacing.lg }}>
         <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center' }}>
           {player ? (
-            <Card>
+            <Card style={panel()}>
               <H2>
                 {player.first_name} {player.last_name}
               </H2>

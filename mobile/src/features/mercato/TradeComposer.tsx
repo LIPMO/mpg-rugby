@@ -4,7 +4,7 @@ import { Modal, ScrollView, Text, View } from 'react-native';
 import { Button, Card, ErrorText, H2, Input, Loading, P, Row, Segmented } from '../../components/ui';
 import { api } from '../../lib/api';
 import { playerName } from '../../lib/rules';
-import { colors, spacing } from '../../lib/theme';
+import { colors, panel, spacing } from '../../lib/theme';
 import type { LeagueDetail, RosterPlayer } from '../../lib/types';
 import type { Trade } from '../../lib/types-mercato';
 import { useApi } from '../../lib/useApi';
@@ -77,9 +77,9 @@ export function TradeComposer({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: '#000a', justifyContent: 'center', padding: spacing.lg }}>
+      <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: spacing.lg }}>
         <View style={{ width: '100%', maxWidth: 560, maxHeight: '92%', alignSelf: 'center' }}>
-          <Card style={{ flexShrink: 1 }}>
+          <Card style={{ ...panel(), flexShrink: 1 }}>
             <ScrollView keyboardShouldPersistTaps="handled">
               <H2>🤝 Proposer un échange</H2>
               {others.length === 0 ? <P muted>Personne d’autre dans la ligue pour l’instant.</P> : null}

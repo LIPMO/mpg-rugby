@@ -88,7 +88,7 @@ export function RankingChart({ leagueId }: { leagueId: number }) {
             <>
               {/* Lignes de rang (1er en haut) */}
               {Array.from({ length: data.teamCount }, (_, i) => i + 1).map((r) => (
-                <View key={r} pointerEvents="none" style={{ position: 'absolute', left: PAD.left, right: PAD.right, top: y(r), borderTopWidth: 1, borderColor: r === 1 ? '#eab30855' : colors.border }}>
+                <View key={r} pointerEvents="none" style={{ position: 'absolute', left: PAD.left, right: PAD.right, top: y(r), borderTopWidth: 1, borderColor: r === 1 ? 'rgba(245,197,81,0.33)' : colors.border }}>
                   <Text style={{ position: 'absolute', left: -PAD.left + 2, top: -8, width: PAD.left - 6, textAlign: 'right', color: r === 1 ? colors.gold : colors.faint, fontSize: 11, fontWeight: '700' }}>
                     {r === 1 ? '1er' : `${r}e`}
                   </Text>

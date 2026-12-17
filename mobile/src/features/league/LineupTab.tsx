@@ -4,7 +4,7 @@ import { Button, Card, ErrorText, H2, InfoBox, Loading, P, Row, Segmented } from
 import { api } from '../../lib/api';
 import { confirm, notify } from '../../lib/dialog';
 import { CARD_INFO, formatDate, playerName, POSITION_LABELS, SLOT_NAMES, SLOT_POSITIONS } from '../../lib/rules';
-import { colors, radius, spacing } from '../../lib/theme';
+import { colors, panel, radius, spacing } from '../../lib/theme';
 import type { CardId, LeagueDetail, LineupState, RosterPlayer } from '../../lib/types';
 import type { LineupInsights, LineupTemplate, LineupWarning } from '../../lib/types-matchs';
 import { useApi } from '../../lib/useApi';
@@ -325,8 +325,8 @@ export function LineupTab({ detail }: { detail: LeagueDetail }) {
       {!locked ? <Button title={dirty || l.inherited ? '💾 Enregistrer ma compo' : 'Compo enregistrée ✓'} onPress={save} loading={saving} variant={dirty || l.inherited ? 'success' : 'secondary'} /> : null}
 
       <Modal visible={picking !== null} transparent animationType="slide" onRequestClose={() => setPicking(null)}>
-        <View style={{ flex: 1, backgroundColor: '#000a', justifyContent: 'flex-end' }}>
-          <View style={{ backgroundColor: colors.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '80%', width: '100%', maxWidth: 760, alignSelf: 'center', padding: spacing.lg }}>
+        <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
+          <View style={{ ...panel(), borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '80%', width: '100%', maxWidth: 760, alignSelf: 'center', padding: spacing.lg }}>
             {picking !== null ? (
               <>
                 <H2>
@@ -407,7 +407,7 @@ function Countdown({ lockAt, onLocked }: { lockAt: string; onLocked: () => void 
     return (
       <View accessibilityRole="alert" style={{ backgroundColor: colors.danger, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.xs }}>
         <Text style={{ color: '#fff', fontWeight: '900' }}>⏰ Plus que {text} avant le verrouillage !</Text>
-        <Text style={{ color: '#fee2e2', fontSize: 12 }}>Enregistre ta compo avant le coup d’envoi ({formatDate(lockAt)}).</Text>
+        <Text style={{ color: '#ffd9d4', fontSize: 12 }}>Enregistre ta compo avant le coup d’envoi ({formatDate(lockAt)}).</Text>
       </View>
     );
   }
@@ -496,7 +496,7 @@ function TemplatesCard({
           placeholder="Nom du modèle"
           placeholderTextColor={colors.faint}
           accessibilityLabel="Nom du modèle de compo"
-          style={{ flex: 1, minWidth: 150, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, color: colors.text, paddingHorizontal: spacing.md, paddingVertical: 8, fontSize: 15 }}
+          style={{ flex: 1, minWidth: 150, backgroundColor: colors.field, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, color: colors.text, paddingHorizontal: spacing.md, paddingVertical: 8, fontSize: 15 }}
         />
         <Button title="💾 Garder cette compo" small onPress={saveTemplate} loading={busy} disabled={!name.trim() || full} />
       </View>

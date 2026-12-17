@@ -73,7 +73,7 @@ export function StandingsTab({ detail, reload }: { detail: LeagueDetail; reload:
               alignItems: 'center',
               paddingVertical: 10,
               paddingHorizontal: spacing.sm,
-              backgroundColor: s.member_id === me.id ? '#0c4a6e55' : 'transparent',
+              backgroundColor: s.member_id === me.id ? 'rgba(245,165,36,0.12)' : 'transparent',
               borderRadius: 8,
             }}
           >

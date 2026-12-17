@@ -1,8 +1,9 @@
 // Écran d'une ligue, avec ses onglets.
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { ErrorText, Loading, Screen, Segmented } from '../../components/ui';
+import { Text, View } from 'react-native';
+import { LeagueEmblem } from '../../components/LeagueEmblem';
+import { Badge, ErrorText, Loading, Screen, Segmented } from '../../components/ui';
 import { ChatTab } from '../../features/league/ChatTab';
 import { FixturesTab } from '../../features/league/FixturesTab';
 import { LineupTab } from '../../features/league/LineupTab';
@@ -11,7 +12,8 @@ import { StandingsTab } from '../../features/league/StandingsTab';
 import { StatsTab } from '../../features/stats/StatsTab';
 import { TeamTab } from '../../features/league/TeamTab';
 import { getSeen } from '../../lib/seen';
-import { spacing } from '../../lib/theme';
+import { STATUS_LABEL } from '../../lib/rules';
+import { colors, glass, radius, spacing } from '../../lib/theme';
 import type { LeagueDetail } from '../../lib/types';
 import { useApi } from '../../lib/useApi';
 import { useSession } from '../../lib/session';
@@ -55,6 +57,19 @@ export default function LeagueScreen() {
       <OfflineBanner since={detail.offlineSince} />
       {d ? (
         <>
+          <View style={[glass(true), { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md }]}>
+            <LeagueEmblem name={d.league.name} size={52} />
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={{ color: colors.text, fontSize: 20, fontWeight: '900', letterSpacing: -0.3 }}>
+                {d.league.name}
+              </Text>
+              <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>
+                {d.me.team_name} · {d.members.length}/{d.league.max_members} managers
+                {d.nextGameweek ? ` · J${d.nextGameweek.number}` : ''}
+              </Text>
+            </View>
+            <Badge label={STATUS_LABEL[d.league.status].label} color={STATUS_LABEL[d.league.status].color} />
+          </View>
           <Segmented<Tab>
             value={current}
             onChange={setTab}

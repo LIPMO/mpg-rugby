@@ -227,7 +227,7 @@ function IdentityEditor({ leagueId, current, onSaved }: { leagueId: number; curr
         placeholder="Ex. « Jamais sans mon pilier »"
         placeholderTextColor={colors.faint}
         style={{
-          backgroundColor: colors.bg,
+          backgroundColor: colors.field,
           color: colors.text,
           borderWidth: 1,
           borderColor: colors.border,

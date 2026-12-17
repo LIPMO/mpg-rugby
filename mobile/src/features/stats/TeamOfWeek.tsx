@@ -1,6 +1,7 @@
 // 39. Équipe type de la journée : le meilleur XV de la ligue, affiché sur une pelouse (lecture seule).
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Card, ErrorText, H2, Loading, P } from '../../components/ui';
 import { SLOT_NAMES, ratingColor } from '../../lib/rules';
@@ -35,7 +36,7 @@ function Token({ slot, p, leagueId }: { slot: number; p?: TeamOfWeekPlayer; leag
         label={p ? undefined : '–'}
         labelSize={15}
         borderStyle={p ? 'solid' : 'dashed'}
-        borderColor={p ? '#ffffff' : '#ffffff77'}
+        borderColor={p ? '#ffffff' : 'rgba(255,247,234,0.47)'}
       >
         {p ? (
           <View
@@ -75,11 +76,11 @@ function Token({ slot, p, leagueId }: { slot: number; p?: TeamOfWeekPlayer; leag
           <Text style={{ color: colors.bg, fontSize: 10, fontWeight: '900' }}>{slot}</Text>
         </View>
       </PlayerAvatar>
-      <Text numberOfLines={1} style={{ marginTop: 5, color: '#fff', fontSize: 11, fontWeight: '700', maxWidth: 78, textShadowColor: '#000c', textShadowRadius: 3 }}>
+      <Text numberOfLines={1} style={{ marginTop: 5, color: '#fff', fontSize: 11, fontWeight: '700', maxWidth: 78, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 3 }}>
         {p ? lastName(p.name) : SLOT_NAMES[slot] ?? ''}
       </Text>
       {p ? (
-        <Text numberOfLines={1} style={{ color: '#e2e8f0cc', fontSize: 9, maxWidth: 78, textShadowColor: '#000c', textShadowRadius: 3 }}>
+        <Text numberOfLines={1} style={{ color: 'rgba(255,247,234,0.78)', fontSize: 9, maxWidth: 78, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 3 }}>
           {p.team}
         </Text>
       ) : null}
@@ -110,7 +111,7 @@ export function TeamOfWeek({ leagueId }: { leagueId: number }) {
               accessibilityLabel={`Journée ${gw}`}
               style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: active ? colors.accent : colors.cardAlt }}
             >
-              <Text style={{ color: active ? colors.bg : colors.text, fontWeight: '700' }}>J{gw}</Text>
+              <Text style={{ color: active ? colors.onAccent : colors.text, fontWeight: '700' }}>J{gw}</Text>
             </Pressable>
           );
         })}
@@ -120,9 +121,9 @@ export function TeamOfWeek({ leagueId }: { leagueId: number }) {
         style={{
           borderRadius: radius.lg,
           overflow: 'hidden',
-          backgroundColor: '#166534',
-          borderWidth: 3,
-          borderColor: '#ffffff66',
+          backgroundColor: '#1d6b40',
+          borderWidth: 1,
+          borderColor: 'rgba(255,247,234,0.22)',
           paddingVertical: spacing.lg,
           width: '100%',
           maxWidth: 560,
@@ -130,9 +131,11 @@ export function TeamOfWeek({ leagueId }: { leagueId: number }) {
           marginBottom: spacing.md,
         }}
       >
+        <LinearGradient pointerEvents="none" colors={['#2a8a52', '#1f7444', '#185c37']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
         {Array.from({ length: 10 }, (_, i) => (
-          <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: `${i * 10}%`, height: '10%', backgroundColor: i % 2 ? '#15803d' : '#166534' }} />
+          <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: `${i * 10}%`, height: '10%', backgroundColor: i % 2 ? 'rgba(255,255,255,0.045)' : 'transparent' }} />
         ))}
+        <LinearGradient pointerEvents="none" colors={['rgba(255,236,200,0.16)', 'transparent']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '35%' }} />
         {ROWS.map((row, i) => (
           <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-evenly', marginBottom: spacing.md }}>
             {row.map((slot) => (
@@ -140,7 +143,7 @@ export function TeamOfWeek({ leagueId }: { leagueId: number }) {
             ))}
           </View>
         ))}
-        <Text style={{ alignSelf: 'center', color: '#fff', fontWeight: '900', fontSize: 16, textShadowColor: '#000c', textShadowRadius: 3 }}>
+        <Text style={{ alignSelf: 'center', color: '#fff', fontWeight: '900', fontSize: 16, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 3 }}>
           Total : {data.total} pts
         </Text>
       </View>

@@ -1,10 +1,10 @@
 // Bandeau « nouvelle version de l'APK disponible » (Android uniquement : sur le web, le site est toujours à jour).
-import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import { api } from '../lib/api';
+import { installedAppVersion } from '../lib/appVersion';
 import { PLAY_STORE } from '../lib/canal';
-import { colors, radius, spacing } from '../lib/theme';
+import { alpha, colors, radius, spacing } from '../lib/theme';
 
 interface AppVersion {
   latest: { version: string; apkUrl: string | null; releaseUrl: string } | null;
@@ -23,7 +23,7 @@ export function compareVersions(a: string, b: string) {
 
 export function UpdateBanner() {
   const [latest, setLatest] = useState<AppVersion['latest']>(null);
-  const current = Constants.expoConfig?.version ?? '0.0.0';
+  const current = installedAppVersion();
 
   useEffect(() => {
     if (Platform.OS !== 'android' || PLAY_STORE) return;
@@ -37,8 +37,8 @@ export function UpdateBanner() {
     <Pressable onPress={() => void Linking.openURL(latest.apkUrl ?? latest.releaseUrl)}>
       <View
         style={{
-          backgroundColor: '#14532d',
-          borderColor: colors.success,
+          backgroundColor: alpha(colors.success, 0.12),
+          borderColor: alpha(colors.success, 0.45),
           borderWidth: 1,
           borderRadius: radius.md,
           padding: spacing.md,
@@ -46,7 +46,7 @@ export function UpdateBanner() {
         }}
       >
         <Text style={{ color: colors.text, fontWeight: '800' }}>⬆️ Mise à jour {latest.version} disponible</Text>
-        <Text style={{ color: '#bbf7d0', fontSize: 13, marginTop: 2 }}>
+        <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>
           Tu as la {current}. Touche ici pour télécharger le nouvel APK, puis installe-le par-dessus (tes données sont gardées).
         </Text>
       </View>

@@ -1,11 +1,11 @@
 // Mode développeur (admin du serveur) : vérifier les mises à jour sur GitHub et mettre à jour le jeu.
 // Débloqué en touchant 7 fois « Version x.y.z » dans les réglages, puis en entrant la clé admin.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Text } from 'react-native';
 import { Button, Card, ErrorText, H2, InfoBox, Input, P, Row } from '../components/ui';
 import { compareVersions } from '../components/UpdateBanner';
+import { installedAppVersion } from '../lib/appVersion';
 import { api, getServerUrl } from '../lib/api';
 import { PLAY_STORE } from '../lib/canal';
 import { colors, fs } from '../lib/theme';
@@ -139,7 +139,7 @@ export function DevSettings({ onClose }: { onClose: () => void }) {
     );
   }
 
-  const appVersion = Constants.expoConfig?.version ?? '0.0.0';
+  const appVersion = installedAppVersion();
   const newApp = state?.appli && compareVersions(state.appli.version, appVersion) > 0 ? state.appli : null;
   const shortSha = (s?: string | null) => (s ? s.slice(0, 7) : '—');
 

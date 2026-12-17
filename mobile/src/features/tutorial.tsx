@@ -1,7 +1,7 @@
 // Contenu du tutoriel : utilisé par l'assistant de 1er lancement et par l'écran « Tutoriel & règles ».
 import { Text, View } from 'react-native';
 import { CARD_INFO } from '../lib/rules';
-import { colors, spacing } from '../lib/theme';
+import { colors, glass, radius, spacing } from '../lib/theme';
 import type { CardId } from '../lib/types';
 
 export interface TutorialStep {
@@ -101,15 +101,17 @@ export function CardsList() {
 export function StepView({ step }: { step: TutorialStep }) {
   return (
     <View>
-      <Text style={{ fontSize: 48, textAlign: 'center', marginBottom: spacing.sm }}>{step.emoji}</Text>
-      <Text style={{ color: colors.text, fontSize: 24, fontWeight: '800', textAlign: 'center', marginBottom: spacing.lg }}>{step.title}</Text>
-      {step.points.map((p) => (
-        <View key={p} style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
-          <Text style={{ color: colors.accent, fontSize: 16 }}>•</Text>
-          <Text style={{ color: colors.text, fontSize: 16, lineHeight: 23, flex: 1 }}>{p}</Text>
-        </View>
-      ))}
-      {step.title.includes('cartes') ? <CardsList /> : null}
+      <Text style={{ fontSize: 52, textAlign: 'center', marginTop: spacing.lg, marginBottom: spacing.sm }}>{step.emoji}</Text>
+      <Text style={{ color: colors.text, fontSize: 28, fontWeight: '900', textAlign: 'center', marginBottom: spacing.lg, letterSpacing: -0.4 }}>{step.title}</Text>
+      <View style={[glass(), { borderRadius: radius.lg, padding: spacing.lg }]}>
+        {step.points.map((p) => (
+          <View key={p} style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
+            <Text style={{ color: colors.accent, fontSize: 16 }}>●</Text>
+            <Text style={{ color: colors.text, fontSize: 16, lineHeight: 23, flex: 1 }}>{p}</Text>
+          </View>
+        ))}
+        {step.title.includes('cartes') ? <CardsList /> : null}
+      </View>
     </View>
   );
 }

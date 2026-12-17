@@ -5,10 +5,10 @@ import { router } from 'expo-router';
 import qrcodeGenerator from 'qrcode-generator';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
-import { Button, H2, P, Row, styles as uiStyles } from '../components/ui';
+import { Button, H2, haptic, P, Row, styles as uiStyles } from '../components/ui';
 import { notify } from '../lib/dialog';
 import { HELP, type HelpScreen } from '../lib/help';
-import { colors, type DisplaySettings, fs, LARGE_TEXT_SCALE, onDisplayApply, radius, spacing, useDisplaySettings } from '../lib/theme';
+import { colors, type DisplaySettings, fs, glass, LARGE_TEXT_SCALE, onDisplayApply, radius, spacing, useDisplaySettings } from '../lib/theme';
 import { offlineLabel } from '../lib/useApi';
 
 // ---------------------------------------------------------------------------
@@ -68,10 +68,10 @@ export function OfflineBanner({ since }: { since: string | null | undefined }) {
   return (
     <View
       accessibilityRole="alert"
-      style={{ backgroundColor: '#422006', borderColor: colors.warning, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm, marginBottom: spacing.md }}
+      style={{ backgroundColor: 'rgba(251,191,36,0.12)', borderColor: 'rgba(251,191,36,0.45)', borderWidth: 1, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md }}
     >
-      <Text style={{ color: '#fde68a', fontSize: fs(13), fontWeight: '700' }}>📡 {offlineLabel(since)}</Text>
-      <Text style={{ color: '#fde68a', fontSize: fs(12) }}>Tire vers le bas pour réessayer quand tu as du réseau.</Text>
+      <Text style={{ color: colors.amberSoft, fontSize: fs(13), fontWeight: '700' }}>📡 {offlineLabel(since)}</Text>
+      <Text style={{ color: colors.muted, fontSize: fs(12) }}>Tire vers le bas pour réessayer quand tu as du réseau.</Text>
     </View>
   );
 }
@@ -82,12 +82,25 @@ export function OfflineBanner({ since }: { since: string | null | undefined }) {
 
 export function HeaderIcon({ label, onPress, children, badge }: { label: string; onPress: () => void; children: ReactNode; badge?: number }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress} style={{ paddingHorizontal: 6 }}>
-      <Text style={{ color: colors.text, fontSize: 20 }}>{children}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      onPress={() => {
+        haptic();
+        onPress();
+      }}
+      style={({ pressed }) => [
+        { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginHorizontal: 2 },
+        glass(true),
+        pressed && { transform: [{ scale: 0.92 }] },
+      ]}
+    >
+      <Text style={{ color: colors.text, fontSize: 17 }}>{children}</Text>
       {badge ? (
         <View
           style={{
-            position: 'absolute', top: -4, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.danger,
+            position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.saucisson,
             alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
           }}
         >
@@ -103,10 +116,20 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
   const { reduceMotion } = useDisplaySettings();
   return (
     <Modal visible={visible} transparent animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Fermer" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: spacing.lg }}>
+      <Pressable accessibilityLabel="Fermer" onPress={onClose} style={[{ flex: 1, backgroundColor: 'rgba(10,6,4,0.62)', justifyContent: 'center', padding: spacing.lg }, Platform.OS === 'web' && ({ backdropFilter: 'blur(6px)' } as object)]}>
         <Pressable
           onPress={() => undefined}
-          style={{ backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, maxHeight: '90%', width: '100%', maxWidth: 520, alignSelf: 'center' }}
+          style={[
+            glass(true),
+            {
+              backgroundColor: Platform.OS === 'web' ? 'rgba(40,27,19,0.82)' : '#24170f',
+              borderRadius: radius.lg,
+              maxHeight: '90%',
+              width: '100%',
+              maxWidth: 520,
+              alignSelf: 'center',
+            },
+          ]}
         >
           <ScrollView contentContainerStyle={{ padding: spacing.lg }}>{children}</ScrollView>
         </Pressable>

@@ -1,14 +1,15 @@
 // Réglages : compte, serveur, tutoriel, pages légales, déconnexion, suppression du compte.
-import { router, Stack } from 'expo-router';
-import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
-import { Button, Card, Checkbox, ErrorText, H2, InfoBox, Input, P, Row, Screen, Segmented } from '../components/ui';
+import { Button, Card, Checkbox, ErrorText, H2, InfoBox, Input, P, RoleBadge, Row, Screen, Segmented, UserAvatar } from '../components/ui';
+import { isStaff } from '../lib/community';
 import { HelpButton } from '../features/ux';
 import { ChangePasswordForm } from '../features/ChangePassword';
 import { NotificationSettings } from '../features/NotificationSettings';
 import { DevSettings, hasDevKey, useDevUnlock } from '../features/DevSettings';
 import { api } from '../lib/api';
+import { installedAppVersion } from '../lib/appVersion';
 import { confirm, notify } from '../lib/dialog';
 import { useSession } from '../lib/session';
 import { ACCENT_CHOICES, colors, fs, radius, setDisplaySettings, spacing, type TextSize, useDisplaySettings } from '../lib/theme';
@@ -49,12 +50,25 @@ export default function Settings() {
   }
 
   return (
-    <Screen>
-      <Stack.Screen options={{ headerRight: () => <HelpButton screen="settings" /> }} />
-      <Card>
-        <H2>Mon compte</H2>
-        <P>👤 {user?.username}</P>
-        <Button title="Se déconnecter" variant="secondary" onPress={signOut} />
+    <Screen title="Réglages" subtitle="Ton coin du comptoir" right={<HelpButton screen="settings" />}>
+      <Card strong>
+        <Row>
+          <UserAvatar name={user?.username ?? '?'} size={56} />
+          <View style={{ flex: 1 }}>
+            <Row style={{ gap: 6 }}>
+              <Text style={{ color: colors.text, fontSize: fs(20), fontWeight: '800', letterSpacing: -0.3 }}>{user?.username}</Text>
+              <RoleBadge role={user?.role} />
+            </Row>
+            <Text style={{ color: colors.muted, fontSize: fs(13), marginTop: 2 }}>
+              Au comptoir depuis {user?.created_at ? new Date(user.created_at.includes('T') ? user.created_at : `${user.created_at.replace(' ', 'T')}Z`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : '—'}
+            </Text>
+          </View>
+        </Row>
+        <Row style={{ marginTop: spacing.md }}>
+          {user ? <Button title="👤 Mon profil" variant="secondary" small onPress={() => router.push(`/profil/${user.id}`)} style={{ flex: 1 }} /> : null}
+          <Button title="Se déconnecter" variant="ghost" small onPress={signOut} style={{ flex: 1 }} />
+        </Row>
+        {isStaff(user, 'chat.moderate') ? <Button title="🛡️ Modération du Bar" variant="secondary" onPress={() => router.push('/moderation')} style={{ marginTop: spacing.sm }} /> : null}
       </Card>
 
       <Card>
@@ -86,7 +100,7 @@ export default function Settings() {
           Top 14.
         </P>
         <Pressable onPress={onVersionTap} accessibilityLabel="Version de l’appli">
-          <P muted style={{ fontSize: 12 }}>Version {Constants.expoConfig?.version ?? '—'}</P>
+          <P muted style={{ fontSize: 12 }}>Version {installedAppVersion()}</P>
         </Pressable>
       </Card>
 
@@ -106,7 +120,6 @@ export default function Settings() {
           </>
         )}
       </Card>
-      <P muted style={{ height: spacing.xl }}> </P>
     </Screen>
   );
 }
@@ -145,7 +158,7 @@ function DisplaySettingsCard() {
                   borderColor: selected ? colors.text : 'transparent', alignItems: 'center', justifyContent: 'center',
                 }}
               >
-                {selected ? <Text style={{ color: colors.bg, fontWeight: '900' }}>✓</Text> : null}
+                {selected ? <Text style={{ color: '#2a1607', fontWeight: '900' }}>✓</Text> : null}
               </View>
               <Text style={{ color: selected ? colors.text : colors.muted, fontSize: fs(12), marginTop: 4 }}>{c.label}</Text>
             </Pressable>
@@ -156,7 +169,7 @@ function DisplaySettingsCard() {
         <Text style={{ color: colors.text, fontSize: fs(15) }}>Réduire les animations</Text>
         <Text style={{ color: colors.muted, fontSize: fs(12) }}>Pas de transitions entre les écrans ni de fondus.</Text>
       </Checkbox>
-      <View style={{ backgroundColor: colors.bg, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border }}>
+      <View style={{ backgroundColor: colors.field, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border }}>
         <Text style={{ color: colors.accent, fontWeight: '800', fontSize: fs(15) }}>Aperçu 🏉</Text>
         <Text style={{ color: colors.text, fontSize: fs(15) }}>Essai transformé sous les poteaux !</Text>
       </View>

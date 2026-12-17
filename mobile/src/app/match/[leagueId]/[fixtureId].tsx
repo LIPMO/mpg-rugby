@@ -130,7 +130,7 @@ function TeamSheet({ title, team, leagueId, motmSlot }: { title: string; team: T
             paddingVertical: 6,
             borderTopWidth: 1,
             borderColor: colors.border,
-            backgroundColor: p.slot === motmSlot ? '#eab3081f' : 'transparent',
+            backgroundColor: p.slot === motmSlot ? 'rgba(245,197,81,0.12)' : 'transparent',
           }}
         >
           <Text style={{ width: 26, color: colors.muted, fontWeight: '700' }}>{p.slot}</Text>
@@ -169,7 +169,7 @@ function MotmCard({ motm, team, leagueId }: { motm: NonNullable<MatchStory['motm
       onPress={() => router.push(`/player/${leagueId}/${motm.playerId}`)}
       accessibilityRole="button"
       accessibilityLabel={`Homme du match : ${motm.name}, ${team}`}
-      style={{ borderWidth: 2, borderColor: colors.gold, backgroundColor: '#eab30814', borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
+      style={{ borderWidth: 2, borderColor: colors.gold, backgroundColor: 'rgba(245,197,81,0.08)', borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
     >
       <Text style={{ fontSize: 34 }}>⭐</Text>
       <View style={{ flex: 1 }}>
@@ -270,7 +270,7 @@ function ReactionsBar({ leagueId, fixtureId, reactions, onChange }: { leagueId: 
               borderRadius: 999,
               borderWidth: 2,
               borderColor: mine ? colors.accent : colors.border,
-              backgroundColor: mine ? '#38bdf826' : colors.card,
+              backgroundColor: mine ? 'rgba(245,165,36,0.15)' : colors.card,
               opacity: pressed ? 0.7 : 1,
             })}
           >

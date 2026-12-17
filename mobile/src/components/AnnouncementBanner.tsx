@@ -32,8 +32,8 @@ export function AnnouncementBanner() {
         <View
           accessibilityRole="alert"
           style={{
-            backgroundColor: '#451a03',
-            borderColor: colors.warning,
+            backgroundColor: 'rgba(251,191,36,0.12)',
+            borderColor: 'rgba(251,191,36,0.45)',
             borderWidth: 1,
             borderRadius: radius.md,
             padding: spacing.md,
@@ -41,7 +41,7 @@ export function AnnouncementBanner() {
           }}
         >
           <Text style={{ color: colors.text, fontWeight: '800' }}>🛠️ Maintenance en cours</Text>
-          <Text style={{ color: '#fde68a', fontSize: 13, marginTop: 2 }}>{maintenance.message}</Text>
+          <Text style={{ color: colors.amberSoft, fontSize: 13, marginTop: 2 }}>{maintenance.message}</Text>
           <Pressable onPress={load} accessibilityRole="button" accessibilityLabel="Vérifier si la maintenance est terminée" hitSlop={8}>
             <Text style={{ color: colors.warning, fontSize: 13, fontWeight: '700', marginTop: spacing.sm }}>↻ Réessayer</Text>
           </Pressable>
@@ -53,8 +53,8 @@ export function AnnouncementBanner() {
           style={{
             flexDirection: 'row',
             gap: spacing.sm,
-            backgroundColor: announcement.level === 'alerte' ? '#450a0a' : '#0c4a6e',
-            borderColor: announcement.level === 'alerte' ? colors.danger : colors.accent,
+            backgroundColor: announcement.level === 'alerte' ? 'rgba(180,35,44,0.2)' : 'rgba(245,165,36,0.12)',
+            borderColor: announcement.level === 'alerte' ? 'rgba(239,68,68,0.5)' : 'rgba(245,165,36,0.45)',
             borderWidth: 1,
             borderRadius: radius.md,
             padding: spacing.md,

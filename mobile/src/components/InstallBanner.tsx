@@ -14,7 +14,7 @@ export function InstallBanner() {
   return (
     <Pressable
       onPress={() => void promptInstall()}
-      style={{ backgroundColor: colors.card, borderColor: colors.accent, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md }}
+      style={{ backgroundColor: 'rgba(245,165,36,0.1)', borderColor: 'rgba(245,165,36,0.45)', borderWidth: 1, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md }}
     >
       <Text style={{ color: colors.accent, fontWeight: '700' }}>📲 Installer Mon Brémus</Text>
       <Text style={{ color: colors.muted, marginTop: 2 }}>Une icône sur ton bureau ou ton téléphone, en plein écran, sans passer par le navigateur.</Text>

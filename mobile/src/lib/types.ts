@@ -6,6 +6,9 @@ export interface User {
   mustChangePassword?: boolean;
   username: string;
   created_at: string;
+  role?: 'admin' | 'modo' | 'membre';
+  permissions?: string[];
+  mutedUntil?: string | null;
 }
 
 export interface AuthResponse {

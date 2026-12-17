@@ -37,7 +37,7 @@ function MessageBody({ body, teams, myTeam, color }: { body: string; teams: stri
         if (i % 2 === 0) return part;
         const me = part.slice(1).toLocaleLowerCase('fr') === myTeam.toLocaleLowerCase('fr');
         return (
-          <Text key={i} style={{ fontWeight: '800', color: me ? colors.bg : colors.accent, backgroundColor: me ? colors.gold : '#0c4a6e', borderRadius: 4 }}>
+          <Text key={i} style={{ fontWeight: '800', color: me ? colors.onAccent : colors.accent, backgroundColor: me ? colors.gold : 'rgba(245,165,36,0.18)', borderRadius: 4 }}>
             {part}
           </Text>
         );
@@ -191,7 +191,7 @@ export function ChatTab({ detail, onSeen }: { detail: LeagueDetail; onSeen?: () 
               onPress={() => pickMention(m.team_name)}
               accessibilityRole="button"
               accessibilityLabel={`Mentionner ${m.team_name}`}
-              style={{ backgroundColor: '#0c4a6e', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}
+              style={{ backgroundColor: 'rgba(245,165,36,0.18)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}
             >
               <Text style={{ color: colors.accent, fontWeight: '700' }}>@{m.team_name}</Text>
             </Pressable>
@@ -247,7 +247,7 @@ export function ChatTab({ detail, onSeen }: { detail: LeagueDetail; onSeen?: () 
               <Pressable
                 onPress={toggle}
                 accessibilityHint="Touche pour réagir ou répondre"
-                style={{ backgroundColor: '#0c4a6e44', borderLeftWidth: 3, borderColor: colors.accent, borderRadius: radius.sm, padding: spacing.md }}
+                style={{ backgroundColor: 'rgba(245,165,36,0.1)', borderLeftWidth: 3, borderColor: colors.accent, borderRadius: radius.sm, padding: spacing.md }}
               >
                 <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 4 }}>📣 Le speaker du stade • {timeLabel(m.created_at)}</Text>
                 <Text style={{ color: colors.text, lineHeight: 20 }}>{m.body}</Text>
@@ -269,9 +269,9 @@ export function ChatTab({ detail, onSeen }: { detail: LeagueDetail; onSeen?: () 
                 accessibilityHint="Touche pour réagir ou répondre"
                 style={{
                   flexShrink: 1,
-                  backgroundColor: m.mine ? '#075985' : colors.card,
+                  backgroundColor: m.mine ? 'rgba(245,165,36,0.22)' : colors.card,
                   borderWidth: 1,
-                  borderColor: m.mine ? '#0369a1' : colors.border,
+                  borderColor: m.mine ? 'rgba(245,165,36,0.55)' : colors.border,
                   borderRadius: radius.lg,
                   paddingHorizontal: spacing.md,
                   paddingVertical: spacing.sm,
@@ -284,7 +284,7 @@ export function ChatTab({ detail, onSeen }: { detail: LeagueDetail; onSeen?: () 
                 ) : null}
                 {extras}
                 {m.poll ? null : <MessageBody body={m.body} teams={allTeams} myTeam={detail.me.team_name} color={colors.text} />}
-                <Text style={{ color: m.mine ? '#bae6fd' : colors.faint, fontSize: 10, marginTop: 2, textAlign: 'right' }}>{timeLabel(m.created_at)}</Text>
+                <Text style={{ color: m.mine ? colors.amberSoft : colors.faint, fontSize: 10, marginTop: 2, textAlign: 'right' }}>{timeLabel(m.created_at)}</Text>
               </Pressable>
             </Row>
             {footer}
@@ -297,8 +297,8 @@ export function ChatTab({ detail, onSeen }: { detail: LeagueDetail; onSeen?: () 
 
 function Quote({ reply, mine }: { reply: NonNullable<SocialMessage['reply_to']>; mine: boolean }) {
   return (
-    <View style={{ borderLeftWidth: 3, borderColor: mine ? '#bae6fd' : colors.accent, backgroundColor: '#0f172a66', borderRadius: 4, padding: 6, marginBottom: 4 }}>
-      <Text style={{ color: mine ? '#bae6fd' : colors.accent, fontSize: 11, fontWeight: '700' }}>{reply.team_name ?? '—'}</Text>
+    <View style={{ borderLeftWidth: 3, borderColor: mine ? colors.amberSoft : colors.accent, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 4, padding: 6, marginBottom: 4 }}>
+      <Text style={{ color: mine ? colors.amberSoft : colors.accent, fontSize: 11, fontWeight: '700' }}>{reply.team_name ?? '—'}</Text>
       <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={2}>
         {reply.body}
       </Text>
@@ -325,7 +325,7 @@ function Reactions({ m, onReact }: { m: SocialMessage; onReact: (e: Reaction) =>
             paddingVertical: 2,
             borderWidth: 1,
             borderColor: r.mine ? colors.accent : colors.border,
-            backgroundColor: r.mine ? '#0c4a6e' : colors.card,
+            backgroundColor: r.mine ? 'rgba(245,165,36,0.18)' : colors.card,
           }}
         >
           <Text style={{ fontSize: 13 }}>{r.emoji}</Text>
@@ -369,7 +369,7 @@ function PollCard({ poll, onVote, onClose }: { poll: NonNullable<SocialMessage['
             accessibilityLabel={`${o.label} : ${o.votes} vote(s)${mine ? ', ton choix' : ''}`}
             style={{ marginBottom: 6, borderRadius: radius.sm, borderWidth: 1, borderColor: mine ? colors.accent : colors.border, overflow: 'hidden' }}
           >
-            <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: mine ? '#0369a1' : '#334155' }} />
+            <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: mine ? 'rgba(245,165,36,0.55)' : 'rgba(255,255,255,0.12)' }} />
             <Row style={{ paddingHorizontal: 8, paddingVertical: 6, justifyContent: 'space-between' }}>
               <Text style={{ color: colors.text, flexShrink: 1, fontWeight: mine || leading ? '700' : '400' }}>
                 {leading ? '🏆 ' : mine ? '✓ ' : ''}
@@ -408,7 +408,7 @@ function PollComposer({ onSubmit }: { onSubmit: (question: string, options: stri
       placeholderTextColor={colors.faint}
       style={{
         flex: 1,
-        backgroundColor: colors.bg,
+        backgroundColor: colors.field,
         color: colors.text,
         borderWidth: 1,
         borderColor: colors.border,

@@ -5,7 +5,7 @@ import { Image, Linking, Text, View } from 'react-native';
 import { Button, Card, Checkbox, ErrorText, InfoBox, Input, P, Screen, Segmented } from '../components/ui';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
-import { colors, radius, spacing } from '../lib/theme';
+import { alpha, colors, spacing } from '../lib/theme';
 import type { AuthResponse } from '../lib/types';
 
 type Mode = 'login' | 'register' | 'forgot';
@@ -45,8 +45,14 @@ export default function Login() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <View style={{ alignItems: 'center', marginBottom: spacing.lg }}>
-        <Image source={require('../../assets/logo.png')} style={{ width: 220, height: 198, borderRadius: radius.lg }} resizeMode="contain" />
+      <View style={{ alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.xl }}>
+        <View style={{ borderRadius: 36, padding: 5, backgroundColor: alpha(colors.amber, 0.14), borderWidth: 1, borderColor: alpha(colors.amber, 0.35) }}>
+          <Image source={require('../../assets/icon.png')} style={{ width: 112, height: 112, borderRadius: 30 }} resizeMode="cover" />
+        </View>
+        <Text style={{ color: colors.text, fontSize: 34, fontWeight: '900', letterSpacing: -0.6, marginTop: spacing.lg }}>Mon Brémus</Text>
+        <Text style={{ color: colors.muted, fontSize: 15, marginTop: 4, textAlign: 'center' }}>
+          {mode === 'register' ? 'Ta place au comptoir t’attend 🍻' : 'Le rugby entre potes, saucisson compris 🌭'}
+        </Text>
       </View>
 
       <Segmented<Mode>
@@ -63,7 +69,7 @@ export default function Login() {
       />
 
       {mode === 'forgot' ? (
-        <Card style={{ marginTop: spacing.md }}>
+        <Card strong style={{ marginTop: spacing.md }}>
           <P>🔑 Pas de panique, il n’y a pas d’e-mail dans Mon Brémus : c’est l’admin du serveur (celui qui a installé le jeu) qui s’en occupe.</P>
           <InfoBox>
             1. Envoie-lui ton nom d’utilisateur (SMS, WhatsApp…).{'\n'}
@@ -73,7 +79,7 @@ export default function Login() {
           <Button title="J’ai mon mot de passe provisoire" variant="secondary" onPress={() => setMode('login')} />
         </Card>
       ) : (
-        <Card style={{ marginTop: spacing.md }}>
+        <Card strong style={{ marginTop: spacing.md }}>
           <Input
             label="Nom d’utilisateur"
             value={username}

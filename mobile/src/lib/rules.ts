@@ -58,9 +58,9 @@ export function formatDate(iso: string) {
 }
 
 export const STATUS_LABEL: Record<'mercato' | 'season' | 'finished', { label: string; color: string }> = {
-  mercato: { label: 'Mercato', color: '#f59e0b' },
-  season: { label: 'Saison en cours', color: '#22c55e' },
-  finished: { label: 'Terminée', color: '#94a3b8' },
+  mercato: { label: 'Mercato', color: '#f5a524' },
+  season: { label: 'Saison en cours', color: '#4ade80' },
+  finished: { label: 'Terminée', color: '#c9b49c' },
 };
 
 /** Couleur d'une note de match (vert ≥ 7,5 = essai virtuel possible, rouge < 4,5 = remplacé). */
