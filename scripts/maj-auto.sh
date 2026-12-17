@@ -80,9 +80,12 @@ FORCE=false; [ "${1:-}" = "--forcer" ] && FORCE=true
 exec 9>"$ROOT/.maj-auto.lock"
 flock -n 9 || { log "Une mise à jour est déjà en cours."; exit 0; }
 
-# Profil du tunnel : on le garde s'il tourne déjà (ou si un jeton est configuré)
+# Profil du tunnel : seulement si un jeton est configuré, ou si le conteneur bremus-tunnel
+# appartient à ce projet compose (un tunnel lancé à part, hors compose, n'est jamais touché).
 PROFILE=()
-if docker ps --format '{{.Names}}' | grep -qx 'bremus-tunnel' || [ -n "$(envval CLOUDFLARE_TUNNEL_TOKEN)" ]; then PROFILE=(--profile tunnel); fi
+PROJET="$(basename "$ROOT" | tr '[:upper:]' '[:lower:]')"
+TUNNEL_PROJET="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' bremus-tunnel 2>/dev/null || true)"
+if [ -n "$(envval CLOUDFLARE_TUNNEL_TOKEN)" ] || { [ -n "$TUNNEL_PROJET" ] && [ "$TUNNEL_PROJET" = "${COMPOSE_PROJECT_NAME:-$PROJET}" ]; }; then PROFILE=(--profile tunnel); fi
 
 # 1) Y a-t-il du nouveau ?
 if [ "$MODE" = "release" ]; then
