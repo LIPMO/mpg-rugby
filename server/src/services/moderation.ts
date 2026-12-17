@@ -21,7 +21,7 @@ export function muteUser(db: Db, userId: number, minutes: number, reason: string
     kind: 'moderation',
     title: '🔇 Tu es en sourdine',
     body: `Tu ne peux plus écrire dans le salon général pendant ${formatDuration(minutes)}${reason ? ` (motif : ${reason.trim()})` : ''}.`,
-    link: '/chat',
+    link: '/bar',
   });
   return { id: u.id, username: u.username, mutedUntil: until };
 }

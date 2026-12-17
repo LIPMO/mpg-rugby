@@ -366,7 +366,9 @@ export function sendDirect(db: Db, me: UserRow, otherId: number, text: string) {
   const recent = get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM direct_messages WHERE from_id = ? AND created_at > ?', [me.id, iso(Date.now() - FLOOD_WINDOW_MS)])!.n;
   if (recent >= FLOOD_MAX * 2) throw new HttpError(429, 'Doucement ! Attends quelques secondes avant d’écrire à nouveau');
   const clean = applyFilter(db, cleanText(text, 2000));
+  const alreadyUnread = get(db, 'SELECT 1 FROM direct_messages WHERE from_id = ? AND to_id = ? AND read_at IS NULL', [me.id, other.id]);
   const { lastId } = run(db, 'INSERT INTO direct_messages (from_id, to_id, text) VALUES (?, ?, ?)', [me.id, other.id, clean]);
+  if (!alreadyUnread) notifyUser(db, other.id, { kind: 'dm', title: `💬 ${me.username}`, body: clean.slice(0, 140), link: `/dm/${me.id}` });
   return dmOut(me.id)(get<DmRow>(db, 'SELECT * FROM direct_messages WHERE id = ?', [lastId])!);
 }
 
@@ -412,7 +414,7 @@ export function sendFriendRequest(db: Db, me: UserRow, username: string) {
   const pending = get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM friend_requests WHERE from_id = ?', [me.id])!.n;
   if (pending >= 50) throw badRequest('Trop de demandes en attente : annule-en quelques-unes');
   const { lastId } = run(db, 'INSERT INTO friend_requests (from_id, to_id) VALUES (?, ?)', [me.id, other.id]);
-  notifyUser(db, other.id, { kind: 'friend', title: '👋 Demande d’ami', body: `${me.username} veut devenir ton ami`, link: '/amis' });
+  notifyUser(db, other.id, { kind: 'friend', title: '👋 Demande d’ami', body: `${me.username} veut devenir ton ami`, link: '/potes' });
   return { status: 'sent' as const, request: { id: lastId, to: { id: other.id, username: other.username } } };
 }
 

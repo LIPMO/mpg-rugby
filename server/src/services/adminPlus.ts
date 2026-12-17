@@ -63,7 +63,7 @@ export function userFull(db: Db, id: number) {
          SELECT 'general' AS room, NULL AS league, c.id, c.text, c.created_at AS createdAt, c.deleted_at IS NOT NULL AS deleted
            FROM chat_messages c WHERE c.user_id = ?
          UNION ALL
-         SELECT 'ligue' AS room, l.name AS league, lm.id, lm.text, lm.created_at AS createdAt, 0 AS deleted
+         SELECT 'ligue' AS room, l.name AS league, lm.id, lm.body AS text, lm.created_at AS createdAt, 0 AS deleted
            FROM league_messages lm JOIN league_members m ON m.id = lm.member_id JOIN leagues l ON l.id = lm.league_id
           WHERE lm.kind = 'chat' AND m.user_id = ?
        ) ORDER BY createdAt DESC LIMIT 30`,
@@ -310,10 +310,10 @@ export function adminChatMessages(db: Db, opts: { room: 'all' | 'general' | 'lig
   }
   if (opts.room !== 'general') {
     parts.push(`SELECT 'ligue' AS room, lm.id, lm.league_id AS leagueId, l.name AS place, u.id AS userId, COALESCE(u.username, m.team_name) AS username,
-                       COALESCE(u.role, 'membre') AS role, lm.text, lm.created_at AS createdAt, NULL AS editedAt, NULL AS deletedAt, NULL AS deletedBy, 0 AS reports
+                       COALESCE(u.role, 'membre') AS role, lm.body AS text, lm.created_at AS createdAt, NULL AS editedAt, NULL AS deletedAt, NULL AS deletedBy, 0 AS reports
                   FROM league_messages lm JOIN leagues l ON l.id = lm.league_id
                   LEFT JOIN league_members m ON m.id = lm.member_id LEFT JOIN users u ON u.id = m.user_id
-                 WHERE lm.kind = 'chat'${filt('lm.text', 'u.id')}`);
+                 WHERE lm.kind = 'chat'${filt('lm.body', 'u.id')}`);
   }
   const union = parts.join(' UNION ALL ');
   const total = get<{ n: number }>(db, `SELECT COUNT(*) AS n FROM (${union})`, params)!.n;
