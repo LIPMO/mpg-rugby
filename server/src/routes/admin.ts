@@ -10,6 +10,7 @@ import { type Db, run } from '../db.ts';
 import { POSITIONS } from '../rules/constants.ts';
 import {
   audit,
+  counters,
   createBackup,
   createPlayer,
   dashboard,
@@ -142,7 +143,6 @@ function touchLastSeen(db: Db, seen: Map<number, number>, req: FastifyRequest) {
 
 export const register: RouteModule = (app, ctx) => {
   const { db, requireAdmin } = ctx;
-  const counters = { requests: 0, errors: 0, startedAt: Date.now() };
   const seen = new Map<number, number>();
 
   // ---------- Hooks globaux : compteur, maintenance, sécurité de /admin, audit ----------

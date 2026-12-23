@@ -1308,12 +1308,17 @@
         <div class="card-head"><h2>📱 Appli Android</h2></div>
         <div id="app-box" class="muted">…</div>
       </div>
+      <div class="card">
+        <div class="card-head"><h2>🤖 Claude connecté au serveur (MCP)</h2><button class="secondary sm" data-action="mcp-copy">📋 Copier l’adresse</button></div>
+        <div id="mcp-box" class="muted">…</div>
+      </div>
       <div class="notice info">💡 Le bouton « Mettre à jour » dépose une demande que le serveur traite dans la minute (récupération du code sur GitHub, reconstruction, redémarrage). Il faut avoir installé la mise à jour automatique une fois sur le serveur :<br><code>bash scripts/maj-auto.sh --installer</code></div>`;
   }
   async function loadServer() {
-    const [maj, h] = await Promise.all([api('GET', '/maj'), api('GET', '/health')]);
+    const [maj, h, mcp] = await Promise.all([api('GET', '/maj'), api('GET', '/health'), api('GET', '/mcp').catch(() => null)]);
     renderMaj(maj);
     renderHealth(h);
+    renderMcp(mcp);
     if (maj.demande && !state.majTimer) pollMaj(Date.now());
   }
   function renderMaj(m, extra = '') {
@@ -1331,7 +1336,7 @@
       <dl class="kv" style-top>
         <dt>En service</dt><dd>version <b>${esc(s.version)}</b> · commit <code>${esc(shortSha(s.commit))}</code></dd>
         <dt>Sur GitHub</dt><dd>${g ? `<a href="${esc(g.url)}" target="_blank" rel="noopener noreferrer"><code>${esc(shortSha(g.sha))}</code></a> ${esc(g.message)} <span class="faint">· ${esc(ago(g.date))}</span>` : '<span class="faint">inconnu</span>'}</dd>
-        <dt>Demande en cours</dt><dd>${m.demande ? `<span class="spinner" aria-hidden="true"></span> déposée ${esc(ago(m.demande))}` : 'aucune'}</dd>
+        <dt>Demande en cours</dt><dd>${m.demande ? `<span class="spinner" aria-hidden="true"></span> ${m.enCours ? 'installation commencée' : 'déposée'} ${esc(ago(m.demande))}` : 'aucune'}</dd>
       </dl>
       ${extra}
       <div class="row" style-top><span class="grow"></span><button data-action="maj-run" ${m.demande ? 'disabled' : ''}>⬆️ Mettre à jour maintenant</button></div>
@@ -1343,6 +1348,18 @@
         ? `<p>Dernière version publiée : <b>${esc(a.version)}</b> <span class="faint">(${esc(ago(a.publishedAt))})</span></p><div class="row">${a.apkUrl ? `<a class="btn" href="${esc(a.apkUrl)}" rel="noopener noreferrer">⬇️ Télécharger l’APK</a>` : ''}<a href="${esc(a.releaseUrl)}" target="_blank" rel="noopener noreferrer">Voir la publication sur GitHub ›</a></div>`
         : '<p class="muted">Aucune publication d’appli trouvée sur GitHub.</p>';
     }
+  }
+  function renderMcp(m) {
+    const box = $('#mcp-box');
+    if (!box) return;
+    state.mcpUrl = m ? m.url : null;
+    if (!m) { box.innerHTML = '<p>Indisponible pour le moment.</p>'; return; }
+    const rows = m.connexions.map((c) => `<div class="access"><div><b>${esc(c.name)}</b><div class="small">connecté ${esc(ago(c.created_at))} · ${c.last_used_at ? `utilisé ${esc(ago(c.last_used_at))}` : 'jamais utilisé'}</div></div><button class="danger sm" data-action="mcp-revoke" data-id="${esc(c.id)}" data-name="${esc(c.name)}">Couper l’accès</button></div>`).join('');
+    box.innerHTML = `
+      <p>Suis et mets à jour le jeu en parlant à Claude. Dans Claude : <b>Réglages → Connecteurs → Ajouter un connecteur personnalisé</b>, colle cette adresse, puis tape ta clé admin sur la page qui s’ouvre.</p>
+      <pre class="log" style-top style-bottom>${esc(m.url)}</pre>
+      ${m.secure ? '' : '<div class="notice warn">⚠️ Claude demande une adresse en https : règle PUBLIC_URL dans le fichier .env du serveur.</div>'}
+      ${rows || '<p>Aucun assistant connecté.</p>'}`;
   }
   function renderHealth(h) {
     const items = [
@@ -1373,7 +1390,7 @@
       if (!m) {
         renderMajOffline();
       } else if (m.demande) {
-        const late = elapsed > 3 * 60 * 1000 ? '<div class="notice warn" style-top>⏳ La demande n’a pas encore été prise en charge. As-tu installé la mise à jour automatique (<code>bash scripts/maj-auto.sh --installer</code>) ?</div>' : '<div class="notice info" style-top><span class="spinner" aria-hidden="true"></span> Mise à jour en cours : le serveur va redémarrer, la page se reconnecte toute seule.</div>';
+        const late = !m.enCours && elapsed > 3 * 60 * 1000 ? '<div class="notice warn" style-top>⏳ La demande n’a pas encore été prise en charge. As-tu installé la mise à jour automatique (<code>bash scripts/maj-auto.sh --installer</code>) ?</div>' : '<div class="notice info" style-top><span class="spinner" aria-hidden="true"></span> Mise à jour en cours : le serveur va redémarrer, la page se reconnecte toute seule.</div>';
         renderMaj(m, late);
       } else {
         state.majTimer = null;
@@ -1792,6 +1809,19 @@
       pollMaj(Date.now());
     },
     restart: () => restartServer(),
+    'mcp-copy': async () => {
+      if (!state.mcpUrl) return;
+      try {
+        await navigator.clipboard.writeText(state.mcpUrl);
+        toast('Adresse copiée');
+      } catch {
+        toast('Copie impossible : sélectionne l’adresse à la main', false);
+      }
+    },
+    'mcp-revoke': async (b) => {
+      if (!(await dialog({ title: `Couper l’accès de ${b.dataset.name} ?`, text: 'L’assistant ne pourra plus rien voir ni faire sur le serveur. Tu pourras le reconnecter avec ta clé admin.', ok: 'Couper l’accès', danger: true }))) return;
+      if (await act(() => api('DELETE', `/mcp/${b.dataset.id}`), 'Accès coupé')) loadServer();
+    },
 
     // Réglages
     'ann-delete': async () => {

@@ -544,6 +544,9 @@ export function resolveBackup(name: string, dir = backupDir()) {
 
 // ---------------------------------------------------------------- Santé du serveur
 
+/** Requêtes et erreurs depuis le démarrage (page admin et MCP). */
+export const counters = { requests: 0, errors: 0, startedAt: Date.now() };
+
 export function health(db: Db, stats: { requests: number; errors: number; startedAt: number }) {
   const page = get<{ page_count: number }>(db, 'PRAGMA page_count')!.page_count;
   const size = get<{ page_size: number }>(db, 'PRAGMA page_size')!.page_size;

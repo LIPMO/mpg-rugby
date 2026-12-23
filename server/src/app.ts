@@ -20,6 +20,7 @@ import { cancelBid, getRoster, listClubs, listPlayers, mercatoState, placeBid, r
 import { journal, userLabel } from './services/journal.ts';
 import { adminDeleteAccount, assertNotSuspended, changePassword, deleteAccount, login, publicUser, register, type UserRow } from './services/users.ts';
 import { ancienneAdresseAppli, page404, registerSite } from './site.ts';
+import { sameSecret } from './mcp/oauth.ts';
 import { MODULES } from './routes/index.ts';
 
 const publicDir = resolve(new URL('../public', import.meta.url).pathname);
@@ -78,7 +79,7 @@ export function buildApp(opts: AppOptions) {
 
   function requireAdmin(req: FastifyRequest) {
     rateLimit(req, 'admin', 300, 10 * 60 * 1000);
-    if (req.headers['x-admin-key'] !== config.adminKey) throw new HttpError(401, 'Clé admin invalide');
+    if (!sameSecret(String(req.headers['x-admin-key'] ?? ''), config.adminKey)) throw new HttpError(401, 'Clé admin invalide');
   }
 
   // Modules de routes (src/routes/*.ts)

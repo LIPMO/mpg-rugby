@@ -400,3 +400,45 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_log_type ON audit_log(type, id);
 CREATE INDEX IF NOT EXISTS idx_audit_log_actor ON audit_log(actor_id, id);
+
+-- ---------------------------------------------------------------- Top 14 réel
+-- Matchs réels : horaires et scores (sources ouvertes). stats_source : 'moteur' (notes estimées depuis le score)
+-- ou 'feuille' (feuille de match saisie).
+CREATE TABLE IF NOT EXISTS real_matches (
+  id           INTEGER PRIMARY KEY,
+  season       TEXT NOT NULL,
+  gameweek     INTEGER NOT NULL REFERENCES gameweeks(number) ON DELETE CASCADE,
+  home         TEXT NOT NULL,
+  away         TEXT NOT NULL,
+  kickoff      TEXT,
+  status       TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','live','finished','postponed')),
+  home_score   INTEGER,
+  away_score   INTEGER,
+  home_tries   INTEGER,
+  away_tries   INTEGER,
+  stats_source TEXT,
+  updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (season, gameweek, home, away)
+);
+CREATE INDEX IF NOT EXISTS idx_real_matches_gw ON real_matches (gameweek);
+
+-- ---------------------------------------------------------------- Assistants connectés (MCP)
+CREATE TABLE IF NOT EXISTS mcp_clients (
+  id            TEXT PRIMARY KEY,
+  name          TEXT NOT NULL,
+  redirect_uris TEXT NOT NULL,
+  created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+-- Jetons : seules leurs empreintes sont gardées.
+CREATE TABLE IF NOT EXISTS mcp_grants (
+  id               INTEGER PRIMARY KEY,
+  client_id        TEXT NOT NULL REFERENCES mcp_clients(id) ON DELETE CASCADE,
+  key_print        TEXT NOT NULL,
+  access_hash      TEXT NOT NULL UNIQUE,
+  access_expires   TEXT NOT NULL,
+  refresh_hash     TEXT NOT NULL UNIQUE,
+  previous_refresh TEXT,
+  rotated_at       TEXT,
+  created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  last_used_at     TEXT
+);

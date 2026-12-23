@@ -11,6 +11,7 @@ import { register as ux } from './ux.ts';
 import { register as updates } from './updates.ts';
 import { register as community } from './community.ts';
 import { register as adminplus } from './adminplus.ts';
+import { register as mcp } from './mcp.ts';
 
 export const MODULES: RouteModule[] = [
   admin,
@@ -24,4 +25,5 @@ export const MODULES: RouteModule[] = [
   updates,
   community,
   adminplus,
+  mcp,
 ];

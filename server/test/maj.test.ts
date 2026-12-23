@@ -1,6 +1,6 @@
 // Mises à jour du serveur depuis l'appli (mode développeur) : état et demande de mise à jour.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -40,6 +40,14 @@ test('maj : réservé à l\'admin, état GitHub, dépôt de la demande', async (
     assert.ok(existsSync(fichier));
     assert.equal(readFileSync(fichier, 'utf8'), r.json().demande);
     assert.equal((await app.inject({ method: 'GET', url: '/api/admin/maj', headers: admin })).json().demande, r.json().demande);
+
+    // Pendant l'installation, le script de l'hôte remplace la demande par un témoin : ce n'est pas encore fini.
+    const lire = async () => (await app.inject({ method: 'GET', url: '/api/admin/maj', headers: admin })).json();
+    const temoin = join(config.databasePath, '..', 'maj-en-cours');
+    renameSync(fichier, temoin);
+    assert.deepEqual([(await lire()).demande, (await lire()).enCours], [r.json().demande, true]);
+    writeFileSync(temoin, new Date(Date.now() - 3600_000).toISOString());
+    assert.deepEqual([(await lire()).demande, (await lire()).enCours], [null, false]);
   } finally {
     globalThis.fetch = vraiFetch;
   }

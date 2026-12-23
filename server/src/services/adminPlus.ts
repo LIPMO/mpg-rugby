@@ -375,6 +375,7 @@ export function serverStats(db: Db) {
 /** Colonnes jamais renvoyées (secrets) ou masquées (vie privée). */
 const HIDDEN: Record<string, string[]> = {
   users: ['password_hash', 'token_version'],
+  mcp_grants: ['key_print', 'access_hash', 'refresh_hash', 'previous_refresh'],
 };
 const MASKED: Record<string, string[]> = {
   direct_messages: ['text'],

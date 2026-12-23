@@ -12,7 +12,7 @@ const siteDir = resolve(new URL('../public/site', import.meta.url).pathname);
 const pagesDir = join(siteDir, 'pages');
 
 /** Date de dernière modification des textes légaux (à changer quand on les modifie). */
-export const DATE_MAJ_LEGAL = '17 décembre 2026';
+export const DATE_MAJ_LEGAL = '23 décembre 2026';
 
 interface PageDef {
   slug: string;

@@ -24,6 +24,7 @@ Ce guide part de zéro. À la fin, tu as :
 8. [Le quotidien : commandes utiles](#8-le-quotidien--commandes-utiles)
 9. [Sauvegardes et restauration](#9-sauvegardes-et-restauration)
 10. [Mises à jour](#10-mises-à-jour)
+    - [10 bis. Piloter le serveur depuis Claude (MCP)](#10-bis-piloter-le-serveur-depuis-claude-mcp)
 11. [Dépannage](#11-dépannage)
 12. [Pour aller plus loin](#12-pour-aller-plus-loin)
 
@@ -404,8 +405,6 @@ Ce qui passe ainsi : tout l'affichage, les écrans, les textes, les images, les 
 
 > ⚠️ Ne modifie pas les fichiers du projet sur le serveur : la mise à jour s'arrêterait pour ne pas écraser tes changements. Seuls `.env` et `data/` t'appartiennent.
 
----
-
 ### Mettre à jour depuis ton téléphone (mode développeur)
 
 1. Active la mise à jour auto une fois sur le serveur : `bash scripts/maj-auto.sh --installer`.
@@ -414,6 +413,28 @@ Ce qui passe ainsi : tout l'affichage, les écrans, les textes, les images, les 
 4. Tu vois la version du serveur et la dernière sur GitHub. **« ⬆️ Mettre à jour le serveur »** lance la mise à jour (1 à 5 minutes).
 
 La clé reste enregistrée sur ton téléphone ; **« Quitter le mode développeur »** l'efface.
+
+---
+
+## 10 bis. Piloter le serveur depuis Claude (MCP)
+
+Le serveur du jeu contient son propre **MCP** : tu demandes « mets à jour Mon Brémus » ou « il y a un problème sur le serveur ? » à Claude, et il s'en occupe.
+
+**Le brancher (une seule fois) :**
+
+1. Dans Claude (site ou appli) : **Réglages → Connecteurs → Ajouter un connecteur personnalisé**.
+2. Nom : `Mon Brémus`. Adresse : `https://ton-adresse/mcp` (affichée aussi sur **/admin**, onglet « Mises à jour & serveur »).
+3. Claude ouvre une page de **ton** serveur : tape ta **clé admin** et touche **Autoriser**. Claude ne voit jamais cette clé.
+4. Ouvre une nouvelle conversation, active le connecteur et demande par exemple « résume l'état de Mon Brémus ».
+
+| Outil | Ce qu'il fait |
+|---|---|
+| `resume`, `sante`, `alertes`, `statistiques` | état du serveur, problèmes, activité |
+| `mise_a_jour`, `lancer_mise_a_jour`, `nouveautes` | version installée, installation de la dernière version, changements |
+| `joueurs_en_ligne`, `ligues`, `journal`, `signalements` | qui joue, où en sont les ligues, tout ce qui s'est passé |
+| `sauvegarder`, `redemarrer`, `maintenance`, `annonce` | actions sur le jeu |
+
+**Sécurité :** il faut la clé admin pour se connecter (8 essais par quart d'heure). Aucun outil n'exécute de commande libre sur la machine, ne supprime un compte ni ne montre les mots de passe, les adresses IP ou les messages privés. Pour couper un accès : **/admin → Mises à jour & serveur → Couper l'accès**. Changer `ADMIN_KEY` coupe tous les accès d'un coup.
 
 ## 11. Dépannage
 

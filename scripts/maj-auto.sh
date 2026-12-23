@@ -35,6 +35,16 @@ KEEP_BACKUPS=10
 
 log() { echo "[$(date '+%F %T')] $*"; }
 
+# Fin du journal copiée dans les données du jeu : lisible depuis la page admin et le MCP.
+publier_journal() {
+  [ -f "$LOG" ] || return 0
+  tail -n 60 "$LOG" | docker exec -i bremus sh -c 'cat > /data/maj-journal.txt' 2>/dev/null \
+    || tail -n 60 "$LOG" > "$ROOT/data/maj-journal.txt" 2>/dev/null || true
+}
+# Témoin « mise à jour en cours » : affiché par la page admin, l'appli et le MCP jusqu'au résultat.
+debut_maj() { docker exec bremus sh -c 'rm -f /data/maj-demandee; date -u +%Y-%m-%dT%H:%M:%SZ > /data/maj-en-cours' 2>/dev/null || rm -f "$ROOT/data/maj-demandee" 2>/dev/null || true; }
+fin_maj() { docker exec bremus rm -f /data/maj-en-cours 2>/dev/null || rm -f "$ROOT/data/maj-en-cours" 2>/dev/null || true; publier_journal; }
+
 case "${1:-}" in
   --installer)
     command -v crontab >/dev/null || { log "❌ cron n'est pas installé : sudo apt install -y cron   (puis relance --installer)"; exit 1; }
@@ -55,9 +65,10 @@ case "${1:-}" in
       printf '%s\n' "$m" | docker exec -i bremus sh -c 'cat > /data/maj-dernier.txt' 2>/dev/null \
         || printf '%s\n' "$m" > "$ROOT/data/maj-dernier.txt" 2>/dev/null || true
     }
-    docker exec bremus rm -f /data/maj-demandee 2>/dev/null || rm -f "$ROOT/data/maj-demandee" 2>/dev/null || true
-    log "📲 Mise à jour demandée depuis l'appli"
-    if out="$(bash "$SELF" 2>&1)"; then
+    debut_maj
+    trap fin_maj EXIT
+    log "📲 Mise à jour demandée (page admin, appli ou Claude)"
+    if out="$(MAJ_DEMANDEE=1 bash "$SELF" 2>&1)"; then
       [ -n "$out" ] && echo "$out"
       case "$out" in
         *"✅"*) ecrire "✅ Serveur mis à jour : $(git describe --tags --always)" ;;
@@ -117,6 +128,7 @@ if [ "$MODE" != "release" ] && ! git merge-base --is-ancestor HEAD "$TARGET_SHA"
 fi
 
 log "⬆️ Nouvelle version : $(git log -1 --format='%h %s' "$TARGET_SHA")"
+[ -n "${MAJ_DEMANDEE:-}" ] || { debut_maj; trap fin_maj EXIT; }
 
 # 2) Sauvegarde de la base (copie cohérente même serveur allumé)
 mkdir -p data/sauvegardes 2>/dev/null || true

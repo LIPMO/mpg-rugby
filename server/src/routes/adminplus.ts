@@ -52,6 +52,9 @@ export function setRestartHandler(fn: RestartHandler | null) {
   restartHandler = fn ?? defaultRestart;
 }
 
+/** Arrête le serveur proprement ; Docker le relance aussitôt. */
+export const restartServer: RestartHandler = (app, db) => restartHandler(app, db);
+
 export const register: RouteModule = (app, ctx) => {
   const { db, requireAdmin } = ctx;
   const log = (req: FastifyRequest, action: string, target: string | null, details?: unknown) => audit(db, action, target, details ?? null, ipOf(req));
