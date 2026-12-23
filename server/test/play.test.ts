@@ -5,7 +5,7 @@ import { buildApp } from '../src/app.ts';
 import { all, type Db, get, openDb, run } from '../src/db.ts';
 import { weekStart } from '../src/services/arcade.ts';
 import { tickReminders } from '../src/services/clock.ts';
-import { DAILY } from '../src/services/duels.ts';
+import { DAILY, newDuel, playDuel } from '../src/services/duels.ts';
 import { closeGameweekAllLeagues } from '../src/services/gameweeks.ts';
 import { editRealMatch } from '../src/services/realStats.ts';
 import { closeReadyRounds } from '../src/top14/sync.ts';
@@ -174,16 +174,17 @@ test('duel express : équipe tirée au sort, compo, résultat, classement', asyn
 });
 
 test('duel express : le niveau change vraiment la difficulté', async () => {
-  const { call, tokens } = await setup();
-  const wins = { facile: 0, costaud: 0 };
+  const { db, ids } = await setup();
+  const margin = { facile: 0, costaud: 0 };
   for (const level of ['facile', 'costaud'] as const) {
-    for (let i = 0; i < 15; i++) {
-      const x = (await call('POST', '/api/duels', tokens[i % 3], { level })).json;
-      const r = (await call('POST', `/api/duels/${x.id}/jouer`, tokens[i % 3], { slots: x.suggestion })).json;
-      if (r.outcome === 'victoire') wins[level]++;
+    for (let i = 0; i < 120; i++) {
+      const d = newDuel(db, ids[0], level);
+      const r = playDuel(db, ids[0], d.id, d.suggestion!, null).result!;
+      margin[level] += (r.home.score - r.away.score) / 120;
     }
   }
-  assert.ok(wins.facile > wins.costaud, JSON.stringify(wins));
+  // Écart moyen mesuré sur 400 duels : environ +6 en facile, -7 en costaud.
+  assert.ok(margin.facile > margin.costaud + 3, JSON.stringify(margin));
 });
 
 test('jeux de comptoir : meilleur score, classement de la semaine, triche refusée', async () => {
@@ -270,4 +271,30 @@ test('rappels la veille, bilan des pronos, forme et vrai adversaire dans la comp
   assert.match(results[0].body, /1\/1 bon vainqueur, 1er sur 2/);
   assert.equal(results[0].link, '/pronos?round=14');
   assert.match((await call('GET', '/api/me/notifications', tokens[1])).json.items[0].title, /J14 : 0 point$/);
+});
+
+test('fiche d’un joueur hors ligue : historique avec les vrais adversaires, et sa situation dans mes ligues', async () => {
+  const { db, call, tokens } = await setup();
+  const q = (await call('POST', '/api/leagues/quick', tokens[0], { teamName: 'Les Mordus', opponents: 1 })).json;
+  const mine = get<{ player_id: number }>(db, 'SELECT r.player_id FROM league_rosters r JOIN league_members m ON m.id = r.member_id WHERE m.league_id = ? AND m.team_name = ?', [q.id, 'Les Mordus'])!.player_id;
+  const r = await call('GET', `/api/top14/players/${mine}`, tokens[0]);
+  assert.equal(r.status, 200);
+  const { player, history, next, leagues, summary } = r.json;
+  const rows = get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM real_match_stats WHERE player_id = ?', [mine])!.n;
+  assert.ok(rows > 0 && rows <= 12);
+  assert.equal(history.length, rows);
+  assert.equal(new Set(history.map((h: { gameweek: number }) => h.gameweek)).size, rows, 'une seule ligne par journée');
+  assert.ok(history.every((h: { match: { opponent: string; score: number[] } }) => h.match.opponent !== player.club && h.match.score.length === 2));
+  assert.equal(next.gameweek, 13);
+  assert.notEqual(next.opponent, player.club);
+  assert.ok(summary.matches <= 12);
+  assert.deepEqual(leagues.map((l: { id: number; owner: { mine: boolean } }) => [l.id, l.owner.mine]), [[q.id, true]]);
+  assert.deepEqual((await call('GET', `/api/top14/players/${mine}`, tokens[1])).json.leagues, []);
+  assert.equal((await call('GET', '/api/top14/players/999999', tokens[0])).status, 404);
+  assert.equal((await call('GET', `/api/top14/players/${mine}`)).status, 401);
+  // La fiche vue depuis la ligue garde le propriétaire et l'enchère.
+  const inLeague = (await call('GET', `/api/leagues/${q.id}/players/${mine}`, tokens[0])).json;
+  assert.equal(inLeague.owner.mine, true);
+  assert.equal(inLeague.myBid, null);
+  assert.equal(inLeague.history.length, rows);
 });

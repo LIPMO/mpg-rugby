@@ -10,10 +10,11 @@ import { draftTeams, type PoolPlayer } from './draft.ts';
 import { loadPlayers, loadStats } from './live.ts';
 import { photoMap, photoSql } from './photos.ts';
 
+/** `flair` : part de la vraie journée que le banc adverse a sentie venir en faisant sa compo (négatif : il se trompe). */
 export const LEVELS = {
-  facile: { mine: 420, bot: 300, points: 1 },
-  normal: { mine: 380, bot: 380, points: 2 },
-  costaud: { mine: 330, bot: 460, points: 3 },
+  facile: { mine: 460, bot: 280, points: 1, flair: -0.35 },
+  normal: { mine: 400, bot: 380, points: 2, flair: 0 },
+  costaud: { mine: 360, bot: 480, points: 3, flair: 0.5 },
 } as const;
 export type Level = keyof typeof LEVELS;
 
@@ -89,9 +90,11 @@ export function newDuel(db: Db, userId: number, level: Level) {
     const mine = teams.get(1)!;
     const other = teams.get(2)!;
     const t = BOT_TEAMS[randomInt(BOT_TEAMS.length)];
+    const real = loadStats(db, gameweek);
+    const { flair } = LEVELS[level];
     const bot: BotSide = {
       name: t.name, emoji: t.emoji, colors: t.colors,
-      slots: autoLineup(candidates(db, other, gameweek)),
+      slots: autoLineup(candidates(db, other, gameweek).map((c) => ({ ...c, value: c.value + flair * ((real.get(c.id)?.rating ?? 2) - 6) }))),
       card: level === 'facile' ? null : CARDS.filter((c) => c !== 'troisieme_mi_temps')[randomInt(CARDS.length - 1)],
     };
     // Un seul duel en préparation à la fois.
@@ -201,7 +204,7 @@ export function duelHome(db: Db, userId: number) {
   const today = get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM express_duels WHERE user_id = ? AND played_at >= strftime('%Y-%m-%dT00:00:00Z','now')", [userId])!.n;
   return {
     available: get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM real_match_stats WHERE minutes > 0')!.n > 0,
-    levels: LEVELS,
+    levels: Object.fromEntries(Object.entries(LEVELS).map(([k, l]) => [k, { points: l.points }])),
     left: Math.max(0, DAILY - today),
     me: { played: mine.played, wins: mine.wins ?? 0, draws: mine.draws ?? 0, losses: mine.played - (mine.wins ?? 0) - (mine.draws ?? 0), points: mine.points ?? 0, streak: stop < 0 ? outcomes.length : stop, rank: ranking.find((r) => r.me)?.rank ?? null },
     pending: pending?.id ?? null,

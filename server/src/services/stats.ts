@@ -9,40 +9,45 @@ import { photoMap } from './photos.ts';
 const realPoints = (s: { tries: number; conversions: number; penalties: number; drop_goals: number }) =>
   s.tries * RULES.TRY_POINTS + s.conversions * RULES.CONVERSION_POINTS + s.penalties * RULES.PENALTY_POINTS + s.drop_goals * RULES.DROP_POINTS;
 
-/** Fiche d'un joueur réel, vue depuis une ligue (propriétaire, enchère en cours, historique de notes). */
-export function playerDetail(db: Db, userId: number, leagueId: number, playerId: number) {
-  const { league, member } = requireMembership(db, userId, leagueId);
-  const player = get<{ id: number; first_name: string; last_name: string; club: string; position: string; price: number; active: number; photo: string | null; photo_credit: string | null; birth_date: string | null; nation: string | null; caps: number | null }>(
+/** Fiche d'un joueur du Top 14, indépendante des ligues : identité, prochain match, forme, historique. */
+export function playerSheet(db: Db, playerId: number) {
+  const player = get<{ id: number; first_name: string; last_name: string; club: string; position: string; price: number; active: number; unavailable: number; photo: string | null; photo_credit: string | null; photo_source: string | null; birth_date: string | null; nation: string | null; caps: number | null }>(
     db,
     `SELECT id, first_name, last_name, club, position, price, active, unavailable, photo_credit, photo_source, birth_date, nation, caps, ('/photos/' || photo_file) AS photo
        FROM real_players WHERE id = ?`,
     [playerId],
   );
   if (!player) throw notFound('Joueur introuvable');
-  const owner = get<{ member_id: number; team_name: string; paid: number }>(
+  const history = all<{
+    gameweek: number; label: string; minutes: number; rating: number; tries: number; conversions: number; penalties: number; drop_goals: number; source: string | null;
+    home: string | null; away: string | null; home_score: number | null; away_score: number | null;
+  }>(
     db,
-    `SELECT m.id AS member_id, m.team_name, r.price AS paid FROM league_rosters r JOIN league_members m ON m.id = r.member_id
-      WHERE r.league_id = ? AND r.player_id = ?`,
-    [leagueId, playerId],
-  );
-  const myBid = get<{ id: number; amount: number }>(
-    db,
-    "SELECT id, amount FROM mercato_bids WHERE member_id = ? AND player_id = ? AND round = ? AND status = 'pending'",
-    [member.id, playerId, league.mercato_round],
-  );
-  const history = all<{ gameweek: number; label: string; minutes: number; rating: number; tries: number; conversions: number; penalties: number; drop_goals: number; source: string | null }>(
-    db,
-    `SELECT s.gameweek, g.label, s.minutes, s.rating, s.tries, s.conversions, s.penalties, s.drop_goals, s.source
-       FROM real_match_stats s JOIN gameweeks g ON g.number = s.gameweek WHERE s.player_id = ? ORDER BY s.gameweek DESC`,
-    [playerId],
-  ).map(({ source, ...h }) => ({ ...h, points: realPoints(h), estimated: source === 'moteur' }));
+    `SELECT s.gameweek, g.label, s.minutes, s.rating, s.tries, s.conversions, s.penalties, s.drop_goals, s.source, r.home, r.away, r.home_score, r.away_score
+       FROM real_match_stats s JOIN gameweeks g ON g.number = s.gameweek
+       LEFT JOIN real_matches r ON r.gameweek = s.gameweek AND (r.home = ? OR r.away = ?)
+      WHERE s.player_id = ? ORDER BY s.gameweek DESC`,
+    [player.club, player.club, playerId],
+  ).map(({ source, home, away, home_score, away_score, ...h }) => {
+    const atHome = home === player.club;
+    return {
+      ...h,
+      points: realPoints(h),
+      estimated: source === 'moteur',
+      match: home && away ? { opponent: atHome ? away : home, home: atHome, score: home_score !== null && away_score !== null ? (atHome ? [home_score, away_score] : [away_score, home_score]) : null } : null,
+    };
+  });
   const played = history.filter((h) => h.minutes > 0);
   const avg = played.length ? played.reduce((a, h) => a + h.rating, 0) / played.length : null;
   const last3 = played.slice(0, 3);
+  const next = get<{ id: number; gameweek: number; home: string; away: string; kickoff: string | null }>(
+    db,
+    "SELECT id, gameweek, home, away, kickoff FROM real_matches WHERE (home = ? OR away = ?) AND status IN ('scheduled','live') ORDER BY gameweek LIMIT 1",
+    [player.club, player.club],
+  );
   return {
     player,
-    owner: owner ? { ...owner, mine: owner.member_id === member.id } : null,
-    myBid: myBid ?? null,
+    next: next ? { matchId: next.id, gameweek: next.gameweek, kickoff: next.kickoff, opponent: next.home === player.club ? next.away : next.home, home: next.home === player.club } : null,
     summary: {
       matches: played.length,
       averageRating: avg === null ? null : Math.round(avg * 100) / 100,
@@ -54,6 +59,41 @@ export function playerDetail(db: Db, userId: number, leagueId: number, playerId:
     history,
     estimated: history.some((h) => h.estimated),
   };
+}
+
+const ownerIn = (db: Db, leagueId: number, playerId: number) =>
+  get<{ member_id: number; team_name: string; paid: number }>(
+    db,
+    `SELECT m.id AS member_id, m.team_name, r.price AS paid FROM league_rosters r JOIN league_members m ON m.id = r.member_id
+      WHERE r.league_id = ? AND r.player_id = ?`,
+    [leagueId, playerId],
+  );
+
+/** Fiche vue depuis une ligue : le propriétaire et mon enchère en plus. */
+export function playerDetail(db: Db, userId: number, leagueId: number, playerId: number) {
+  const { league, member } = requireMembership(db, userId, leagueId);
+  const sheet = playerSheet(db, playerId);
+  const owner = ownerIn(db, leagueId, playerId);
+  const myBid = get<{ id: number; amount: number }>(
+    db,
+    "SELECT id, amount FROM mercato_bids WHERE member_id = ? AND player_id = ? AND round = ? AND status = 'pending'",
+    [member.id, playerId, league.mercato_round],
+  );
+  return { ...sheet, owner: owner ? { ...owner, mine: owner.member_id === member.id } : null, myBid: myBid ?? null };
+}
+
+/** Fiche vue depuis le Top 14 : la situation du joueur dans chacune de mes ligues en plus. */
+export function playerEverywhere(db: Db, userId: number, playerId: number) {
+  const sheet = playerSheet(db, playerId);
+  const leagues = all<{ id: number; name: string; status: string; member_id: number }>(
+    db,
+    "SELECT l.id, l.name, l.status, m.id AS member_id FROM leagues l JOIN league_members m ON m.league_id = l.id WHERE m.user_id = ? AND l.status <> 'finished' ORDER BY l.name",
+    [userId],
+  ).map((l) => {
+    const owner = ownerIn(db, l.id, playerId);
+    return { id: l.id, name: l.name, status: l.status, owner: owner ? { team: owner.team_name, paid: owner.paid, mine: owner.member_id === l.member_id } : null };
+  });
+  return { ...sheet, leagues };
 }
 
 interface Agg {

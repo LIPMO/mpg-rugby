@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { all } from '../db.ts';
 import { audit } from '../services/adminConsole.ts';
 import { editRealMatch, saveSheet } from '../services/realStats.ts';
+import { playerEverywhere } from '../services/stats.ts';
 import { top14Club, top14Match, top14Overview, top14Round } from '../services/top14.ts';
 import { syncAll, syncStatus, top14Enabled } from '../top14/sync.ts';
 import { badRequest } from '../errors.ts';
@@ -42,6 +43,7 @@ export const register: RouteModule = (app, { db, currentUser, requireAdmin, rate
     currentUser(req);
     return top14Club(db, z.object({ name: z.string().trim().min(2).max(60) }).parse(req.params).name);
   });
+  app.get('/api/top14/players/:id', async (req) => playerEverywhere(db, currentUser(req).id, z.object({ id }).parse(req.params).id));
 
   const ipOf = (req: FastifyRequest) => (req.headers['cf-connecting-ip'] as string | undefined) ?? req.ip ?? null;
   app.get('/api/admin/top14', async (req) => {
