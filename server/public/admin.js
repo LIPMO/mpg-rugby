@@ -1120,7 +1120,7 @@
         <tbody>${l.members
           .map((m) => `<tr>
             <td><b>${esc(m.team_name)}</b> ${m.is_owner ? badge('👑 Président', 'gold') : ''}</td>
-            <td>${m.username ? `<a href="#" data-action="user-open" data-id="${m.user_id}">${esc(m.username)}</a>` : '<span class="muted">compte supprimé</span>'} ${m.suspended ? badge('Suspendu', 'bad') : ''}</td>
+            <td>${m.username ? `<a href="#" data-action="user-open" data-id="${m.user_id}">${esc(m.username)}</a>` : m.is_bot ? badge('🤖 Bot') : '<span class="muted">compte supprimé</span>'} ${m.suspended ? badge('Suspendu', 'bad') : ''}</td>
             <td class="right">${m.roster_size}</td><td class="right hide-sm">${m.budget_remaining} M€</td>
             <td class="hide-sm">${esc(fmtDate(m.joined_at))}</td>
             <td class="actions">

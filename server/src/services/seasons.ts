@@ -69,7 +69,7 @@ export function startNewSeason(db: Db, userId: number, leagueId: number) {
     run(db, 'DELETE FROM mercato_bids WHERE league_id = ?', [leagueId]);
     run(db, 'DELETE FROM league_rosters WHERE league_id = ?', [leagueId]);
     // Équipes dont le compte a été supprimé : elles ne rejouent pas (le palmarès garde leur nom).
-    const removed = run(db, 'DELETE FROM league_members WHERE league_id = ? AND user_id IS NULL', [leagueId]).changes;
+    const removed = run(db, 'DELETE FROM league_members WHERE league_id = ? AND user_id IS NULL AND is_bot = 0', [leagueId]).changes;
     run(db, 'UPDATE league_members SET budget_remaining = ? WHERE league_id = ?', [league.budget, leagueId]);
     run(db, "UPDATE leagues SET status = 'mercato', start_gameweek = NULL, mercato_round = mercato_round + 1 WHERE id = ?", [leagueId]);
 

@@ -245,7 +245,7 @@ export function leagueAdminDetail(db: Db, leagueId: number) {
   if (!league) throw notFound('Ligue introuvable');
   const members = all(
     db,
-    `SELECT m.id, m.team_name, m.budget_remaining, m.joined_at, m.user_id, u.username, u.suspended,
+    `SELECT m.id, m.team_name, m.budget_remaining, m.joined_at, m.user_id, m.is_bot, u.username, u.suspended,
             (m.user_id IS NOT NULL AND m.user_id = ?) AS is_owner,
             (SELECT COUNT(*) FROM league_rosters r WHERE r.member_id = m.id) AS roster_size
        FROM league_members m LEFT JOIN users u ON u.id = m.user_id

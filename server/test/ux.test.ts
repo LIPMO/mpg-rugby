@@ -116,7 +116,7 @@ test('échéances, calendrier et notifications automatiques (mercato + journée)
   assert.ok(cal0.gameweeks.length > 0);
   assert.ok(cal0.gameweeks.every((g: { match: unknown }) => g.match === null), 'pas encore de calendrier de duels');
 
-  assert.equal((await call('POST', `/api/leagues/${league.id}/start`, tokens[0])).status, 200);
+  assert.equal((await call('POST', `/api/leagues/${league.id}/start`, tokens[0], { short: true })).status, 200);
   const cal = (await call('GET', `/api/leagues/${league.id}/calendar`, tokens[1])).json;
   const withMatch = cal.gameweeks.filter((g: { match: unknown }) => g.match);
   assert.equal(withMatch.length, 2, 'aller-retour à 2');

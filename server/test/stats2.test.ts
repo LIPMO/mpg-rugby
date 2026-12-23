@@ -192,7 +192,7 @@ test('nouvelle saison : archive, remise à zéro, palmarès', async () => {
     assert.equal((await call('POST', `${base}/mercato/resolve`, tokens[0])).status, 200);
   }
   async function playSeason() {
-    const started = await call('POST', `${base}/start`, tokens[0]);
+    const started = await call('POST', `${base}/start`, tokens[0], { short: true });
     assert.equal(started.status, 200, JSON.stringify(started.json));
     for (let r = 0; r < started.json.rounds; r++) {
       let gw = 0;

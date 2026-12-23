@@ -1,7 +1,9 @@
 // Compositions du XV + banc, et cartes bonus.
 import { all, type Db, get, run } from '../db.ts';
 import { badRequest, notFound } from '../errors.ts';
+import { autoLineup, type Candidate } from '../rules/autoLineup.ts';
 import { ALL_SLOTS, type Card, CARD_INFO, CARDS, type Position, SLOT_POSITIONS } from '../rules/constants.ts';
+import { botCard } from './bots.ts';
 import { getGameweek, isLocked, type LeagueRow, type MemberRow, nextOpenGameweek, requireMembership } from './leagues.ts';
 
 export type Slots = Record<string, number | null>;
@@ -39,6 +41,54 @@ export function effectiveLineup(db: Db, memberId: number, gameweek: number): { s
 function onlyOwned(db: Db, memberId: number, slots: Slots): Slots {
   const owned = new Set(all<{ player_id: number }>(db, 'SELECT player_id FROM league_rosters WHERE member_id = ?', [memberId]).map((r) => r.player_id));
   return Object.fromEntries(Object.entries(slots).map(([slot, id]) => [slot, id !== null && owned.has(id) ? id : null]));
+}
+
+/** Note attendue de chaque joueur d'un effectif, d'après ses cinq dernières journées avant `gameweek`. */
+export function rosterForm(db: Db, memberId: number, gameweek: number): Candidate[] {
+  return all<{ id: number; position: Position; price: number; unavailable: number; played: number; rating: number | null; rounds: number }>(
+    db,
+    `SELECT p.id, p.position, p.price, p.unavailable,
+            COUNT(CASE WHEN s.minutes > 0 THEN 1 END) AS played, AVG(CASE WHEN s.minutes > 0 THEN s.rating END) AS rating,
+            (SELECT COUNT(DISTINCT gameweek) FROM real_match_stats WHERE gameweek < ? AND gameweek >= ? - 5) AS rounds
+       FROM league_rosters r JOIN real_players p ON p.id = r.player_id
+       LEFT JOIN real_match_stats s ON s.player_id = p.id AND s.gameweek < ? AND s.gameweek >= ? - 5
+      WHERE r.member_id = ? GROUP BY p.id`,
+    [gameweek, gameweek, gameweek, gameweek, memberId],
+  ).map((p) => {
+    if (p.unavailable) return { id: p.id, position: p.position, value: 0 };
+    const base = 4.5 + Math.min(p.price, 50) / 25;
+    if (!p.rounds) return { id: p.id, position: p.position, value: base };
+    const share = p.played / p.rounds;
+    return { id: p.id, position: p.position, value: (p.rating ?? base) * share + 3 * (1 - share) };
+  });
+}
+
+/**
+ * Au coup d'envoi, pose la compo de ceux qui n'en ont pas : les bots, et les managers qui ont oublié
+ * (leur dernière compo est reprise et les trous sont comblés). Renvoie le nombre de compos posées.
+ */
+export function ensureLineups(db: Db, leagueId: number, gameweek: number): number {
+  const members = all<MemberRow & { cards_per_season: number }>(
+    db,
+    `SELECT m.*, l.cards_per_season FROM league_members m JOIN leagues l ON l.id = m.league_id
+      WHERE m.league_id = ? AND m.id IN (SELECT home_member_id FROM league_fixtures WHERE league_id = ? AND gameweek = ? UNION SELECT away_member_id FROM league_fixtures WHERE league_id = ? AND gameweek = ?)
+        AND NOT EXISTS (SELECT 1 FROM weekly_lineups w WHERE w.member_id = m.id AND w.gameweek = ?)
+        AND EXISTS (SELECT 1 FROM league_rosters r WHERE r.member_id = m.id)`,
+    [leagueId, leagueId, gameweek, leagueId, gameweek, gameweek],
+  );
+  for (const m of members) {
+    const kept = m.is_bot ? {} : effectiveLineup(db, m.id, gameweek).slots;
+    run(db, 'INSERT INTO weekly_lineups (league_id, member_id, gameweek, slots, card, auto) VALUES (?, ?, ?, ?, ?, 1)', [
+      leagueId, m.id, gameweek, JSON.stringify(autoLineup(rosterForm(db, m.id, gameweek), kept)), m.is_bot ? botCard(db, m, m.id) : null,
+    ]);
+  }
+  return members.length;
+}
+
+/** Proposition de compo : la meilleure équipe possible, d'après la forme des joueurs. */
+export function suggestLineup(db: Db, userId: number, leagueId: number, gameweek: number): Slots {
+  const { member } = requireMembership(db, userId, leagueId);
+  return autoLineup(rosterForm(db, member.id, gameweek));
 }
 
 export function cardInventory(db: Db, league: LeagueRow, member: MemberRow, excludeGameweek?: number) {
@@ -136,7 +186,7 @@ export function saveLineup(db: Db, userId: number, leagueId: number, gameweek: n
   run(
     db,
     `INSERT INTO weekly_lineups (league_id, member_id, gameweek, slots, card) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT (member_id, gameweek) DO UPDATE SET slots = excluded.slots, card = excluded.card,
+     ON CONFLICT (member_id, gameweek) DO UPDATE SET slots = excluded.slots, card = excluded.card, auto = 0,
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`,
     [leagueId, member.id, gameweek, JSON.stringify(clean), card],
   );

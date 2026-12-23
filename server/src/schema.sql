@@ -442,3 +442,46 @@ CREATE TABLE IF NOT EXISTS mcp_grants (
   created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   last_used_at     TEXT
 );
+
+-- ---------------------------------------------------------------- Pronos, duels express et jeux de comptoir
+CREATE TABLE IF NOT EXISTS pronos (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  match_id   INTEGER NOT NULL REFERENCES real_matches(id) ON DELETE CASCADE,
+  home_score INTEGER NOT NULL,
+  away_score INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (user_id, match_id)
+);
+CREATE INDEX IF NOT EXISTS idx_pronos_match ON pronos (match_id);
+
+CREATE TABLE IF NOT EXISTS express_duels (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  level      TEXT NOT NULL CHECK (level IN ('facile','normal','costaud')),
+  gameweek   INTEGER NOT NULL,
+  squad      TEXT NOT NULL,
+  bot        TEXT NOT NULL,
+  slots      TEXT,
+  card       TEXT,
+  my_score   INTEGER,
+  bot_score  INTEGER,
+  outcome    TEXT CHECK (outcome IN ('victoire','nul','défaite')),
+  points     INTEGER NOT NULL DEFAULT 0,
+  result     TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  played_at  TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_express_user ON express_duels (user_id, id);
+
+-- Meilleur score du jour, par joueur et par jeu.
+CREATE TABLE IF NOT EXISTS arcade_scores (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game       TEXT NOT NULL,
+  day        TEXT NOT NULL,
+  score      INTEGER NOT NULL,
+  plays      INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (user_id, game, day)
+);
+CREATE INDEX IF NOT EXISTS idx_arcade_game ON arcade_scores (game, day, score);

@@ -3,31 +3,16 @@
 import { all, type Db, get, run, tx } from '../db.ts';
 import { badRequest, notFound } from '../errors.ts';
 import type { Position } from '../rules/constants.ts';
-import { computeMatch, type MatchResult, type PlayerInfo, type PlayerStats } from '../rules/scoring.ts';
+import { computeMatch, type MatchResult } from '../rules/scoring.ts';
 import { postSystem } from './feed.ts';
 import { journal, SYSTEM } from './journal.ts';
 import { getGameweek, isLocked, requireMembership, requireOwner, standings } from './leagues.ts';
-import { effectiveLineup } from './lineups.ts';
+import { effectiveLineup, ensureLineups } from './lineups.ts';
+import { liveDuel, loadPlayers, loadStats } from './live.ts';
 import { notifyGameweekResults } from './inbox.ts';
 import { awardBadges } from './badges.ts';
 import { photoMap } from './photos.ts';
 import { roundState } from './realStats.ts';
-
-function loadPlayers(db: Db): Map<number, PlayerInfo> {
-  const rows = all<{ id: number; first_name: string; last_name: string; position: Position }>(db, 'SELECT id, first_name, last_name, position FROM real_players');
-  return new Map(rows.map((r) => [r.id, { id: r.id, name: `${r.first_name} ${r.last_name}`, position: r.position }]));
-}
-
-function loadStats(db: Db, gameweek: number): Map<number, PlayerStats> {
-  const rows = all<{ player_id: number; minutes: number; rating: number; tries: number; conversions: number; penalties: number; drop_goals: number }>(
-    db,
-    'SELECT * FROM real_match_stats WHERE gameweek = ?',
-    [gameweek],
-  );
-  return new Map(
-    rows.map((r) => [r.player_id, { minutes: r.minutes, rating: r.rating, tries: r.tries, conversions: r.conversions, penalties: r.penalties, dropGoals: r.drop_goals }]),
-  );
-}
 
 export function closeGameweekForLeague(db: Db, leagueId: number, gameweek: number) {
   const gw = getGameweek(db, gameweek);
@@ -45,6 +30,7 @@ export function closeGameweekForLeague(db: Db, leagueId: number, gameweek: numbe
   );
 
   return tx(db, () => {
+    ensureLineups(db, leagueId, gameweek);
     const lines: string[] = [];
     let mvp: { name: string; team: string; points: number; rating: number } | null = null;
     const teamName = (memberId: number | null) =>
@@ -149,6 +135,7 @@ export function fixtureDetail(db: Db, userId: number, leagueId: number, fixtureI
     away: { member_id: f.away_member_id, team: f.away_team, score: f.away_score, points: f.away_points },
     result: f.details ? withPhotos(db, JSON.parse(f.details) as MatchResult) : null,
     preview,
+    live: revealed && f.status !== 'played' ? liveDuel(db, leagueId, f.gameweek, f.home_member_id, f.away_member_id) : null,
   };
 }
 

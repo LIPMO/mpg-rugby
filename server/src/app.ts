@@ -189,7 +189,8 @@ export function buildApp(opts: AppOptions) {
 
   app.post('/api/leagues/:id/start', async (req) => {
     const { id: leagueId } = z.object({ id }).parse(req.params);
-    return startSeason(db, currentUser(req).id, leagueId);
+    const body = z.object({ complete: z.boolean().optional(), bots: z.boolean().optional(), short: z.boolean().optional() }).parse(req.body ?? {});
+    return startSeason(db, currentUser(req).id, leagueId, body);
   });
 
   app.get('/api/leagues/:id/fixtures', async (req) => {

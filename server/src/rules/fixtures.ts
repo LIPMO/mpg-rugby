@@ -28,3 +28,25 @@ export function roundRobin(teamIds: number[]): Pairing[] {
   const secondLeg = firstLeg.map((p) => ({ round: p.round + (n - 1), home: p.away, away: p.home }));
   return [...firstLeg, ...secondLeg];
 }
+
+/** Nombre de journées visé par une saison : celui d'un aller-retour à 8. */
+export const TARGET_ROUNDS = 14;
+
+/**
+ * Calendrier adapté au nombre de journées qui restent : autant de tours complets que possible (14 journées au plus,
+ * au moins un aller-retour si ça tient), sinon un seul tour, sinon un tour écourté (`legs` = 0).
+ * Saison courte : un seul tour (un aller-retour à deux managers).
+ */
+export function calendar(teamIds: number[], available: number, short = false): { pairings: Pairing[]; rounds: number; legs: number } {
+  const leg = teamIds.length - 1;
+  const double = roundRobin(teamIds);
+  if (available < leg) return { pairings: double.filter((p) => p.round <= available), rounds: available, legs: 0 };
+  const wanted = short ? Math.max(2, leg) : Math.max(TARGET_ROUNDS, leg * 2);
+  const legs = Math.max(1, Math.floor(Math.min(available, wanted) / leg));
+  const pairings: Pairing[] = [];
+  for (let l = 0; l < legs; l++) {
+    const back = l % 2 === 1;
+    for (const p of double) if (p.round > leg === back) pairings.push({ ...p, round: p.round - (back ? leg : 0) + l * leg });
+  }
+  return { pairings, rounds: legs * leg, legs };
+}

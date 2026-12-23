@@ -1,5 +1,6 @@
 // Mercato à l'aveugle : enchères secrètes, résolues tour par tour par le président de la ligue.
 import { all, type Db, get, run, tx } from '../db.ts';
+import { placeBotBids } from './bots.ts';
 import { postSystem } from './feed.ts';
 import { journal, SYSTEM } from './journal.ts';
 import { notifyMercatoResults } from './inbox.ts';
@@ -92,15 +93,17 @@ export function mercatoState(db: Db, userId: number, leagueId: number) {
           [leagueId, lastRound],
         )
       : [];
-  const bidders = all<{ team_name: string; n: number }>(
+  const bidders = all<{ team_name: string; is_bot: number; n: number }>(
     db,
-    `SELECT m.team_name, COUNT(b.id) AS n FROM league_members m
+    `SELECT m.team_name, m.is_bot, COUNT(b.id) AS n FROM league_members m
        LEFT JOIN mercato_bids b ON b.member_id = m.id AND b.round = ? AND b.status = 'pending'
       WHERE m.league_id = ? GROUP BY m.id ORDER BY m.joined_at`,
     [league.mercato_round, leagueId],
   );
   return {
     round: league.mercato_round,
+    deadline: league.mercato_deadline,
+    hours: league.mercato_hours,
     budget: member.budget_remaining,
     committed: pending.total,
     available: member.budget_remaining - pending.total,
@@ -161,6 +164,7 @@ export function resolveRound(db: Db, userId: number, leagueId: number) {
 }
 
 export function resolveRoundUnchecked(db: Db, league: LeagueRow) {
+  placeBotBids(db, league);
   const bids = all<{ id: number; member_id: number; player_id: number; amount: number }>(
     db,
     `SELECT id, member_id, player_id, amount FROM mercato_bids
@@ -194,11 +198,21 @@ export function resolveRoundUnchecked(db: Db, league: LeagueRow) {
     won++;
   }
   for (const [id, budget] of budgets) run(db, 'UPDATE league_members SET budget_remaining = ? WHERE id = ?', [budget, id]);
-  run(db, 'UPDATE leagues SET mercato_round = mercato_round + 1 WHERE id = ?', [league.id]);
+  run(db, 'UPDATE leagues SET mercato_round = mercato_round + 1, mercato_deadline = ? WHERE id = ?', [nextDeadline(league.mercato_hours, league.mercato_deadline && league.mercato_deadline <= new Date().toISOString() ? league.mercato_deadline : null), league.id]);
   postSystem(db, league.id, mercatoSummary(db, league.mercato_round, bids.length, deals));
   notifyMercatoResults(db, league.id, league.mercato_round);
   journal(db, { type: 'mercato', actor: SYSTEM, action: `Tour ${league.mercato_round} du mercato clos`, target: `${league.name} (#${league.id})`, details: { enchères: bids.length, transferts: won } });
   return { round: league.mercato_round, bids: bids.length, won };
+}
+
+/** Fin du tour suivant quand la ligue a une horloge, sinon rien. Un tour clos à l'échéance garde la même heure. */
+export function nextDeadline(hours: number, previous?: string | null, now = Date.now()): string | null {
+  if (hours <= 0) return null;
+  const step = hours * 3600_000;
+  let next = previous ? new Date(previous).getTime() + step : now + step;
+  if (previous && next > now + step) next = now + step;
+  while (next <= now) next += step;
+  return new Date(next).toISOString();
 }
 
 function mercatoSummary(db: Db, round: number, bidCount: number, deals: { member_id: number; player_id: number; amount: number }[]) {
