@@ -1,6 +1,7 @@
 // Pronos entre potes sur les vrais matchs du Top 14 : pour la gloire, sans argent.
 import { all, type Db, get, run, tx } from '../db.ts';
 import { badRequest, notFound } from '../errors.ts';
+import { upsertNotification } from './inbox.ts';
 import { requireMembership } from './leagues.ts';
 import { top14Round } from './top14.ts';
 
@@ -83,6 +84,27 @@ function insertPronos(db: Db, userId: number, list: { matchId: number; home: num
     saved++;
   }
   return { saved };
+}
+
+/** Journée terminée : chacun reçoit le bilan de ses pronos. */
+export function notifyPronos(db: Db, gameweek: number): number {
+  const rows = all<{ user_id: number; points: number; good: number; played: number }>(
+    db,
+    `SELECT p.user_id, SUM(${POINTS}) AS points, SUM((${POINTS}) > 0) AS good, COUNT(*) AS played
+       FROM pronos p JOIN real_matches m ON m.id = p.match_id JOIN users u ON u.id = p.user_id
+      WHERE m.gameweek = ? AND m.status = 'finished' AND u.suspended = 0 GROUP BY p.user_id ORDER BY points DESC`,
+    [gameweek],
+  );
+  for (const r of rows) {
+    const rank = rows.filter((x) => x.points > r.points).length + 1;
+    upsertNotification(db, r.user_id, {
+      kind: 'prono_result',
+      title: `🔮 Pronos J${gameweek} : ${r.points} point${r.points > 1 ? 's' : ''}`,
+      body: `${r.good}/${r.played} bon${r.good > 1 ? 's' : ''} vainqueur${r.good > 1 ? 's' : ''}${rows.length > 1 ? `, ${rank === 1 ? '1er' : `${rank}e`} sur ${rows.length}` : ''}.`,
+      link: `/pronos?round=${gameweek}`,
+    });
+  }
+  return rows.length;
 }
 
 export type Scope = 'tous' | 'amis' | number;

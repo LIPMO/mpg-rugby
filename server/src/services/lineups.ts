@@ -43,9 +43,19 @@ function onlyOwned(db: Db, memberId: number, slots: Slots): Slots {
   return Object.fromEntries(Object.entries(slots).map(([slot, id]) => [slot, id !== null && owned.has(id) ? id : null]));
 }
 
-/** Note attendue de chaque joueur d'un effectif, d'après ses cinq dernières journées avant `gameweek`. */
-export function rosterForm(db: Db, memberId: number, gameweek: number): Candidate[] {
-  return all<{ id: number; position: Position; price: number; unavailable: number; played: number; rating: number | null; rounds: number }>(
+interface FormRow {
+  id: number;
+  position: Position;
+  price: number;
+  unavailable: number;
+  /** Matchs joués et note moyenne sur les cinq dernières journées. */
+  played: number;
+  rating: number | null;
+  rounds: number;
+}
+
+function formRows(db: Db, memberId: number, gameweek: number): FormRow[] {
+  return all<FormRow>(
     db,
     `SELECT p.id, p.position, p.price, p.unavailable,
             COUNT(CASE WHEN s.minutes > 0 THEN 1 END) AS played, AVG(CASE WHEN s.minutes > 0 THEN s.rating END) AS rating,
@@ -54,7 +64,12 @@ export function rosterForm(db: Db, memberId: number, gameweek: number): Candidat
        LEFT JOIN real_match_stats s ON s.player_id = p.id AND s.gameweek < ? AND s.gameweek >= ? - 5
       WHERE r.member_id = ? GROUP BY p.id`,
     [gameweek, gameweek, gameweek, gameweek, memberId],
-  ).map((p) => {
+  );
+}
+
+/** Note attendue de chaque joueur d'un effectif, d'après ses cinq dernières journées avant `gameweek`. */
+export function rosterForm(db: Db, memberId: number, gameweek: number): Candidate[] {
+  return formRows(db, memberId, gameweek).map((p) => {
     if (p.unavailable) return { id: p.id, position: p.position, value: 0 };
     const base = 4.5 + Math.min(p.price, 50) / 25;
     if (!p.rounds) return { id: p.id, position: p.position, value: base };
@@ -108,6 +123,29 @@ export function cardInventory(db: Db, league: LeagueRow, member: MemberRow, excl
   }));
 }
 
+export interface ClubMatch {
+  opponent: string;
+  home: boolean;
+  kickoff: string | null;
+  status: string;
+  score: [number, number] | null;
+}
+
+/** Le vrai match de chaque club dans une journée du Top 14. */
+export function clubMatches(db: Db, gameweek: number): Map<string, ClubMatch> {
+  const out = new Map<string, ClubMatch>();
+  for (const m of all<{ home: string; away: string; kickoff: string | null; status: string; home_score: number | null; away_score: number | null }>(
+    db,
+    'SELECT home, away, kickoff, status, home_score, away_score FROM real_matches WHERE gameweek = ?',
+    [gameweek],
+  )) {
+    const score = m.status === 'finished' && m.home_score !== null && m.away_score !== null ? [m.home_score, m.away_score] : null;
+    out.set(m.home, { opponent: m.away, home: true, kickoff: m.kickoff, status: m.status, score: score && [score[0], score[1]] });
+    out.set(m.away, { opponent: m.home, home: false, kickoff: m.kickoff, status: m.status, score: score && [score[1], score[0]] });
+  }
+  return out;
+}
+
 function leagueGameweeks(db: Db, leagueId: number): number[] {
   return all<{ gameweek: number }>(db, 'SELECT DISTINCT gameweek FROM league_fixtures WHERE league_id = ? ORDER BY gameweek', [leagueId]).map((r) => r.gameweek);
 }
@@ -124,12 +162,24 @@ export function getLineup(db: Db, userId: number, leagueId: number, gameweekPara
   const gw = getGameweek(db, gameweek);
   if (!gw) throw notFound('Journée introuvable');
   const lineup = effectiveLineup(db, member.id, gameweek);
-  const roster = all<{ id: number; first_name: string; last_name: string; club: string; position: Position; photo: string | null }>(
+  const form = new Map(formRows(db, member.id, gameweek).map((f) => [f.id, f]));
+  const matches = clubMatches(db, gameweek);
+  const roster = all<{ id: number; first_name: string; last_name: string; club: string; position: Position; price: number; photo: string | null }>(
     db,
-    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, ('/photos/' || p.photo_file) AS photo FROM league_rosters r JOIN real_players p ON p.id = r.player_id
+    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, ('/photos/' || p.photo_file) AS photo FROM league_rosters r JOIN real_players p ON p.id = r.player_id
       WHERE r.member_id = ? ORDER BY p.last_name`,
     [member.id],
-  );
+  ).map((p) => {
+    const f = form.get(p.id);
+    return {
+      ...p,
+      unavailable: !!f?.unavailable,
+      form: f?.rating != null ? Math.round(f.rating * 10) / 10 : null,
+      played: f?.played ?? 0,
+      rounds: f?.rounds ?? 0,
+      match: matches.get(p.club) ?? null,
+    };
+  });
   const fixture = get<{ id: number; home_member_id: number; away_member_id: number; home_team: string; away_team: string }>(
     db,
     `SELECT f.id, f.home_member_id, f.away_member_id, COALESCE(h.team_name,'Équipe supprimée') AS home_team, COALESCE(a.team_name,'Équipe supprimée') AS away_team

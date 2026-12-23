@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import { buildApp } from '../src/app.ts';
 import { all, type Db, get, openDb, run } from '../src/db.ts';
 import { weekStart } from '../src/services/arcade.ts';
+import { tickReminders } from '../src/services/clock.ts';
 import { DAILY } from '../src/services/duels.ts';
+import { closeGameweekAllLeagues } from '../src/services/gameweeks.ts';
 import { editRealMatch } from '../src/services/realStats.ts';
 import { closeReadyRounds } from '../src/top14/sync.ts';
 import { bootTop14 } from '../src/top14/sync.ts';
@@ -221,4 +223,51 @@ test('quiz : quatre réponses, une seule bonne, questions variées', async () =>
     if (q.kind === 'nom') assert.ok(q.player.photo && q.choices[q.answer] === q.player.name);
   }
   assert.ok(new Set(questions.map((q: { kind: string }) => q.kind)).size >= 3);
+});
+
+test('rappels la veille, bilan des pronos, forme et vrai adversaire dans la compo', async () => {
+  const { db, call, tokens, ids } = await setup();
+  const q = (await call('POST', '/api/leagues/quick', tokens[0], { teamName: 'Les Mordus', opponents: 1 })).json;
+  const day = 86_400_000;
+  const soon = new Date(Date.now() + 20 * 3600_000).toISOString();
+
+  const lineup = (await call('GET', `/api/leagues/${q.id}/lineup?gameweek=13`, tokens[0])).json;
+  assert.equal(lineup.roster.length, 23);
+  assert.ok(lineup.roster.every((p: { match: { opponent: string; home: boolean } | null; form: number | null; rounds: number }) => p.match && p.match.opponent && p.rounds === 5));
+  assert.ok(lineup.roster.some((p: { form: number | null }) => p.form !== null && p.form >= 3 && p.form <= 10));
+
+  // Alice joue un prono sur la J12 déjà passée : elle est « habituée », Bruno non.
+  const old = matchesOf(db, 12)[0];
+  run(db, 'INSERT INTO pronos (user_id, match_id, home_score, away_score) VALUES (?, ?, 20, 10)', [ids[0], old.id]);
+
+  assert.equal(tickReminders(db, Date.now()), 0, 'trop tôt');
+  run(db, 'UPDATE gameweeks SET first_kickoff = ? WHERE number = 13', [soon]);
+  assert.equal(tickReminders(db), 2, 'une compo et un prono à faire');
+  assert.equal(tickReminders(db), 0, 'un seul rappel par journée');
+  const inbox = (await call('GET', '/api/me/notifications', tokens[0])).json.items as { kind: string; link: string }[];
+  assert.deepEqual(new Set(inbox.map((i) => i.kind)), new Set(['lineup_reminder', 'prono_reminder']));
+  assert.equal(inbox.find((i) => i.kind === 'lineup_reminder')!.link, `/league/${q.id}?tab=lineup&gw=13`);
+  assert.equal((await call('GET', '/api/me/notifications', tokens[1])).json.items.length, 0);
+
+  // Compo et pronos faits : plus aucun rappel la journée suivante pour qui est à jour.
+  const j14 = matchesOf(db, 14);
+  await call('PUT', '/api/pronos', tokens[0], { pronos: [{ matchId: j14[0].id, home: 25, away: 12 }] });
+  const slots = (await call('GET', `/api/leagues/${q.id}/lineup/suggestion?gameweek=14`, tokens[0])).json.slots;
+  assert.equal((await call('PUT', `/api/leagues/${q.id}/lineup`, tokens[0], { gameweek: 14, slots, card: null })).status, 200);
+  run(db, 'UPDATE gameweeks SET first_kickoff = ?, closed_at = ? WHERE number = 13', [new Date(Date.now() - 5 * day).toISOString(), soon]);
+  run(db, 'UPDATE gameweeks SET first_kickoff = ? WHERE number = 14', [soon]);
+  assert.equal(tickReminders(db), 0);
+
+  // La journée finie, le bilan arrive une seule fois, avec le rang.
+  await call('PUT', '/api/pronos', tokens[1], { pronos: [{ matchId: j14[0].id, home: 10, away: 30 }] });
+  kickOff(db, 14, 60);
+  j14.forEach((m) => finish(db, m.id, 25, 12));
+  closeReadyRounds(db);
+  closeGameweekAllLeagues(db, 14);
+  const results = (await call('GET', '/api/me/notifications', tokens[0])).json.items.filter((i: { kind: string }) => i.kind === 'prono_result') as { title: string; body: string; link: string }[];
+  assert.equal(results.length, 1);
+  assert.match(results[0].title, /J14 : 10 points/);
+  assert.match(results[0].body, /1\/1 bon vainqueur, 1er sur 2/);
+  assert.equal(results[0].link, '/pronos?round=14');
+  assert.match((await call('GET', '/api/me/notifications', tokens[1])).json.items[0].title, /J14 : 0 point$/);
 });

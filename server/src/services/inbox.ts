@@ -52,11 +52,11 @@ export function markAllRead(db: Db, userId: number) {
  * Crée la notification, ou met à jour celle déjà envoyée pour le même lien (ex. journée recalculée
  * après une correction de notes) : pas de doublon, et elle redevient non lue.
  */
-function upsertNotification(db: Db, userId: number, n: { leagueId: number; kind: string; title: string; body?: string; link: string }) {
+export function upsertNotification(db: Db, userId: number, n: { leagueId?: number | null; kind: string; title: string; body?: string; link: string }) {
   const existing = get<{ id: number }>(
     db,
-    'SELECT id FROM user_notifications WHERE user_id = ? AND league_id = ? AND kind = ? AND link = ?',
-    [userId, n.leagueId, n.kind, n.link],
+    'SELECT id FROM user_notifications WHERE user_id = ? AND league_id IS ? AND kind = ? AND link = ?',
+    [userId, n.leagueId ?? null, n.kind, n.link],
   );
   if (existing) {
     run(db, 'UPDATE user_notifications SET title = ?, body = ?, read_at = NULL WHERE id = ?', [n.title, n.body ?? null, existing.id]);

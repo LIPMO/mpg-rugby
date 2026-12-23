@@ -11,6 +11,7 @@ import { effectiveLineup, ensureLineups } from './lineups.ts';
 import { liveDuel, loadPlayers, loadStats } from './live.ts';
 import { notifyGameweekResults } from './inbox.ts';
 import { awardBadges } from './badges.ts';
+import { notifyPronos } from './pronos.ts';
 import { photoMap } from './photos.ts';
 import { roundState } from './realStats.ts';
 
@@ -88,6 +89,7 @@ export function closeGameweekAllLeagues(db: Db, gameweek: number) {
   const leagues = all<{ league_id: number }>(db, 'SELECT DISTINCT league_id FROM league_fixtures WHERE gameweek = ?', [gameweek]);
   const results = leagues.map((l) => closeGameweekForLeague(db, l.league_id, gameweek));
   run(db, "UPDATE gameweeks SET closed_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE number = ?", [gameweek]);
+  notifyPronos(db, gameweek);
   return results;
 }
 
