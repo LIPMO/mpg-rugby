@@ -4,15 +4,10 @@
 import { useState, type ReactNode } from 'react';
 import { Image, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { getServerUrl } from '../lib/api';
+import { clubColors } from '../lib/clubs';
 import { GeneratedFace } from './GeneratedFace';
 
-// Couleur stable par club (pas les vraies couleurs officielles : juste de quoi distinguer les clubs).
-const CLUB_PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2', '#ca8a04', '#db2777', '#4f46e5', '#059669', '#b91c1c', '#7c3aed', '#0d9488', '#c2410c'];
-export function clubColor(club: string) {
-  let h = 0;
-  for (const ch of club) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return CLUB_PALETTE[h % CLUB_PALETTE.length];
-}
+export const clubColor = (club: string) => clubColors(club)[0];
 
 /** Initiales « Prénom Nom » → « PN ». */
 export function initialsOf(name: string) {

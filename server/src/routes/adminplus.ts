@@ -10,19 +10,18 @@ import {
   dbTables,
   deletePlayer,
   logoutEverywhere,
-  photoFillStatus,
   removeAllPlayers,
   resetPlayers,
   serverStats,
   setRoleAndPermissions,
-  startPhotoFill,
-  stopPhotoFill,
   userFull,
 } from '../services/adminPlus.ts';
+import { photoFillStatus, startPhotoFill, stopPhotoFill } from '../services/photoFill.ts';
 import { chatSettings, deleteChatMessage, saveChatSettings } from '../services/community.ts';
 import { JOURNAL_TYPES, listJournal } from '../services/journal.ts';
 import { listReports, muteUser, resolveReport, unmuteUser } from '../services/moderation.ts';
 import { PERMISSIONS, ROLES } from '../services/roles.ts';
+import { syncAll } from '../top14/sync.ts';
 import type { RouteModule } from './context.ts';
 
 const id = z.coerce.number().int().positive();
@@ -145,11 +144,12 @@ export const register: RouteModule = (app, ctx) => {
   app.post('/api/admin/players/reset', async (req) => {
     requireAdmin(req);
     const body = z
-      .object({ mode: z.enum(['demo', 'availability', 'prices']), force: z.boolean().default(false), confirm: z.string().max(60).optional() })
+      .object({ mode: z.enum(['top14', 'demo', 'availability', 'prices']), force: z.boolean().default(false), confirm: z.string().max(60).optional() })
       .parse(req.body);
-    if (body.mode === 'demo' && body.confirm !== 'REINITIALISER') throw Object.assign(new Error('Tape exactement « REINITIALISER » pour confirmer'), { statusCode: 400 });
+    if ((body.mode === 'demo' || body.mode === 'top14') && body.confirm !== 'REINITIALISER') throw Object.assign(new Error('Tape exactement « REINITIALISER » pour confirmer'), { statusCode: 400 });
     const r = resetPlayers(db, body.mode, body.force);
     log(req, 'Joueurs réinitialisés', body.mode, r);
+    if (body.mode === 'top14') void syncAll(db);
     return r;
   });
 

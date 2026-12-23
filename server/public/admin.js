@@ -28,6 +28,7 @@
     tableau: { title: 'Tableau de bord', sub: 'Le pouls du comptoir, en direct' },
     utilisateurs: { title: 'Utilisateurs', sub: 'Tous les comptes du serveur : rôles, sanctions, fiches complètes' },
     chat: { title: 'Chat & modération', sub: 'Salon général, ligues, signalements et filtres' },
+    top14: { title: 'Top 14 en direct', sub: 'Effectifs, calendrier et scores réels, mis à jour tout seuls' },
     joueurs: { title: 'Joueurs du Top 14', sub: 'La base des joueurs, leurs photos et leurs prix' },
     ligues: { title: 'Ligues', sub: 'Les ligues privées et leurs managers' },
     journees: { title: 'Journées & notes', sub: 'Calendrier, notes des matchs et calcul des scores' },
@@ -365,6 +366,7 @@
     tableau: loadDashboard,
     utilisateurs: loadUsers,
     chat: loadChat,
+    top14: loadTop14,
     joueurs: loadPlayers,
     ligues: loadLeagues,
     journees: loadDays,
@@ -377,6 +379,7 @@
     tableau: renderDashboardShell,
     utilisateurs: renderUsersShell,
     chat: renderChatShell,
+    top14: renderTop14Shell,
     joueurs: renderPlayersShell,
     ligues: renderLeaguesShell,
     journees: renderDaysShell,
@@ -784,6 +787,93 @@
   }
 
   // ================================================================ Joueurs
+  // ---------------------------------------------------------------- Le vrai Top 14
+  const MATCH_STATE = { scheduled: ['À venir', ''], live: ['En cours', 'warn'], finished: ['Terminé', 'ok'], postponed: ['Reporté', 'bad'] };
+  const clubDot = (c) => `<span class="club" data-c1="${esc(c.colors[0])}" data-c2="${esc(c.colors[1])}" aria-hidden="true"></span>`;
+  const paintClubs = (root) => root.querySelectorAll('.club').forEach((e) => { e.style.background = `linear-gradient(135deg, ${e.dataset.c1} 50%, ${e.dataset.c2} 50%)`; });
+  function renderTop14Shell() {
+    return `
+      <div class="card" id="t14-state"></div>
+      <div class="card">
+        <div class="card-head"><h2>Matchs</h2>
+          <div class="row"><button class="secondary sm icon" data-action="t14-step" data-d="-1" aria-label="Journée précédente">◀</button>
+            <select id="t14-round" aria-label="Journée"></select>
+            <button class="secondary sm icon" data-action="t14-step" data-d="1" aria-label="Journée suivante">▶</button></div></div>
+        <p class="muted small" id="t14-note" style-bottom></p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Match</th><th class="right">Score</th><th class="right hide-sm">Essais</th><th>Coup d’envoi</th><th>État</th><th class="hide-sm">Notes</th><th></th></tr></thead>
+          <tbody id="t14-matches"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Classement réel</h2><span class="muted small">calculé d’après les résultats</span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>Club</th><th class="right">Pts</th><th class="right">J</th><th class="right">G</th><th class="right">N</th><th class="right">P</th><th class="right hide-sm">Bonus</th><th class="right hide-sm">Diff.</th><th class="hide-sm">Forme</th></tr></thead>
+          <tbody id="t14-table"></tbody>
+        </table></div>
+        <p class="faint small" style-top id="t14-credits"></p>
+      </div>`;
+  }
+  async function loadTop14() {
+    const d = await api('GET', '/top14');
+    state.top14 = { ...(state.top14 || {}), data: d };
+    const box = $('#t14-state');
+    const p = d.photos;
+    const line = !d.enabled
+      ? badge('Coupée (TOP14_AUTO=false)', 'warn')
+      : d.paused
+        ? badge('Effectifs en pause : joueurs remplacés à la main', 'warn')
+        : d.running
+          ? '<span class="spinner" aria-hidden="true"></span> Mise à jour en cours…'
+          : badge('Automatique', 'ok');
+    box.innerHTML = `
+      <div class="card-head"><h2>Mise à jour automatique</h2><div>${line}</div></div>
+      <div class="kpis">
+        ${[['🏉', 'Vrais joueurs', fmtNum(d.players)], ['📷', 'Avec photo libre', fmtNum(d.withPhoto)], ['🏟️', 'Matchs joués', `${d.finished}/${d.matches}`], ['🕒', 'Scores relus', d.lastScores ? ago(d.lastScores) : 'bientôt']]
+          .map(([icon, label, value]) => `<div class="kpi"><div class="label"><span aria-hidden="true">${icon}</span>${label}</div><div class="value${String(value).length > 6 ? ' text' : ''}">${esc(value)}</div></div>`)
+          .join('')}
+      </div>
+      ${d.demoPlayers ? `<p class="small" style-top>${badge(`${d.demoPlayers} joueur(s) ajoutés à la main ou de démonstration`)}${d.blockingLeagues ? ` ${badge(`${d.blockingLeagues} ligue(s) jouent encore avec des joueurs fictifs`, 'warn')}` : ''}</p>` : ''}
+      ${p.running ? `<p class="small" style-top><span class="spinner" aria-hidden="true"></span> Photos : ${p.done}/${p.total} examinés, ${p.found} trouvée(s)</p>` : ''}
+      ${d.lastError ? `<p class="small" style-top>${badge('Dernier souci', 'bad')} ${esc(d.lastError.message)} <span class="faint">(${esc(ago(d.lastError.at))}, nouvel essai automatique)</span></p>` : ''}
+      <div class="row" style-top>
+        <button data-action="t14-sync" ${d.enabled && !d.running ? '' : 'disabled'}>🔄 Actualiser maintenant</button>
+        <button class="secondary" data-action="players-reset">♻️ Recharger les effectifs…</button>
+      </div>
+      <p class="muted small" style-top>Les scores sont relus toutes les 10 minutes pendant les matchs, les effectifs deux fois par jour. Les duels de toutes les ligues sont calculés tout seuls 3 heures après le dernier match de la journée.</p>`;
+    const rounds = $('#t14-round');
+    const wanted = Number(rounds.value) || d.overview.current;
+    rounds.innerHTML = d.overview.rounds.map((r) => `<option value="${r.number}" ${r.number === wanted ? 'selected' : ''}>${esc(r.label)} — ${r.finished}/${r.total}</option>`).join('');
+    $('#t14-table').innerHTML = d.overview.table
+      .map((r) => `<tr><td><b>${r.rank}</b></td><td class="nowrap">${clubDot(r)} ${esc(r.club)}</td><td class="right"><b>${r.points}</b></td><td class="right">${r.played}</td><td class="right">${r.won}</td><td class="right">${r.drawn}</td><td class="right">${r.lost}</td><td class="right hide-sm">${r.bonus}</td><td class="right hide-sm">${r.pointsFor - r.pointsAgainst > 0 ? '+' : ''}${r.pointsFor - r.pointsAgainst}</td><td class="hide-sm nowrap">${r.form.map((f) => badge(f, { V: 'ok', N: 'warn', D: 'bad' }[f])).join(' ')}</td></tr>`)
+      .join('');
+    paintClubs($('#t14-table'));
+    $('#t14-credits').textContent = d.overview.credits;
+    if (d.overview.available) await loadTop14Round();
+    else $('#t14-matches').innerHTML = '<tr><td colspan="7" class="empty">Calendrier pas encore chargé.</td></tr>';
+    clearTimeout(state.top14Timer);
+    if (d.running || p.running) state.top14Timer = setTimeout(() => { if (state.tab === 'top14') loadTop14().catch(() => {}); }, 4000);
+  }
+  async function loadTop14Round() {
+    const r = await api('GET', `/top14/rounds/${$('#t14-round').value}`);
+    state.top14.round = r;
+    $('#t14-note').textContent = r.closed ? 'Duels calculés dans toutes les ligues.' : `Duels calculés automatiquement ${r.duelsAt ? `à partir du ${fmtDateTime(r.duelsAt)}` : 'après le dernier match'}.`;
+    $('#t14-matches').innerHTML = r.matches
+      .map((m) => {
+        const [label, kind] = MATCH_STATE[m.status];
+        return `<tr>
+          <td class="nowrap">${clubDot(m.home)} ${esc(m.home.club)}<br>${clubDot(m.away)} ${esc(m.away.club)}</td>
+          <td class="right"><b>${m.home.score ?? '–'}</b><br><b>${m.away.score ?? '–'}</b></td>
+          <td class="right hide-sm">${m.home.tries ?? '–'}<br>${m.away.tries ?? '–'}</td>
+          <td class="nowrap">${fmtDateTime(m.kickoff)}</td>
+          <td>${badge(label, kind)}${m.edited ? ` ${badge('Corrigé', 'info')}` : ''}</td>
+          <td class="hide-sm">${esc(m.ratings || '—')}</td>
+          <td class="actions"><button class="secondary sm icon" data-action="t14-edit" data-id="${m.id}" title="Corriger" aria-label="Corriger ${esc(m.home.club)} – ${esc(m.away.club)}">✏️</button></td></tr>`;
+      })
+      .join('');
+    paintClubs($('#t14-matches'));
+  }
+
   function renderPlayersShell() {
     const pos = state.positions.map((p) => `<option value="${esc(p.id)}">${esc(p.id)} — ${esc(p.label)}</option>`).join('');
     return `
@@ -838,7 +928,7 @@
             <td>${thumb(p)}</td>
             <td><b>${esc(p.first_name)} ${esc(p.last_name)}</b>${p.photo_credit ? `<div class="faint small" title="${esc(p.photo_credit)}">📷 ${esc(p.photo_credit.slice(0, 40))}</div>` : ''}</td>
             <td>${esc(p.club)}</td><td>${badge(p.position, 'info')}</td>
-            <td class="right"><b>${p.price}</b> M€</td><td>${st}</td>
+            <td class="right nowrap"><b>${p.price}</b> M€</td><td>${st}</td>
             <td class="hide-sm right">${p.owned_in}</td><td class="hide-sm right">${p.matches}</td>
             <td class="actions">
               <button class="secondary sm icon" data-action="player-edit" data-id="${p.id}" title="Modifier" aria-label="Modifier ${esc(p.first_name)} ${esc(p.last_name)}">✏️</button>
@@ -1106,7 +1196,7 @@
             <td class="right">${g.stats_count}</td>
             <td>${st}</td>
             <td class="actions">
-              <button class="secondary sm" data-action="gw-simulate" data-n="${g.number}" title="Génère des notes aléatoires (tests uniquement)">🎲 <span class="hide-sm">Simuler</span></button>
+              ${g.real_matches ? `<span class="muted small nowrap">🏟️ ${g.real_finished}/${g.real_matches} joués</span>` : `<button class="secondary sm" data-action="gw-simulate" data-n="${g.number}" title="Génère des notes aléatoires (tests uniquement)">🎲 <span class="hide-sm">Simuler</span></button>`}
               <button class="ok sm" data-action="gw-close" data-n="${g.number}" ${live && g.stats_count > 0 ? '' : 'disabled'} title="Nécessite des notes et un coup d’envoi passé">⚙️ Calculer</button>
             </td></tr>`;
         })
@@ -1660,7 +1750,7 @@
     'players-remove-all': async () => {
       const r = await dialog({
         title: '🗑️ Retirer TOUS les joueurs ?',
-        text: 'La base des joueurs est vidée (photos et notes comprises). À utiliser avant d’importer une nouvelle base pour la saison.',
+        text: 'La base des joueurs est vidée (photos et notes comprises). La mise à jour automatique des effectifs se met en pause : « Réinitialiser… » → « Recharger les vrais joueurs du Top 14 » la relance.',
         html: '<label class="check"><input type="checkbox" id="rm-force"> Forcer même si des ligues sont en cours (les effectifs sont vidés et les managers remboursés)</label>',
         requireText: 'RETIRER TOUS LES JOUEURS',
         ok: 'Tout retirer',
@@ -1670,12 +1760,44 @@
       if (!r) return;
       if (await act(() => api('POST', '/players/remove-all', r), (x) => `${x.removed} joueur(s) retiré(s)`)) { state.players.page = 1; loadPlayers(); }
     },
+    't14-sync': async () => {
+      if (await act(() => api('POST', '/top14/sync'), 'Mise à jour lancée 🏉')) setTimeout(() => { if (state.tab === 'top14') loadTop14().catch(() => {}); }, 1500);
+    },
+    't14-step': (b) => {
+      const s = $('#t14-round');
+      const i = s.selectedIndex + Number(b.dataset.d);
+      if (i < 0 || i >= s.options.length) return;
+      s.selectedIndex = i;
+      act(loadTop14Round);
+    },
+    't14-edit': async (b) => {
+      const m = state.top14.round.matches.find((x) => x.id === Number(b.dataset.id));
+      const num = (id, label, v) => `<label class="field">${label}<input id="${id}" type="number" min="0" max="200" value="${v ?? ''}"></label>`;
+      const r = await dialog({
+        title: `${m.home.club} – ${m.away.club}`,
+        text: 'La correction remplace les données lues sur Internet, et les notes estimées sont refaites.',
+        html: `<div class="form-grid">
+            <label class="field">État<select id="t14-st">${Object.entries(MATCH_STATE).map(([k, [l]]) => `<option value="${k}" ${k === m.status ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+            <label class="field">Coup d’envoi<input id="t14-ko" type="datetime-local" value="${m.kickoff ? toLocalInput(m.kickoff) : ''}"></label>
+            ${num('t14-hs', `Score ${esc(m.home.club)}`, m.home.score)}${num('t14-as', `Score ${esc(m.away.club)}`, m.away.score)}
+            ${num('t14-ht', `Essais ${esc(m.home.club)}`, m.home.tries)}${num('t14-at', `Essais ${esc(m.away.club)}`, m.away.tries)}
+          </div>${m.edited ? '<label class="check"><input type="checkbox" id="t14-auto"> Annuler ma correction et reprendre la mise à jour automatique</label>' : ''}`,
+        ok: 'Enregistrer',
+        read: () => {
+          if ($('#t14-auto')?.checked) return { auto: true };
+          const n = (id) => ($(id).value === '' ? null : Number($(id).value));
+          return { status: $('#t14-st').value, kickoff: $('#t14-ko').value ? new Date($('#t14-ko').value).toISOString() : null, home_score: n('#t14-hs'), away_score: n('#t14-as'), home_tries: n('#t14-ht'), away_tries: n('#t14-at') };
+        },
+      });
+      if (r && (await act(() => api('PATCH', `/top14/matches/${m.id}`, r), 'Match enregistré'))) loadTop14().catch(() => {});
+    },
     'players-reset': async () => {
       const r = await dialog({
         title: '🔄 Réinitialiser les joueurs',
-        html: `<label class="check"><input type="radio" name="reset-mode" value="availability" checked> Tout le monde redevient disponible (blessures effacées)</label>
-               <label class="check"><input type="radio" name="reset-mode" value="prices"> Tous les prix remis à 5 M€</label>
-               <label class="check"><input type="radio" name="reset-mode" value="demo"> Réimporter la base de démonstration (efface tous les joueurs actuels)</label>
+        html: `<label class="check"><input type="radio" name="reset-mode" value="top14" checked> <span><b>Recharger les vrais joueurs du Top 14</b> (annule les corrections à la main et relance la mise à jour automatique)</span></label>
+               <label class="check"><input type="radio" name="reset-mode" value="availability"> Tout le monde redevient disponible (blessures effacées)</label>
+               <label class="check"><input type="radio" name="reset-mode" value="prices"> Tous les prix recalculés</label>
+               <label class="check"><input type="radio" name="reset-mode" value="demo"> Joueurs fictifs de démonstration (efface tous les joueurs actuels et met la mise à jour en pause)</label>
                <label class="check"><input type="checkbox" id="reset-force"> Forcer même si des ligues sont en cours</label>`,
         ok: 'Continuer',
         read: () => ({ mode: $('input[name="reset-mode"]:checked').value, force: $('#reset-force').checked }),
@@ -1686,10 +1808,11 @@
         if (!c) return;
         r.confirm = c;
       }
-      if (await act(() => api('POST', '/players/reset', r), (x) => (x.mode === 'demo' ? `${x.added} joueurs de démo importés` : `${x.updated} joueur(s) mis à jour`))) { state.players.page = 1; loadPlayers(); }
+      if (r.mode === 'top14') r.confirm = 'REINITIALISER';
+      if (await act(() => api('POST', '/players/reset', r), (x) => (x.mode === 'demo' ? `${x.added} joueurs de démo importés` : x.mode === 'top14' ? `Top 14 rechargé : ${x.added} joueur(s) ajoutés, ${x.updated} mis à jour` : `${x.updated} joueur(s) mis à jour`))) { state.players.page = 1; refresh(); }
     },
     'fill-start': async () => {
-      if (!(await dialog({ title: '📷 Remplir les photos manquantes ?', text: 'Pour chaque joueur sans photo, le serveur cherche sur Wikidata un joueur de rugby portant exactement ce nom, puis télécharge sa photo libre depuis Wikimedia Commons (auteur crédité). Les homonymes sont ignorés. Ça tourne en arrière-plan : tu peux fermer la page.', ok: 'Lancer' }))) return;
+      if (!(await dialog({ title: '📷 Remplir les photos manquantes ?', text: 'Pour chaque joueur sans photo, le serveur cherche une photo libre sur Wikipédia et Wikimedia Commons (auteur crédité). Ça se fait déjà tout seul après chaque mise à jour des effectifs ; ce bouton relance la recherche pour tout le monde. Tu peux fermer la page.', ok: 'Lancer' }))) return;
       const s = await act(() => api('POST', '/photos/fill'), 'Recherche des photos lancée 📷');
       if (s) renderFill(s);
     },
@@ -1954,6 +2077,7 @@
     document.addEventListener('input', onFilter);
     document.addEventListener('change', (e) => {
       if (e.target.matches('select') || e.target.type === 'checkbox') onFilter(e);
+      if (e.target.id === 't14-round') act(loadTop14Round);
       if (e.target.id === 'maint-active') $('#maint-label').textContent = e.target.checked ? 'Activé (pense à enregistrer)' : 'Désactivé (pense à enregistrer)';
       const input = e.target.closest('[data-file]');
       if (input?.files[0]) {

@@ -2,15 +2,25 @@ import { buildApp } from './app.ts';
 import { config } from './config.ts';
 import { openDb } from './db.ts';
 import { gameweeksReadyToClose } from './services/admin.ts';
+import { getSetting } from './services/adminConsole.ts';
 import { closeGameweekAllLeagues } from './services/gameweeks.ts';
 import { seedDemoPlayers, seedGameweeks } from './seed.ts';
 import { purgeOldRecords } from './services/journal.ts';
+import { bootTop14, startTop14Sync } from './top14/sync.ts';
 
 const db = openDb(config.databasePath);
 
 const gw = seedGameweeks(db);
 if (gw) console.log(`📅 ${gw} journées créées (modifiables dans /admin)`);
-if (config.seedDemo) {
+if (config.top14Auto) {
+  try {
+    const msg = bootTop14(db);
+    if (msg) console.log(`🏉 Top 14 : ${msg}`);
+  } catch (e) {
+    console.error(`🏉 Top 14 : ${(e as Error).message}`);
+  }
+}
+if (config.seedDemo && !getSetting(db, 'top14.paused')) {
   const n = seedDemoPlayers(db);
   if (n) console.log(`🏉 ${n} joueurs de démonstration créés`);
 }
@@ -35,6 +45,8 @@ if (config.autoCloseHours > 0) {
     }
   }, 10 * 60 * 1000).unref();
 }
+
+if (config.top14Auto) startTop14Sync(db);
 
 const purger = () => {
   try {

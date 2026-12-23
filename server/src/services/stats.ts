@@ -12,9 +12,9 @@ const realPoints = (s: { tries: number; conversions: number; penalties: number; 
 /** Fiche d'un joueur réel, vue depuis une ligue (propriétaire, enchère en cours, historique de notes). */
 export function playerDetail(db: Db, userId: number, leagueId: number, playerId: number) {
   const { league, member } = requireMembership(db, userId, leagueId);
-  const player = get<{ id: number; first_name: string; last_name: string; club: string; position: string; price: number; active: number; photo: string | null; photo_credit: string | null }>(
+  const player = get<{ id: number; first_name: string; last_name: string; club: string; position: string; price: number; active: number; photo: string | null; photo_credit: string | null; birth_date: string | null; nation: string | null; caps: number | null }>(
     db,
-    `SELECT id, first_name, last_name, club, position, price, active, unavailable, photo_credit, photo_source, ('/photos/' || photo_file) AS photo
+    `SELECT id, first_name, last_name, club, position, price, active, unavailable, photo_credit, photo_source, birth_date, nation, caps, ('/photos/' || photo_file) AS photo
        FROM real_players WHERE id = ?`,
     [playerId],
   );
@@ -30,12 +30,12 @@ export function playerDetail(db: Db, userId: number, leagueId: number, playerId:
     "SELECT id, amount FROM mercato_bids WHERE member_id = ? AND player_id = ? AND round = ? AND status = 'pending'",
     [member.id, playerId, league.mercato_round],
   );
-  const history = all<{ gameweek: number; label: string; minutes: number; rating: number; tries: number; conversions: number; penalties: number; drop_goals: number }>(
+  const history = all<{ gameweek: number; label: string; minutes: number; rating: number; tries: number; conversions: number; penalties: number; drop_goals: number; source: string | null }>(
     db,
-    `SELECT s.gameweek, g.label, s.minutes, s.rating, s.tries, s.conversions, s.penalties, s.drop_goals
+    `SELECT s.gameweek, g.label, s.minutes, s.rating, s.tries, s.conversions, s.penalties, s.drop_goals, s.source
        FROM real_match_stats s JOIN gameweeks g ON g.number = s.gameweek WHERE s.player_id = ? ORDER BY s.gameweek DESC`,
     [playerId],
-  ).map((h) => ({ ...h, points: realPoints(h) }));
+  ).map(({ source, ...h }) => ({ ...h, points: realPoints(h), estimated: source === 'moteur' }));
   const played = history.filter((h) => h.minutes > 0);
   const avg = played.length ? played.reduce((a, h) => a + h.rating, 0) / played.length : null;
   const last3 = played.slice(0, 3);
@@ -52,6 +52,7 @@ export function playerDetail(db: Db, userId: number, leagueId: number, playerId:
       minutes: played.reduce((a, h) => a + h.minutes, 0),
     },
     history,
+    estimated: history.some((h) => h.estimated),
   };
 }
 

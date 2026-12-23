@@ -18,7 +18,7 @@ export function StandingsTab({ detail, reload }: { detail: LeagueDetail; reload:
   const [error, setError] = useState<string | null>(null);
 
   async function closeGameweek(gw: number) {
-    if (!(await confirm(`Calculer la journée ${gw} ?`, 'Les stats réelles doivent avoir été saisies sur le serveur. Tu pourras relancer le calcul si elles sont corrigées.'))) return;
+    if (!(await confirm(`Calculer la journée ${gw} ?`, 'Tous les matchs du Top 14 de cette journée doivent être terminés. Sinon, le calcul se fait tout seul 3 h après le dernier.'))) return;
     setBusy(true);
     setError(null);
     try {
@@ -48,7 +48,7 @@ export function StandingsTab({ detail, reload }: { detail: LeagueDetail; reload:
       {league.is_owner && pendingGameweeks.length > 0 ? (
         <Card>
           <H2>Journées à calculer</H2>
-          <P muted>En tant que président, tu peux lancer le calcul quand les stats de la journée sont saisies.</P>
+          <P muted>Le calcul se fait tout seul 3 h après le dernier match du Top 14. En tant que président, tu peux le lancer plus tôt, dès que tous les matchs sont terminés.</P>
           {pendingGameweeks.map((gw) => (
             <Button key={gw} title={`Calculer la journée ${gw}`} onPress={() => closeGameweek(gw)} loading={busy} variant="secondary" />
           ))}

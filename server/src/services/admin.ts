@@ -45,8 +45,8 @@ export function importPlayers(db: Db, csv: string) {
       }
       run(
         db,
-        `INSERT INTO real_players (first_name, last_name, club, position, price, active) VALUES (?, ?, ?, ?, ?, 1)
-         ON CONFLICT (first_name, last_name, club) DO UPDATE SET position = excluded.position, price = excluded.price, active = 1`,
+        `INSERT INTO real_players (first_name, last_name, club, position, price, active, edited) VALUES (?, ?, ?, ?, ?, 1, 1)
+         ON CONFLICT (first_name, last_name, club) DO UPDATE SET position = excluded.position, price = excluded.price, active = 1, edited = 1`,
         [r.prenom, r.nom, r.club, position, Math.round(price)],
       );
       upserted++;
@@ -79,7 +79,7 @@ export function importStats(db: Db, csv: string) {
         `INSERT INTO real_match_stats (player_id, gameweek, minutes, rating, tries, conversions, penalties, drop_goals)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (player_id, gameweek) DO UPDATE SET minutes = excluded.minutes, rating = excluded.rating, tries = excluded.tries,
-           conversions = excluded.conversions, penalties = excluded.penalties, drop_goals = excluded.drop_goals`,
+           conversions = excluded.conversions, penalties = excluded.penalties, drop_goals = excluded.drop_goals, source = NULL`,
         [player.id, gw, int(r.minutes), rating, int(r.essais), int(r.transformations), int(r.penalites), int(r.drops)],
       );
       upserted++;
@@ -93,9 +93,9 @@ export function updateGameweek(db: Db, number: number, firstKickoff: string, lab
   if (Number.isNaN(d.getTime())) throw badRequest('Date invalide');
   const exists = get(db, 'SELECT 1 FROM gameweeks WHERE number = ?', [number]);
   if (exists) {
-    run(db, 'UPDATE gameweeks SET first_kickoff = ?, label = COALESCE(?, label) WHERE number = ?', [d.toISOString(), label ?? null, number]);
+    run(db, 'UPDATE gameweeks SET first_kickoff = ?, label = COALESCE(?, label), edited = 1 WHERE number = ?', [d.toISOString(), label ?? null, number]);
   } else {
-    run(db, 'INSERT INTO gameweeks (number, label, first_kickoff) VALUES (?, ?, ?)', [number, label ?? `Journée ${number}`, d.toISOString()]);
+    run(db, 'INSERT INTO gameweeks (number, label, first_kickoff, edited) VALUES (?, ?, ?, 1)', [number, label ?? `Journée ${number}`, d.toISOString()]);
   }
   return get(db, 'SELECT * FROM gameweeks WHERE number = ?', [number]);
 }
@@ -150,6 +150,7 @@ export function gameweeksReadyToClose(db: Db, hours: number) {
     db,
     `SELECT g.number FROM gameweeks g
       WHERE g.closed_at IS NULL AND g.first_kickoff <= ?
+        AND NOT EXISTS (SELECT 1 FROM real_matches r WHERE r.gameweek = g.number)
         AND EXISTS (SELECT 1 FROM real_match_stats s WHERE s.gameweek = g.number)
         AND EXISTS (SELECT 1 FROM league_fixtures f WHERE f.gameweek = g.number AND f.status = 'scheduled')
       ORDER BY g.number`,

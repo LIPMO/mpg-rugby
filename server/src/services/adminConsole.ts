@@ -340,7 +340,7 @@ export function createPlayer(db: Db, p: PlayerInput) {
   }
   const { lastId } = run(
     db,
-    'INSERT INTO real_players (first_name, last_name, club, position, price, active, unavailable) VALUES (?, ?, ?, ?, ?, 1, ?)',
+    'INSERT INTO real_players (first_name, last_name, club, position, price, active, unavailable, edited) VALUES (?, ?, ?, ?, ?, 1, ?, 1)',
     [p.first_name, p.last_name, p.club, p.position, p.price, p.unavailable ? 1 : 0],
   );
   return get<Record<string, unknown> & { id: number }>(db, 'SELECT * FROM real_players WHERE id = ?', [lastId])!;
@@ -369,6 +369,8 @@ export function updatePlayer(db: Db, id: number, p: Partial<PlayerInput>) {
     params.push(p.active ? 1 : 0);
   }
   if (!sets.length) return cur;
+  // Fiche corrigée à la main : la mise à jour automatique n'y touche plus (l'état « indisponible », lui, n'est jamais automatique).
+  if (sets.length > (p.unavailable === undefined ? 0 : 1)) sets.push('edited = 1');
   try {
     run(db, `UPDATE real_players SET ${sets.join(', ')} WHERE id = ?`, [...params, id]);
   } catch (e) {
@@ -479,7 +481,7 @@ export function saveManualStats(db: Db, s: ManualStats) {
     `INSERT INTO real_match_stats (player_id, gameweek, minutes, rating, tries, conversions, penalties, drop_goals)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (player_id, gameweek) DO UPDATE SET minutes = excluded.minutes, rating = excluded.rating, tries = excluded.tries,
-       conversions = excluded.conversions, penalties = excluded.penalties, drop_goals = excluded.drop_goals`,
+       conversions = excluded.conversions, penalties = excluded.penalties, drop_goals = excluded.drop_goals, source = NULL`,
     [s.playerId, s.gameweek, minutes, v.rating, v.tries, v.conversions, v.penalties, v.drop_goals],
   );
   return { ...get(db, 'SELECT * FROM real_match_stats WHERE player_id = ? AND gameweek = ?', [s.playerId, s.gameweek])!, player: `${player.first_name} ${player.last_name}` };
@@ -497,7 +499,9 @@ export function listGameweeksAdmin(db: Db) {
   return all(
     db,
     `SELECT g.*, (SELECT COUNT(*) FROM real_match_stats s WHERE s.gameweek = g.number) AS stats_count,
-            (SELECT COUNT(*) FROM league_fixtures f WHERE f.gameweek = g.number) AS fixtures
+            (SELECT COUNT(*) FROM league_fixtures f WHERE f.gameweek = g.number) AS fixtures,
+            (SELECT COUNT(*) FROM real_matches m WHERE m.gameweek = g.number) AS real_matches,
+            (SELECT COUNT(*) FROM real_matches m WHERE m.gameweek = g.number AND m.status = 'finished') AS real_finished
        FROM gameweeks g ORDER BY g.number`,
   );
 }

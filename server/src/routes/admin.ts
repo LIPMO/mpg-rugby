@@ -37,7 +37,7 @@ import {
   updatePlayer,
   activeAnnouncement,
 } from '../services/adminConsole.ts';
-import { autoPhotoInBackground } from '../services/adminPlus.ts';
+import { autoPhotoInBackground } from '../services/photoFill.ts';
 import type { RouteModule } from './context.ts';
 
 const publicDir = resolve(new URL('../../public', import.meta.url).pathname);

@@ -18,7 +18,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       'Mon Brémus est un jeu de rugby entre potes sur le Top 14.',
       'Tu crées (ou rejoins) une ligue privée de 2 à 8 managers.',
       'Chacun recrute de vrais joueurs du Top 14, puis aligne son XV chaque week-end.',
-      'Les notes et stats réelles des joueurs décident des matchs entre managers.',
+      'Les vrais scores du Top 14 décident de tes duels : le jeu en tire les essais, les points au pied et une note estimée pour chaque joueur.',
     ],
   },
   {

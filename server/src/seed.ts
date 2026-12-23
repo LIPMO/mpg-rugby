@@ -1,11 +1,11 @@
-// Données de démonstration : joueurs FICTIFS répartis dans les clubs, et 26 journées.
-// Pour la vraie saison, importe les vrais effectifs via la page /admin (CSV).
+// Données de démonstration (TOP14_AUTO=false) : joueurs FICTIFS répartis dans les clubs, et 26 journées.
+// Par défaut, ce sont les vrais effectifs et le vrai calendrier du Top 14 qui sont chargés (top14/sync.ts).
 import { type Db, get, run, tx } from './db.ts';
 import type { Position } from './rules/constants.ts';
 
 export const DEMO_CLUBS = [
   'Toulouse', 'Bordeaux-Bègles', 'Toulon', 'La Rochelle', 'Clermont', 'Racing 92', 'Stade Français',
-  'Castres', 'Pau', 'Bayonne', 'Montpellier', 'Lyon', 'Perpignan', 'Montauban',
+  'Castres', 'Pau', 'Bayonne', 'Montpellier', 'Lyon', 'Perpignan', 'Vannes',
 ];
 
 const FIRST = ['Antoine', 'Baptiste', 'Cyril', 'Damien', 'Étienne', 'Florian', 'Grégory', 'Hugo', 'Iban', 'Julien',
@@ -19,6 +19,9 @@ const LAST = ['Arrieta', 'Bordenave', 'Castagnède', 'Dufourcq', 'Etcheverry', '
 const SQUAD: [Position, number][] = [
   ['PIL', 5], ['TAL', 3], ['2L', 4], ['3L', 6], ['DM', 2], ['DO', 2], ['CEN', 3], ['AIL', 3], ['ARR', 2],
 ];
+
+/** Vrai pour un nom sorti du générateur ci-dessus (joueurs fictifs des premières versions). */
+export const isDemoName = (first: string, last: string) => FIRST.includes(first) && LAST.includes(last);
 
 /** Générateur pseudo-aléatoire déterministe (mêmes données à chaque installation). */
 function mulberry32(seed: number) {

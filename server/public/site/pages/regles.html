@@ -70,7 +70,7 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
       <ul>
         <li><strong>Clôturer un tour de mercato</strong> (résoudre les enchères) ;</li>
         <li><strong>Lancer la saison</strong> (le calendrier est alors généré) ;</li>
-        <li><strong>Calculer une journée</strong> pour sa ligue, depuis l'onglet Classement, une fois les notes importées par l'administrateur du serveur.</li>
+        <li><strong>Calculer une journée</strong> pour sa ligue, depuis l'onglet Classement, sans attendre le calcul automatique (possible dès que le dernier match du Top 14 est terminé).</li>
       </ul>
       <p>Si le président supprime son compte, la présidence passe automatiquement au manager arrivé le plus tôt dans la ligue.</p>
 
@@ -78,7 +78,7 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
       <p>Pas de draft, pas de liste d'attente : chacun enchérit en secret, et c'est la plus grosse offre qui emporte le joueur.</p>
 
       <h3>Le budget</h3>
-      <p>Chaque manager démarre avec un <strong>budget de 500</strong>. Chaque joueur réel a un <strong>prix</strong> (sa cote), fixé par l'administrateur du serveur : c'est l'<strong>enchère minimum</strong> pour ce joueur. Le budget qui te reste après un tour est conservé pour les tours suivants.</p>
+      <p>Chaque manager démarre avec un <strong>budget de 500</strong>. Chaque joueur réel a un <strong>prix</strong> (sa cote), calculé d'après ses sélections, son âge, ses essais et ses points de la saison : c'est l'<strong>enchère minimum</strong> pour ce joueur. Le budget qui te reste après un tour est conservé pour les tours suivants.</p>
 
       <h3>Poser une enchère</h3>
       <ul>
@@ -149,14 +149,14 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
       <p>Pas de capitaine dans Mon Brémus : tous les titulaires comptent pareil (sauf la charnière n°9-n°10 si tu joues <a href="#carte-chistera">la Chistera</a>).</p>
 
       <h3>La date limite</h3>
-      <p>Tu peux enregistrer et modifier ta compo (et ta carte bonus) jusqu'au <strong>premier coup d'envoi de la journée</strong>, fixé par l'administrateur du serveur. À cette heure-là, tout est verrouillé, et les compos et cartes des deux adversaires sont dévoilées. Tu peux préparer à l'avance la compo de n'importe quelle journée à venir de ta ligue.</p>
+      <p>Tu peux enregistrer et modifier ta compo (et ta carte bonus) jusqu'au <strong>premier coup d'envoi de la journée</strong>, celui du vrai calendrier du Top 14. À cette heure-là, tout est verrouillé, et les compos et cartes des deux adversaires sont dévoilées. Tu peux préparer à l'avance la compo de n'importe quelle journée à venir de ta ligue.</p>
       <div class="encadre encadre-or">
         <p><strong>Tu as oublié ta compo ?</strong> Pas de panique : c'est ta <strong>dernière compo enregistrée</strong> (celle d'une journée précédente) qui est reprise, <strong>sans la carte bonus</strong>. Si tu n'as jamais enregistré de compo, ton équipe joue… à vide.</p>
       </div>
       <p>Un numéro de titulaire laissé vide est traité comme un titulaire absent : un remplaçant peut prendre la place (voir <a href="#remplacements">remplacements</a>).</p>
 
       <h2 id="points">6. Les points d'un joueur</h2>
-      <p>Après chaque journée de Top 14, l'administrateur du serveur importe pour chaque joueur ses <strong>minutes jouées</strong>, sa <strong>note sur 10</strong> (par exemple d'après la presse) et ses actions de jeu. Seuls les 15 numéros de ton XV (après remplacements) marquent des points ; les remplaçants non utilisés ne rapportent rien.</p>
+      <p>Après chaque match du Top 14, le jeu lit le <strong>vrai score</strong> et le vrai nombre d'essais, puis attribue à chaque joueur ses <strong>minutes</strong>, sa <strong>note sur 10</strong> et ses actions de jeu. Seuls les 15 numéros de ton XV (après remplacements) marquent des points ; les remplaçants non utilisés ne rapportent rien.</p>
       <div class="tableau-defile">
         <table class="tableau">
           <thead>
@@ -172,6 +172,7 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
         </table>
       </div>
       <p><strong>Et la note ?</strong> Elle ne rapporte aucun point directement, mais elle pèse partout : elle décide des essais virtuels, de la solidité de ta défense et des remplacements automatiques. Un joueur est considéré comme <strong>ayant joué</strong> s'il a au moins une minute de jeu ; sinon il est absent.</p>
+      <div class="encadre"><p><strong>Des notes estimées, et on te le dit.</strong> Il n'existe pas de source libre pour les notes individuelles. Le jeu répartit donc les vrais essais et les vrais points entre les joueurs de l'équipe selon leur poste, leur niveau et leurs marques de la saison, et la note suit le résultat et l'écart. Quand la vraie feuille de match est enregistrée, seuls les joueurs réellement alignés sont notés.</p></div>
 
       <h2 id="essais-virtuels">7. Les essais virtuels</h2>
       <p>Le rugby, ce n'est pas que les marqueurs : un pilier qui a tout donné en mêlée mérite d'être récompensé. D'où l'essai virtuel, qui vaut <strong>5 points</strong>, comme un vrai.</p>

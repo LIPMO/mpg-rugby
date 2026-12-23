@@ -93,7 +93,7 @@ npm run dev
 ```
 
 Tu dois voir `Server listening at http://0.0.0.0:3000`. Laisse cette fenêtre ouverte.
-Au premier démarrage, 420 **joueurs fictifs** et 26 journées sont créés pour tester tout de suite.
+Au premier démarrage, les **vrais joueurs du Top 14**, le calendrier et les scores de la saison sont chargés.
 
 ### Lancer l'application (fenêtre PowerShell n°2)
 
@@ -235,22 +235,16 @@ Commandes utiles :
 
 ### Étape 6 — Les vrais joueurs du Top 14
 
-Au départ, le serveur contient des **joueurs fictifs** (option `SEED_DEMO=true`) pour tester. Pour la vraie saison, importe la liste des joueurs du Top 14 depuis la page **/admin** (section 6). Pour repartir d'une base vide avant la saison, voici les étapes. ⚠️ Elles effacent les comptes et les ligues.
+**Rien à faire.** Au premier démarrage, le jeu charge les vrais effectifs des 14 clubs, le vrai calendrier et les scores de la saison. Ensuite, le serveur les met à jour tout seul :
 
-1. Mets `SEED_DEMO=false` dans `.env`.
-2. Arrête le jeu :
-   ```bash
-   docker compose --profile tunnel down
-   ```
-3. Supprime l'ancienne base :
-   ```bash
-   sudo rm -rf data
-   ```
-4. Relance :
-   ```bash
-   docker compose --profile tunnel up -d
-   ```
-5. Importe tes joueurs via /admin.
+- les **scores** toutes les 10 minutes pendant les matchs ;
+- les **effectifs** (transferts, nouveaux joueurs) deux fois par jour ;
+- les **photos** libres des joueurs (Wikimedia Commons, auteur crédité) ;
+- les **duels** de toutes les ligues, 3 heures après le dernier match de la journée.
+
+Le suivi est dans **/admin → 🏟️ Top 14 en direct**. Pour tout gérer à la main, mets `TOP14_AUTO=false` dans `.env`.
+
+> Les **notes individuelles** n'existent dans aucune source libre : le jeu les estime à partir du vrai score et des vrais essais. Tu peux corriger une note, un match, ou enregistrer une vraie feuille de match.
 
 ---
 
@@ -373,33 +367,28 @@ Si la barre d'adresse reste visible : vérifie l'étape 4, puis désinstalle/ré
 
 <img src="docs/screenshots/27-admin-tableau-de-bord.png" width="600">
 
-La page a **10 onglets** : 📊 Tableau de bord (chiffres et courbes), 🧑‍🤝‍🧑 Comptes (mot de passe provisoire, **suspendre**, supprimer), 🏆 Ligues, 🏉 Joueurs (import CSV, modifier, marquer **indisponible**), 📅 Journées, 📝 Stats (import CSV ou saisie à la main), 🍺 Comptoir (modération), 💾 Sauvegardes (créer / télécharger), 🖥️ Serveur (**annonce** affichée dans l'appli, **mode maintenance**), 📜 Journal (tout ce que l'admin a fait).
+La page a **11 onglets** : 📊 Tableau de bord, 🧑‍🤝‍🧑 Utilisateurs (rôles, sourdine, suspension, mot de passe provisoire), 💬 Chat & modération, 🏟️ Top 14 en direct (effectifs, scores, classement réel), 🏉 Joueurs (photos, prix, indisponibles, CSV), 🏆 Ligues, 📅 Journées & notes, 📜 Journal, 🗄️ Base de données (et sauvegardes), ⬆️ Mises à jour & serveur, ⚙️ Réglages (maintenance, annonce, permissions).
 
-**Chaque week-end :**
+**Chaque week-end : rien à faire.** Les scores arrivent tout seuls, les notes sont calculées après chaque match et les duels 3 heures après le dernier. Tu peux suivre et corriger dans **🏟️ Top 14 en direct** (✏️ sur un match).
 
-1. **Dates** : vérifie la date du 1er coup d'envoi de la journée, puis clique 💾. Les compositions se verrouillent à cette heure-là et les cartes sont révélées.
-2. **Après les matchs**, importe les notes de la journée en CSV. Tu peux le préparer dans Excel puis « Enregistrer sous → CSV » :
-   ```
-   journee;prenom;nom;club;minutes;note;essais;transformations;penalites;drops
-   1;Antoine;Dupont;Stade Toulousain;80;8.5;1;0;0;0
-   ```
-   - La note est sur 10 (par exemple les notes des journaux ou la tienne).
-   - Un joueur absent du fichier = n'a pas joué (il sera remplacé par un remplaçant de sa ligne).
-3. Clique **⚙️ Calculer** : tous les matchs de toutes les ligues sont calculés, et le classement se met à jour.
+**Tu préfères mettre tes propres notes ?** Importe-les en CSV dans **📅 Journées & notes** (elles passent avant les estimations), puis clique **⚙️ Calculer** :
 
-Pour tester sans vraies notes : **🎲 Simuler**, qui génère des notes aléatoires.
-Le président d'une ligue peut aussi lancer le calcul depuis l'onglet 🏆 Classement.
+```
+journee;prenom;nom;club;minutes;note;essais;transformations;penalites;drops
+1;Antoine;Dupont;Toulouse;80;8.5;1;0;0;0
+```
 
-**Calcul automatique (facultatif)** : mets `AUTO_CLOSE_HOURS=36` dans `.env`. Le serveur calcule alors tout seul chaque journée 36 h après son 1er coup d'envoi, si ses notes ont été importées.
+- La note est sur 10. Avec au moins 15 joueurs saisis pour un club, seuls ceux-là sont notés ; en dessous, le jeu complète l'équipe.
+- Le président d'une ligue peut aussi lancer le calcul depuis l'onglet 🏆 Classement, une fois tous les matchs terminés.
 
 **Comptes** : la section 🧑‍🤝‍🧑 liste les inscrits. Il n'y a **pas d'e-mail** dans Mon Brémus : chaque joueur a juste un **nom d'utilisateur** et un mot de passe. Un pote a oublié son mot de passe ? Clique **🔑 Mot de passe provisoire**, puis envoie-lui le mot de passe affiché (SMS, WhatsApp…). À sa connexion, l'appli lui demande aussitôt d'en choisir un nouveau (colonne « Mot de passe » : ⏳ tant qu'il ne l'a pas fait). Chacun peut aussi changer son mot de passe dans ⚙️ Réglages.
 **Ligues** : le bouton 🗑️ supprime une ligue de test (il faut taper `SUPPRIMER` pour confirmer).
 
-**Importer les joueurs** (avant la saison) :
+**Ajouter ou modifier des joueurs en CSV** (facultatif, la mise à jour automatique ne touche plus aux joueurs modifiés à la main) :
 
 ```
 prenom;nom;club;poste;prix
-Antoine;Dupont;Stade Toulousain;DM;45
+Antoine;Dupont;Toulouse;DM;45
 ```
 
 - Postes : `PIL` (pilier), `TAL` (talonneur), `2L` (2ᵉ ligne), `3L` (3ᵉ ligne), `DM` (demi de mêlée), `DO` (demi d'ouverture), `CEN` (centre), `AIL` (ailier), `ARR` (arrière).

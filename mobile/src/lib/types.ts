@@ -226,11 +226,12 @@ export interface Message {
 }
 
 export interface PlayerDetail {
-  player: Player & { active: number; photo_credit?: string | null };
+  player: Player & { active: number; photo_credit?: string | null; birth_date?: string | null; nation?: string | null; caps?: number | null };
+  estimated?: boolean;
   owner: { member_id: number; team_name: string; paid: number; mine: boolean } | null;
   myBid: { id: number; amount: number } | null;
   summary: { matches: number; averageRating: number | null; form: number | null; tries: number; points: number; minutes: number };
-  history: { gameweek: number; label: string; minutes: number; rating: number; tries: number; conversions: number; penalties: number; drop_goals: number; points: number }[];
+  history: { gameweek: number; label: string; minutes: number; rating: number; tries: number; conversions: number; penalties: number; drop_goals: number; points: number; estimated?: boolean }[];
 }
 
 export interface StatPlayer {

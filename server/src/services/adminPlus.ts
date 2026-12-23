@@ -4,7 +4,11 @@ import { badRequest, HttpError, notFound } from '../errors.ts';
 import { seedDemoPlayers } from '../seed.ts';
 import { userStats } from './community.ts';
 import { ADMIN, journal, listJournal } from './journal.ts';
-import { commonsInfo, deletePhoto, downloadImage, lookupWikidata, photoUrl, savePhoto } from './photos.ts';
+import { deletePhoto, photoUrl } from './photos.ts';
+import { applySeason } from '../top14/sync.ts';
+import { blockingLeagues, snapshot } from '../top14/season.ts';
+import { priceOf } from '../top14/value.ts';
+import { setSetting } from './adminConsole.ts';
 import { effectivePermissions, explicitPermissions, mutedUntil, type Permission, PERMISSION_KEYS, type Role, roleOf } from './roles.ts';
 import type { UserRow } from './users.ts';
 
@@ -150,6 +154,7 @@ function wipePlayers(db: Db) {
   tx(db, () => {
     detachPlayers(db, '1 = 1');
     run(db, 'DELETE FROM real_players');
+    run(db, 'UPDATE real_matches SET stats_source = NULL');
   });
   return count;
 }
@@ -160,129 +165,48 @@ export function removeAllPlayers(db: Db, force: boolean) {
   if ((leagues || rosters) && !force) {
     throw new HttpError(409, `${leagues} ligue(s) en cours et ${rosters} joueur(s) dans des effectifs. Coche « forcer » pour tout retirer (les managers sont remboursés).`);
   }
+  setSetting(db, 'top14.paused', true);
   return { removed: wipePlayers(db), rostersCleared: rosters };
 }
 
-export function resetPlayers(db: Db, mode: 'demo' | 'availability' | 'prices', force: boolean) {
+export function resetPlayers(db: Db, mode: 'top14' | 'demo' | 'availability' | 'prices', force: boolean) {
   if (mode === 'availability') {
     const r = run(db, 'UPDATE real_players SET unavailable = 0, active = 1');
     return { mode, updated: r.changes };
   }
   if (mode === 'prices') {
-    const r = run(db, 'UPDATE real_players SET price = 5 WHERE price <> 5');
-    return { mode, updated: r.changes };
+    // Vrais joueurs : cote calculée. Joueurs ajoutés à la main : 5 M€.
+    let updated = 0;
+    for (const p of all<{ id: number; price: number; skill: number | null }>(db, 'SELECT id, price, skill FROM real_players')) {
+      const price = p.skill === null ? 5 : priceOf(p.skill);
+      if (price !== p.price) updated += run(db, 'UPDATE real_players SET price = ? WHERE id = ?', [price, p.id]).changes;
+    }
+    return { mode, updated };
   }
+  if (mode === 'top14') return reloadTop14(db, force);
   const leagues = activeLeagues(db);
   const rosters = playersInUse(db, '1 = 1');
   if ((leagues || rosters) && !force) {
     throw new HttpError(409, `${leagues} ligue(s) en cours et ${rosters} joueur(s) dans des effectifs. Coche « forcer » pour réinitialiser quand même.`);
   }
+  setSetting(db, 'top14.paused', true);
   const removed = wipePlayers(db);
   const added = seedDemoPlayers(db);
   return { mode, removed, added };
 }
 
-// ---------------------------------------------------------------- Photos automatiques (Wikimedia)
-
-export const photosAutoEnabled = () => process.env.WIKIMEDIA_AUTO !== '0' && !process.env.NODE_TEST_CONTEXT;
-
-type PhotoOutcome = 'found' | 'none' | 'ambiguous' | 'error';
-
-async function photoForPlayer(db: Db, p: { id: number; first_name: string; last_name: string }): Promise<{ outcome: PhotoOutcome; detail?: string }> {
-  try {
-    const hit = await lookupWikidata(`${p.first_name} ${p.last_name}`);
-    if (hit.kind === 'none') return { outcome: 'none' };
-    if (hit.kind === 'ambiguous') return { outcome: 'ambiguous', detail: `${hit.count} homonymes` };
-    const info = await commonsInfo(hit.file);
-    const data = await downloadImage(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(hit.file)}?width=256`);
-    savePhoto(db, p.id, data, info.credit, info.source);
-    return { outcome: 'found', detail: info.credit };
-  } catch (e) {
-    return { outcome: 'error', detail: (e as Error).message };
+/** Recharge les vrais effectifs, annule les corrections faites à la main et relance la mise à jour automatique. */
+function reloadTop14(db: Db, force: boolean) {
+  const blocked = blockingLeagues(db);
+  if (blocked && !force) {
+    throw new HttpError(409, `${blocked} ligue(s) en pleine saison avec des joueurs fictifs. Coche « forcer » pour les remplacer quand même (les managers sont remboursés, leurs effectifs sont vidés).`);
   }
-}
-
-/** À l'ajout d'un joueur : recherche de photo en arrière-plan (sans bloquer la réponse). */
-export function autoPhotoInBackground(db: Db, playerId: number) {
-  if (!photosAutoEnabled() || fill.running) return false;
-  const p = get<{ id: number; first_name: string; last_name: string }>(db, 'SELECT id, first_name, last_name FROM real_players WHERE id = ?', [playerId]);
-  if (!p) return false;
-  void photoForPlayer(db, p).then((r) => {
-    if (r.outcome === 'found') journal(db, { type: 'joueurs', actor: { type: 'system', name: 'Photos auto' }, action: 'Photo trouvée', target: `${p.first_name} ${p.last_name}`, details: r.detail });
-  });
-  return true;
-}
-
-const fill = {
-  running: false,
-  cancel: false,
-  total: 0,
-  done: 0,
-  found: 0,
-  none: 0,
-  ambiguous: 0,
-  errors: 0,
-  current: null as string | null,
-  startedAt: null as string | null,
-  finishedAt: null as string | null,
-  log: [] as { player: string; outcome: PhotoOutcome; detail?: string }[],
-};
-
-export function photoFillStatus(db: Db) {
-  const missing = get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM real_players WHERE active = 1 AND photo_file IS NULL')!.n;
-  const withPhoto = get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM real_players WHERE photo_file IS NOT NULL')!.n;
-  const { log, ...rest } = fill;
-  return { ...rest, missing, withPhoto, log: log.slice(-50).reverse() };
-}
-
-export function startPhotoFill(db: Db, opts: { retryFailed?: boolean } = {}) {
-  if (fill.running) throw new HttpError(409, 'Le remplissage des photos est déjà en cours');
-  const players = all<{ id: number; first_name: string; last_name: string }>(
-    db,
-    'SELECT id, first_name, last_name FROM real_players WHERE active = 1 AND photo_file IS NULL ORDER BY id',
-  );
-  Object.assign(fill, {
-    running: true, cancel: false, total: players.length, done: 0, found: 0, none: 0, ambiguous: 0, errors: 0,
-    current: null, startedAt: new Date().toISOString(), finishedAt: null, log: [],
-  });
-  void opts;
-  const delay = Math.max(0, Number(process.env.WIKIMEDIA_DELAY_MS ?? 400) || 0);
-  void (async () => {
-    try {
-      for (const [i, p] of players.entries()) {
-        if (fill.cancel) break;
-        if (i > 0 && delay) await new Promise((r) => setTimeout(r, delay));
-        const name = `${p.first_name} ${p.last_name}`;
-        fill.current = name;
-        const still = get(db, 'SELECT 1 FROM real_players WHERE id = ? AND photo_file IS NULL', [p.id]);
-        const r = still ? await photoForPlayer(db, p) : { outcome: 'found' as PhotoOutcome, detail: 'déjà présente' };
-        fill.done++;
-        if (r.outcome === 'found') fill.found++;
-        else if (r.outcome === 'none') fill.none++;
-        else if (r.outcome === 'ambiguous') fill.ambiguous++;
-        else fill.errors++;
-        fill.log.push({ player: name, ...r });
-        if (fill.log.length > 500) fill.log.shift();
-      }
-    } finally {
-      fill.running = false;
-      fill.current = null;
-      fill.finishedAt = new Date().toISOString();
-      journal(db, {
-        type: 'joueurs',
-        actor: ADMIN,
-        action: fill.cancel ? 'Remplissage des photos interrompu' : 'Remplissage des photos terminé',
-        target: `${fill.done}/${fill.total} joueur(s)`,
-        details: { trouvées: fill.found, introuvables: fill.none, ambiguës: fill.ambiguous, erreurs: fill.errors },
-      });
-    }
-  })();
-  return photoFillStatus(db);
-}
-
-export function stopPhotoFill(db: Db) {
-  if (fill.running) fill.cancel = true;
-  return photoFillStatus(db);
+  setSetting(db, 'top14.paused', null);
+  if (blocked) wipePlayers(db);
+  run(db, "UPDATE real_players SET edited = 0, unavailable = 0 WHERE source = 'wikipedia'");
+  const data = snapshot();
+  const r = applySeason(db, { players: data.players, matches: get(db, 'SELECT 1 FROM real_matches LIMIT 1') ? [] : data.matches }, [...new Set(data.players.map((p) => p.club))]);
+  return { mode: 'top14' as const, removed: r.squads?.demoRemoved ?? 0, added: r.squads?.added ?? 0, updated: r.squads?.updated ?? 0 };
 }
 
 // ---------------------------------------------------------------- Chat (vue admin)

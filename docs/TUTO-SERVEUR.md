@@ -20,7 +20,7 @@ Ce guide part de zéro. À la fin, tu as :
 4. [Vérifier que tout marche](#4-vérifier-que-tout-marche)
 5. [Créer la ligue et inviter les potes](#5-créer-la-ligue-et-inviter-les-potes)
 6. [Installer l'appli sur les téléphones](#6-installer-lappli-sur-les-téléphones)
-7. [Passer aux vrais joueurs du Top 14](#7-passer-aux-vrais-joueurs-du-top-14)
+7. [Les vrais joueurs du Top 14](#7-les-vrais-joueurs-du-top-14)
 8. [Le quotidien : commandes utiles](#8-le-quotidien--commandes-utiles)
 9. [Sauvegardes et restauration](#9-sauvegardes-et-restauration)
 10. [Mises à jour](#10-mises-à-jour)
@@ -106,7 +106,6 @@ Le script te guide en 7 étapes. Appuie sur **Entrée** pour garder la réponse 
 | Question | Quoi répondre |
 |---|---|
 | **E-mail de contact** (facultatif) | Une adresse affichée dans les pages légales. Peut rester vide. |
-| **Créer 420 joueurs fictifs ?** | `oui` pour tester tout de suite. On passera aux vrais joueurs plus tard ([§7](#7-passer-aux-vrais-joueurs-du-top-14)). |
 | **Comment le jeu sera-t-il accessible ?** | Le script affiche d'abord ce qu'il a trouvé sur ton serveur (🔎) et propose le bon choix :<br>**1** nouveau tunnel Cloudflare (étape 2) · **2** tunnel Cloudflare déjà installé · **3** serveur web déjà en place (nginx, Caddy, Apache, Nginx Proxy Manager…) · **4** réseau local seulement |
 | **Adresse publique / Adresse du jeu** | `bremus.ton-domaine.fr`. Le script propose `bremus.` + le domaine qu'il a trouvé sur ton serveur. |
 | **Jeton du tunnel** (choix 1 seulement) | Colle le jeton `eyJ…` de l'étape 2.2. Tu peux coller la commande entière, le script retrouve le jeton tout seul. |
@@ -264,46 +263,23 @@ Quand une nouvelle version sort, un bandeau vert **⬆️ Mise à jour** appara�
 
 ---
 
-## 7. Passer aux vrais joueurs du Top 14
+## 7. Les vrais joueurs du Top 14
 
-Les 420 joueurs de démo sont **fictifs**. Avant la vraie saison :
+**Tu n'as rien à remplir.** Le jeu charge les vrais effectifs des 14 clubs, le vrai calendrier et les scores dès le premier démarrage, puis les met à jour tout seul : scores toutes les 10 minutes pendant les matchs, effectifs deux fois par jour, photos libres en arrière-plan, duels calculés 3 heures après le dernier match de la journée.
 
-**1. Repartir d'une base vide.** ⚠️ Cela efface comptes, ligues et joueurs de test. Fais une sauvegarde avant ([§9](#9-sauvegardes-et-restauration)).
+Tout se suit dans **/admin → 🏟️ Top 14 en direct** :
 
-```bash
-cd ~/mon-bremus && bash scripts/bremus.sh sauvegarde
-```
+- **🔄 Actualiser maintenant** relit tout de suite les effectifs et les scores ;
+- **✏️** corrige un match (score, essais, horaire) si une source s'est trompée ;
+- **♻️ Recharger les effectifs…** annule tes corrections et repart des vrais joueurs.
 
-```bash
-sed -i 's/^SEED_DEMO=.*/SEED_DEMO=false/' .env
-```
+**D'où viennent les données ?** Effectifs et résultats : Wikipédia (CC BY-SA). Horaires et scores : TheSportsDB. Photos : Wikimedia Commons, auteur crédité. Les **notes individuelles** n'existent dans aucune source libre : le jeu les estime à partir du vrai score et des vrais essais.
 
-```bash
-bash scripts/bremus.sh arreter && sudo rm -f data/bremus.db data/bremus.db-wal data/bremus.db-shm && bash scripts/bremus.sh demarrer
-```
+**Une photo à toi ?** Sur /admin → **Joueurs**, le bouton **📷** d'un joueur permet d'en envoyer une (JPEG, PNG ou WebP, 2 Mo maximum), avec son crédit.
 
-**2. Importer les joueurs.** Page **/admin** → **Importer les joueurs**. Colle un CSV (préparé dans Excel puis « Enregistrer sous → CSV ») :
+> ⚠️ **N'utilise que des photos dont tu as le droit.** Les photos officielles des clubs et de la LNR sont protégées par le droit d'auteur : ne les copie pas.
 
-```
-prenom;nom;club;poste;prix
-Antoine;Dupont;Stade Toulousain;DM;45
-```
-
-Postes : `PIL`, `TAL`, `2L`, `3L`, `DM`, `DO`, `CEN`, `AIL`, `ARR`.
-
-**Photos des joueurs (facultatif).** Sur /admin → **Joueurs**, le bouton **📷 Photo** d'un joueur permet de **téléverser** une image (JPEG, PNG ou WebP, 2 Mo maximum, idéalement un carré d'environ 256 px), d'indiquer un **crédit / licence**, ou de **supprimer** la photo. Le bouton **📷 Chercher des photos libres (Wikimedia)** cherche tout seul, pour les joueurs qui n'en ont pas, une photo sous licence libre sur Wikidata / Wikimedia Commons (le serveur doit avoir accès à Internet) : l'auteur et la licence sont enregistrés en crédit, et les homonymes sont laissés de côté (à faire à la main). Le CSV des joueurs accepte aussi deux colonnes facultatives, `photo` (adresse http(s) d'une image, téléchargée par le serveur) et `credit_photo`. Les photos sont rangées dans `data/photos/` et s'affichent dans l'appli (terrain, équipe type, fiche joueur, mercato) ; sans photo, l'appli garde les initiales.
-
-> ⚠️ **N'utilise que des photos dont tu as le droit** : les tiennes, celles qu'on t'a autorisé à utiliser, ou celles sous licence libre (en citant l'auteur). Les photos officielles des clubs et de la LNR sont protégées par le droit d'auteur : ne les copie pas.
-
-**3. Chaque week-end.** Sur /admin, importe les **notes** de la journée en CSV :
-
-```
-journee;prenom;nom;club;minutes;note;essais;transformations;penalites;drops
-```
-
-Puis clique **⚙️ Calculer**. Le détail est dans le README §6.
-
-> Astuce : mets `AUTO_CLOSE_HOURS=36` dans `.env`. Le serveur calcule alors tout seul chaque journée 36 h après le 1er coup d'envoi, si les notes sont importées.
+**Tu préfères tout gérer à la main ?** Mets `TOP14_AUTO=false` dans `.env`, relance (`bash scripts/bremus.sh demarrer`), puis importe tes joueurs et tes notes en CSV depuis /admin (format dans le README §6).
 
 ---
 
@@ -476,7 +452,7 @@ BREMUS_ADRESSE=https://bremus.ton-domaine.fr BREMUS_TUNNEL_TOKEN=eyJ... bash ins
 **Installation sans aucune question** (pour un script ou un VPS) :
 
 ```bash
-BREMUS_OUI=1 BREMUS_ADRESSE=https://bremus.ton-domaine.fr BREMUS_TUNNEL_TOKEN=eyJ... BREMUS_DEMO=non bash installer-bremus.sh
+BREMUS_OUI=1 BREMUS_ADRESSE=https://bremus.ton-domaine.fr BREMUS_TUNNEL_TOKEN=eyJ... bash installer-bremus.sh
 ```
 
 | Variable | Rôle | Défaut |
@@ -488,7 +464,6 @@ BREMUS_OUI=1 BREMUS_ADRESSE=https://bremus.ton-domaine.fr BREMUS_TUNNEL_TOKEN=ey
 | `BREMUS_ACCES` | `tunnel` / `cloudflared` / `proxy` / `local` | *(question, choix détecté)* |
 | `BREMUS_TUNNEL_TOKEN` | Jeton du tunnel Cloudflare (accès `tunnel`) | *(vide = pas de tunnel)* |
 | `BREMUS_HTTPS` | Certificat Let's Encrypt avec nginx / Apache `oui` / `non` | `oui` |
-| `BREMUS_DEMO` | Joueurs fictifs `oui` / `non` | `oui` |
 | `BREMUS_MAJ_AUTO` | Mises à jour auto `oui` / `non` | `oui` |
 | `BREMUS_OUI=1` | Répond « oui » / la valeur par défaut partout | — |
 

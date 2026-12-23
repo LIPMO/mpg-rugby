@@ -10,6 +10,13 @@ import { colors, radius, spacing } from '../../../lib/theme';
 import type { LeagueDetail, MercatoState, PlayerDetail } from '../../../lib/types';
 import { useApi } from '../../../lib/useApi';
 
+/** Âge révolu à partir d'une date ISO. */
+function age(birth: string): number {
+  const b = new Date(birth);
+  const n = new Date();
+  return n.getFullYear() - b.getFullYear() - (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate()) ? 1 : 0);
+}
+
 export default function PlayerScreen() {
   const { leagueId, playerId } = useLocalSearchParams<{ leagueId: string; playerId: string }>();
   const detail = useApi<PlayerDetail>(`/leagues/${leagueId}/players/${playerId}`);
@@ -70,6 +77,11 @@ export default function PlayerScreen() {
                 <Text style={{ color: colors.muted }}>
                   {POSITION_LABELS[p.position]} • {p.club}
                 </Text>
+                {p.nation || p.birth_date ? (
+                  <Text style={{ color: colors.faint, fontSize: 12, marginTop: 2 }}>
+                    {[p.nation, p.birth_date ? `${age(p.birth_date)} ans` : null, p.caps ? `${p.caps} sélection${p.caps > 1 ? 's' : ''}` : null].filter(Boolean).join(' • ')}
+                  </Text>
+                ) : null}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={{ color: colors.gold, fontSize: 22, fontWeight: '900' }}>{p.price}</Text>
@@ -99,8 +111,13 @@ export default function PlayerScreen() {
               <Stat label="Note moy." value={d.summary.averageRating?.toFixed(1) ?? '—'} color={ratingColor(d.summary.averageRating)} />
               <Stat label="Forme (3 der.)" value={d.summary.form?.toFixed(1) ?? '—'} color={ratingColor(d.summary.form)} />
               <Stat label="Essais" value={String(d.summary.tries)} />
-              <Stat label="Pts réels" value={String(d.summary.points)} />
+              <Stat label="Pts" value={String(d.summary.points)} />
             </Row>
+            {d.estimated ? (
+              <Text style={{ color: colors.faint, fontSize: 12, marginTop: spacing.md }}>
+                📊 Notes, minutes et actions estimées par le jeu d’après les vrais scores du Top 14.
+              </Text>
+            ) : null}
           </Card>
 
           <Card>

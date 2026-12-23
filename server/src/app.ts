@@ -58,6 +58,15 @@ export function buildApp(opts: AppOptions) {
 
   app.register(cors, { origin: true });
 
+  // Protections du navigateur, sur toutes les réponses.
+  const enHttps = config.publicUrl.startsWith('https://');
+  app.addHook('onSend', async (_req, reply) => {
+    if (!reply.hasHeader('x-content-type-options')) reply.header('x-content-type-options', 'nosniff');
+    if (!reply.hasHeader('x-frame-options')) reply.header('x-frame-options', 'SAMEORIGIN');
+    if (!reply.hasHeader('referrer-policy')) reply.header('referrer-policy', 'strict-origin-when-cross-origin');
+    if (enHttps) reply.header('strict-transport-security', 'max-age=31536000');
+  });
+
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof HttpError) return reply.status(err.statusCode).send({ error: err.message });
     if (err instanceof z.ZodError) return reply.status(400).send({ error: err.issues[0]?.message ?? 'Requête invalide' });

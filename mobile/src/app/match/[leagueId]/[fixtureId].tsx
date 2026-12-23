@@ -70,7 +70,7 @@ export default function MatchScreen() {
           ) : null}
           {story?.motm ? <MotmCard motm={story.motm} team={data[story.motm.side].team} leagueId={leagueId} /> : null}
           {ex?.reactions ? <ReactionsBar leagueId={leagueId} fixtureId={fixtureId} reactions={ex.reactions} onChange={(r) => extras.setData({ ...ex, reactions: r })} /> : null}
-          {data.revealed && data.status !== 'played' ? <InfoBox tone="warning">Match en cours : résultat après la saisie des stats et le calcul de la journée.</InfoBox> : null}
+          {data.revealed && data.status !== 'played' ? <InfoBox tone="warning">Match en cours : le résultat tombe tout seul 3 h après le dernier match du Top 14.</InfoBox> : null}
 
           {data.preview && data.status !== 'played'
             ? (['home', 'away'] as const).map((side) => {
@@ -96,7 +96,7 @@ export default function MatchScreen() {
               <TeamSheet title={data.home.team} team={data.result.home} leagueId={leagueId} motmSlot={story?.motm?.side === 'home' ? story.motm.slot : null} />
               <TeamSheet title={data.away.team} team={data.result.away} leagueId={leagueId} motmSlot={story?.motm?.side === 'away' ? story.motm.slot : null} />
               <P muted style={{ fontSize: 12 }}>
-                🟢 essai réel • ✨ essai virtuel (note ≥ 7,5 et supérieure à la moyenne défensive adverse) • 🔄 remplaçant entré automatiquement • 🟧 carton orange • ×2 chistera • ⭐ homme du match
+                🟢 essai réel • ✨ essai virtuel (note ≥ 7,5 et supérieure à la moyenne défensive adverse) • 🔄 remplaçant entré automatiquement • 🟧 carton orange • ×2 chistera • ⭐ homme du match. Notes estimées par le jeu d’après les vrais scores.
               </P>
             </>
           ) : null}

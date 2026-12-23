@@ -29,7 +29,7 @@
 #  Sans questions (installation automatisée) : passe les réponses en variables, ex.
 #    BREMUS_OUI=1 BREMUS_ADRESSE=https://bremus.mondomaine.fr BREMUS_TUNNEL_TOKEN=eyJh... bash installer-bremus.sh
 #  Variables : BREMUS_DIR, BREMUS_BRANCHE, BREMUS_ACCES (tunnel/cloudflared/proxy/local),
-#              BREMUS_ADRESSE, BREMUS_CONTACT, BREMUS_TUNNEL_TOKEN, BREMUS_DEMO (oui/non),
+#              BREMUS_ADRESSE, BREMUS_CONTACT, BREMUS_TUNNEL_TOKEN,
 #              BREMUS_HTTPS (oui/non), BREMUS_MAJ_AUTO (oui/non), BREMUS_OUI=1
 # ============================================================================
 set -euo pipefail
@@ -177,10 +177,6 @@ if [ -z "$(env_get LEGAL_NOM)" ] || [ -n "${BREMUS_LEGAL_NOM:-}" ]; then
   info "Les mentions légales du site doivent indiquer qui l'édite (ton nom, ou celui de ton asso)."
   legal_nom="$(demander "Nom de l'éditeur du site (facultatif, modifiable plus tard dans .env)" "${BREMUS_LEGAL_NOM:-}")"
   [ -n "$legal_nom" ] && env_set LEGAL_NOM "$legal_nom"
-fi
-
-if [ $NOUVEAU -eq 1 ]; then
-  if oui_non "Créer 420 joueurs fictifs pour tester tout de suite ?" "${BREMUS_DEMO:-oui}"; then env_set SEED_DEMO true; else env_set SEED_DEMO false; fi
 fi
 
 # ---------- Ce qui tourne déjà sur le serveur (domaine, tunnel, serveur web) ----------

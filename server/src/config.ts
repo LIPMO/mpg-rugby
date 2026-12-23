@@ -19,6 +19,8 @@ export const config = {
   publicUrl: (process.env.PUBLIC_URL ?? 'http://localhost:3000').replace(/\/$/, ''),
   contactEmail: process.env.CONTACT_EMAIL ?? 'contact@exemple.fr',
   seedDemo: (process.env.SEED_DEMO ?? 'true') === 'true',
+  /** Vrais joueurs, calendrier et scores du Top 14 mis à jour tout seuls (sources ouvertes). TOP14_AUTO=false : données à saisir dans /admin. */
+  top14Auto: (process.env.TOP14_AUTO ?? 'true') !== 'false',
   /** Calcul automatique d'une journée N heures après son 1er coup d'envoi si les notes sont importées (0 = désactivé). */
   autoCloseHours: Number(process.env.AUTO_CLOSE_HOURS ?? 0),
   /** Dépôt GitHub dont les Releases contiennent l'APK (pour le bandeau « nouvelle version »). Vide = désactivé. */

@@ -12,6 +12,10 @@ import { serverStats } from '../services/adminPlus.ts';
 import { JOURNAL_TYPES, type JournalActor, listJournal } from '../services/journal.ts';
 import { majLog, majStatus, pendingCommits, recentCommits, requestMaj } from '../services/maj.ts';
 import { listReports } from '../services/moderation.ts';
+import { saveSheet } from '../services/realStats.ts';
+import { currentRound, top14Overview, top14Round } from '../services/top14.ts';
+import { sheetSchema } from '../routes/top14.ts';
+import { syncAll, syncStatus, top14Enabled } from '../top14/sync.ts';
 
 export interface ToolContext {
   app: FastifyInstance;
@@ -62,6 +66,8 @@ async function alerts(db: Db): Promise<string[]> {
   const last = listBackups().files[0];
   if (!last) out.push('Aucune sauvegarde de la base pour l’instant.');
   else if (Date.now() - new Date(last.modified).getTime() > 14 * DAY) out.push(`Dernière sauvegarde ancienne : ${last.modified.slice(0, 10)}.`);
+  const top14 = syncStatus(db);
+  if (top14.enabled && top14.lastError && Date.now() - new Date(top14.lastError.at).getTime() < DAY) out.push(`Mise à jour du Top 14 : ${top14.lastError.message}`);
   const reports = get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM chat_reports WHERE status = 'open'")!.n;
   if (reports) out.push(`${reports} signalement(s) à traiter.`);
   return out;
@@ -214,6 +220,51 @@ export const TOOLS: Record<string, Tool> = {
     run: (_a, { db }) => ({
       signalements: (listReports(db, 'open', 50).reports as Record<string, unknown>[]).map((r) => ({ id: r.id, message: r.messageText, motif: r.reason, auteur: r.author, signalePar: r.reporter, date: r.createdAt })),
     }),
+  }),
+  top14: tool({
+    title: 'Le vrai Top 14',
+    description: 'Matchs et scores d’une journée réelle (la journée en cours par défaut), classement du championnat, état de la mise à jour automatique (effectifs, scores, photos). Donne les identifiants des matchs pour « feuille_de_match ».',
+    input: z.object({ journee: z.number().int().min(1).max(26).optional() }),
+    kind: 'lecture',
+    run: ({ journee }, { db }) => {
+      const s = syncStatus(db);
+      const o = top14Overview(db);
+      if (!o.available) return { disponible: false, joueurs: s.players };
+      const r = top14Round(db, journee ?? currentRound(db));
+      return {
+        saison: o.season,
+        journee: { numero: r.number, debut: r.kickoff, matchsJoues: `${r.finished}/${r.total}`, duelsCalcules: r.closed },
+        matchs: r.matches.map((m) => ({ id: m.id, match: `${m.home.club} – ${m.away.club}`, coupDEnvoi: m.kickoff, statut: m.status, score: m.home.score === null ? null : `${m.home.score}-${m.away.score}`, notes: m.ratings })),
+        classement: o.table.map((t) => `${t.rank}. ${t.club} ${t.points} pts`),
+        miseAJourAuto: { active: s.enabled && !s.paused, effectifs: s.lastSquads, scores: s.lastScores, erreur: s.lastError },
+        joueurs: { total: s.players, avecPhoto: s.withPhoto },
+      };
+    },
+  }),
+  synchroniser_top14: tool({
+    title: 'Actualiser le Top 14',
+    description: 'Relit tout de suite les effectifs, le calendrier et les scores du Top 14, puis cherche les photos manquantes. Dure environ une minute, sans coupure. Se fait déjà tout seul plusieurs fois par jour.',
+    input: none,
+    kind: 'action',
+    run: (_a, c) => {
+      if (!top14Enabled()) return { lancee: false, raison: 'La mise à jour automatique est coupée (TOP14_AUTO=false).' };
+      c.limit('top14-sync', 10, 10 * MIN);
+      log(c, 'Mise à jour du Top 14 demandée');
+      void syncAll(c.db);
+      return { lancee: true, suite: 'Appelle « top14 » dans une minute pour voir le résultat.' };
+    },
+  }),
+  feuille_de_match: tool({
+    title: 'Enregistrer une vraie feuille de match',
+    description:
+      'Remplace les compositions estimées d’un match terminé par les vraies : les notes ne vont plus qu’aux joueurs réellement alignés. Utilise « top14 » pour l’identifiant du match, cherche la feuille officielle (15 titulaires et remplaçants, minutes, essais, buteurs, cartons), montre-la à l’utilisateur et attends son accord avant d’enregistrer. N’invente jamais une composition.',
+    input: sheetSchema.extend({ match: z.number().int().positive().describe('Identifiant du match donné par « top14 »') }),
+    kind: 'action',
+    run: ({ match, domicile, exterieur }, c) => {
+      const r = saveSheet(c.db, match, { domicile, exterieur });
+      log(c, 'Feuille de match enregistrée', { match: r.match, joueurs: r.rated, inconnus: r.unknown });
+      return { match: r.match, joueursNotes: r.rated, nomsInconnus: r.unknown, duels: r.closed ? 'Les duels de cette journée sont déjà calculés : dans /admin, « Calculer » la journée applique ces notes.' : 'Les duels tiendront compte de ces notes.' };
+    },
   }),
   sauvegarder: tool({
     title: 'Sauvegarder la base',

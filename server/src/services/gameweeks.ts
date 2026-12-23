@@ -11,6 +11,7 @@ import { effectiveLineup } from './lineups.ts';
 import { notifyGameweekResults } from './inbox.ts';
 import { awardBadges } from './badges.ts';
 import { photoMap } from './photos.ts';
+import { roundState } from './realStats.ts';
 
 function loadPlayers(db: Db): Map<number, PlayerInfo> {
   const rows = all<{ id: number; first_name: string; last_name: string; position: Position }>(db, 'SELECT id, first_name, last_name, position FROM real_players');
@@ -107,6 +108,8 @@ export function closeGameweekAllLeagues(db: Db, gameweek: number) {
 /** Président de ligue : calcule une journée pour sa ligue (pratique pendant la bêta). */
 export function closeGameweekAsOwner(db: Db, userId: number, leagueId: number, gameweek: number) {
   requireOwner(db, userId, leagueId);
+  const left = roundState(db, gameweek).pending.length;
+  if (left) throw badRequest(`Encore ${left} match${left > 1 ? 's' : ''} du Top 14 à jouer dans cette journée : les duels se calculent tout seuls après le dernier.`);
   return closeGameweekForLeague(db, leagueId, gameweek);
 }
 
@@ -161,6 +164,7 @@ function withPhotos(db: Db, result: MatchResult) {
 /** Admin / bêta : génère des statistiques aléatoires réalistes pour tester sans données réelles. */
 export function simulateStats(db: Db, gameweek: number) {
   if (!getGameweek(db, gameweek)) throw notFound('Journée introuvable');
+  if (get(db, 'SELECT 1 FROM real_matches WHERE gameweek = ? LIMIT 1', [gameweek])) throw badRequest('Cette journée a de vrais matchs : les notes arrivent toutes seules après chaque match. Pour un essai, crée une journée au-delà de la 26e.');
   const players = all<{ id: number; position: Position; price: number }>(db, 'SELECT id, position, price FROM real_players WHERE active = 1');
   const rand = Math.random;
   const gauss = () => (rand() + rand() + rand() + rand() - 2) / 2; // ~N(0, 0.4)
