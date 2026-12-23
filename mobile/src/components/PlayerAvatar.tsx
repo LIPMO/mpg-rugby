@@ -22,6 +22,14 @@ export function photoUri(photo?: string | null): string | null {
   return `${getServerUrl()}${photo}`;
 }
 
+/** « photo.jpg#gauche,haut,largeur,hauteur » : le carré du visage, en millièmes de la photo (absent : photo entière). */
+function faceOf(uri: string | null): { uri: string; box: number[] | null } | null {
+  if (!uri) return null;
+  const [src, hash = ''] = uri.split('#');
+  const box = hash.split(',').map(Number);
+  return { uri: src, box: box.length === 4 && box.every((n) => n >= 0) && box[2] > 0 && box[3] > 0 ? box : null };
+}
+
 type Props = {
   size: number;
   photo?: string | null;
@@ -56,10 +64,10 @@ export function PlayerAvatar({
   style,
   children,
 }: Props) {
-  const uri = photoUri(photo);
+  const face = faceOf(photoUri(photo));
   const [failedUri, setFailedUri] = useState<string | null>(null);
-  const showPhoto = !!uri && failedUri !== uri;
   const inner = size - borderWidth * 2;
+  const [left, top, width, height] = face?.box ?? [0, 0, 1000, 1000];
   return (
     <View
       style={[
@@ -77,14 +85,16 @@ export function PlayerAvatar({
         style,
       ]}
     >
-      {showPhoto ? (
-        <Image
-          source={{ uri }}
-          onError={() => setFailedUri(uri)}
-          accessibilityIgnoresInvertColors
-          resizeMode="cover"
-          style={{ position: 'absolute', top: 0, left: 0, width: inner, height: inner, borderRadius: inner / 2 }}
-        />
+      {face && failedUri !== face.uri ? (
+        <View style={{ position: 'absolute', top: 0, left: 0, width: inner, height: inner, borderRadius: inner / 2, overflow: 'hidden' }}>
+          <Image
+            source={{ uri: face.uri }}
+            onError={() => setFailedUri(face.uri)}
+            accessibilityIgnoresInvertColors
+            resizeMode="cover"
+            style={{ position: 'absolute', left: (-left / width) * inner, top: (-top / height) * inner, width: (1000 / width) * inner, height: (1000 / height) * inner }}
+          />
+        </View>
       ) : label === undefined && name ? (
         <View style={{ position: 'absolute', top: 0, left: 0 }}>
           <GeneratedFace d={inner} seed={`${name}|${club ?? ''}`} jersey={color ?? (club ? clubColor(club) : '#38bdf8')} />

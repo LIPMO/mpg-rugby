@@ -64,6 +64,9 @@ export const STATUS_LABEL: Record<'mercato' | 'season' | 'finished', { label: st
 };
 
 /** Couleur d'une note de match (vert ≥ 7,5 = essai virtuel possible, rouge < 4,5 = remplacé). */
+/** Note ou moyenne à la française : « 6,5 ». */
+export const dec = (n: number) => n.toFixed(1).replace('.', ',');
+
 export function ratingColor(r: number | null | undefined) {
   if (r == null) return colors.faint;
   if (r >= 7.5) return colors.success;

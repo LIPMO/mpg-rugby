@@ -1,46 +1,38 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Button, Card, ErrorText, H2, InfoBox, Loading, P, Row, Segmented } from '../../components/ui';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { Button, Card, ErrorText, H2, InfoBox, Loading, P, Segmented } from '../../components/ui';
 import { api } from '../../lib/api';
 import { confirm, notify } from '../../lib/dialog';
-import { CARD_INFO, formatDate, playerName, POSITION_LABELS, SLOT_NAMES, SLOT_POSITIONS } from '../../lib/rules';
-import { colors, panel, radius, spacing } from '../../lib/theme';
-import type { CardId, LeagueDetail, LineupState, RosterPlayer } from '../../lib/types';
+import { CARD_INFO, formatDate } from '../../lib/rules';
+import { colors, radius, spacing } from '../../lib/theme';
+import type { CardId, LeagueDetail, LineupState } from '../../lib/types';
 import type { LineupInsights, LineupTemplate, LineupWarning } from '../../lib/types-matchs';
 import { useApi } from '../../lib/useApi';
 import { HeadToHeadCard } from './HeadToHeadCard';
-import { RugbyPitch } from './RugbyPitch';
+import { SquadBoard } from './SquadBoard';
 
 const MAX_TEMPLATES = 5;
 
-const GROUPS = [
-  { title: 'Avants', slots: [1, 2, 3, 4, 5, 6, 7, 8] },
-  { title: 'Trois-quarts', slots: [9, 10, 11, 12, 13, 14, 15] },
-  { title: 'Banc (remplaçants)', slots: [16, 17, 18, 19, 20, 21, 22, 23] },
-];
-
-const isForward = (p: RosterPlayer) => ['PIL', 'TAL', '2L', '3L'].includes(p.position);
-
 export function LineupTab({ detail }: { detail: LeagueDetail }) {
   const leagueId = detail.league.id;
-  const [gameweek, setGameweek] = useState<number | null>(null);
+  const { gw } = useLocalSearchParams<{ gw?: string }>();
+  const [gameweek, setGameweek] = useState<number | null>(Number(gw) || null);
   const lineup = useApi<LineupState>(detail.league.status === 'mercato' ? null : `/leagues/${leagueId}/lineup${gameweek ? `?gameweek=${gameweek}` : ''}`);
   const [slots, setSlots] = useState<Record<string, number | null>>({});
   const [card, setCard] = useState<CardId | null>(null);
-  const [picking, setPicking] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
-  const [view, setView] = useState<'terrain' | 'liste'>('terrain');
-  // Mode « échanger » sur le terrain : on touche un joueur puis un autre pour les permuter.
-  const [mode, setMode] = useState<'choisir' | 'echanger'>('choisir');
-  const [swapSel, setSwapSel] = useState<number | null>(null);
-  const [swapHint, setSwapHint] = useState<string | null>(null);
+  const [autoBusy, setAutoBusy] = useState(false);
   const [warnings, setWarnings] = useState<LineupWarning[]>([]);
   const gwNumber = lineup.data?.gameweek.number;
   const insights = useApi<LineupInsights>(gwNumber ? `/leagues/${leagueId}/lineup/insights?gameweek=${gwNumber}` : null);
   const templates = useApi<LineupTemplate[]>(detail.league.status === 'mercato' ? null : `/leagues/${leagueId}/lineup/templates`);
-  const flagged = useMemo(() => new Set((insights.data?.unavailable ?? []).map((u) => u.id)), [insights.data]);
+  const flagged = useMemo(
+    () => new Set([...(insights.data?.unavailable ?? []).map((u) => u.id), ...(lineup.data?.roster ?? []).filter((p) => p.unavailable).map((p) => p.id)]),
+    [insights.data, lineup.data],
+  );
 
   // Nouvelle compo reçue du serveur → on réinitialise l'édition (ajustement pendant le rendu, sans effet).
   const [synced, setSynced] = useState<LineupState | null>(null);
@@ -50,7 +42,6 @@ export function LineupTab({ detail }: { detail: LeagueDetail }) {
       setSlots(lineup.data.slots);
       setCard(lineup.data.card);
       setDirty(false);
-      setSwapSel(null);
       setWarnings([]);
     }
   }
@@ -61,88 +52,27 @@ export function LineupTab({ detail }: { detail: LeagueDetail }) {
   const l = lineup.data;
   if (!l) return lineup.loading ? <Loading /> : <ErrorText>{lineup.error}</ErrorText>;
 
-  const byId = new Map(l.roster.map((p) => [p.id, p]));
-  const slotOf = new Map(Object.entries(slots).filter(([, v]) => v).map(([k, v]) => [v as number, Number(k)]));
   const locked = l.locked;
+  const todo = dirty || l.inherited || !!l.suggested;
 
   function changed() {
     setDirty(true);
     setWarnings([]);
   }
 
-  const playerIn = (slot: number) => {
-    const id = slots[String(slot)];
-    return id ? byId.get(id) : undefined;
-  };
-  /** Le joueur (ou le vide) peut-il occuper ce numéro ? Banc : tout poste. */
-  const fits = (p: RosterPlayer | undefined, slot: number) => !p || slot > 15 || SLOT_POSITIONS[slot].includes(p.position);
-  const canSwap = (a: number, b: number) => a !== b && (!!playerIn(a) || !!playerIn(b)) && fits(playerIn(a), b) && fits(playerIn(b), a);
-  const swapTargets = swapSel === null ? null : new Set(Array.from({ length: 23 }, (_, i) => i + 1).filter((s) => canSwap(swapSel, s)));
-
-  function tapSwap(slot: number) {
-    setSwapHint(null);
-    if (swapSel === null) {
-      setSwapSel(slot);
-      return;
+  /** Meilleure compo d'après le serveur : forme, temps de jeu, indisponibles écartés. */
+  async function autoFill() {
+    setAutoBusy(true);
+    setError(null);
+    try {
+      const s = await api<{ slots: Record<string, number | null> }>(`/leagues/${leagueId}/lineup/suggestion?gameweek=${l!.gameweek.number}`);
+      setSlots(s.slots);
+      changed();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAutoBusy(false);
     }
-    if (swapSel === slot) {
-      setSwapSel(null);
-      return;
-    }
-    if (!canSwap(swapSel, slot)) {
-      const a = playerIn(swapSel);
-      const b = playerIn(slot);
-      const who = !fits(a, slot) ? a : b;
-      const where = !fits(a, slot) ? slot : swapSel;
-      setSwapHint(who ? `${playerName(who)} (${POSITION_LABELS[who.position]}) ne peut pas jouer n°${where} ${SLOT_NAMES[where] ?? ''}.` : 'Deux postes vides : rien à échanger.');
-      return;
-    }
-    setSlots((prev) => {
-      const next = { ...prev };
-      const a = prev[String(swapSel)] ?? null;
-      next[String(swapSel)] = prev[String(slot)] ?? null;
-      next[String(slot)] = a;
-      return next;
-    });
-    setSwapSel(null);
-    changed();
-  }
-
-  function assign(slot: number, playerId: number | null) {
-    setSlots((prev) => {
-      const next = { ...prev };
-      if (playerId) {
-        for (const [k, v] of Object.entries(next)) if (v === playerId) next[k] = null;
-      }
-      next[String(slot)] = playerId;
-      return next;
-    });
-    changed();
-    setPicking(null);
-  }
-
-  function autoFill() {
-    const used = new Set<number>();
-    const next: Record<string, number | null> = {};
-    const pool = [...l!.roster];
-    for (let s = 1; s <= 15; s++) {
-      for (const pos of SLOT_POSITIONS[s]) {
-        const p = pool.find((x) => !used.has(x.id) && x.position === pos);
-        if (p) {
-          next[String(s)] = p.id;
-          used.add(p.id);
-          break;
-        }
-      }
-    }
-    // Banc : 4 avants puis 4 trois-quarts si possible
-    const rest = pool.filter((p) => !used.has(p.id));
-    const bench = [...rest.filter(isForward).slice(0, 4), ...rest.filter((p) => !isForward(p)).slice(0, 4)];
-    for (const p of rest) if (bench.length < 8 && !bench.includes(p)) bench.push(p);
-    bench.slice(0, 8).forEach((p, i) => (next[String(16 + i)] = p.id));
-    setSlots(next);
-    setSwapSel(null);
-    changed();
   }
 
   async function save() {
@@ -170,9 +100,6 @@ export function LineupTab({ detail }: { detail: LeagueDetail }) {
       setSaving(false);
     }
   }
-
-  const filled = Object.entries(slots).filter(([k, v]) => v && Number(k) <= 15).length;
-  const eligible = (slot: number) => (slot <= 15 ? l.roster.filter((p) => SLOT_POSITIONS[slot].includes(p.position)) : l.roster);
 
   return (
     <View>
@@ -204,88 +131,27 @@ export function LineupTab({ detail }: { detail: LeagueDetail }) {
         ) : (
           <Countdown lockAt={l.gameweek.first_kickoff} onLocked={() => void lineup.reload()} />
         )}
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/top14?round=${l.gameweek.number}`)} style={{ marginTop: spacing.sm }}>
+          <Text style={{ color: colors.accent, fontWeight: '700', fontSize: 13 }}>🏉 Voir les vrais matchs de la journée ›</Text>
+        </Pressable>
       </Card>
       {insights.data?.headToHead ? <HeadToHeadCard h2h={insights.data.headToHead} leagueId={leagueId} /> : null}
-      {l.inherited && !dirty ? <InfoBox tone="warning">Compo reprise de la journée précédente. Pense à l’enregistrer (et à choisir ta carte) !</InfoBox> : null}
+      {l.inherited && !dirty ? <InfoBox tone="warning">Compo reprise de la journée précédente. Vérifie-la, choisis ta carte et enregistre !</InfoBox> : null}
+      {l.suggested && !dirty && l.roster.length ? <InfoBox>✨ On t’a préparé une compo avec tes joueurs les plus en forme. Ajuste-la, choisis ta carte, puis enregistre.</InfoBox> : null}
       {l.roster.length < 15 ? <InfoBox tone="warning">Ton effectif n’a que {l.roster.length} joueurs : recrute au mercato pour aligner un XV complet.</InfoBox> : null}
 
-      <Segmented<'terrain' | 'liste'>
-        value={view}
-        onChange={setView}
-        options={[
-          { value: 'terrain', label: '🏉 Terrain' },
-          { value: 'liste', label: '📋 Liste' },
-        ]}
+      <SquadBoard
+        roster={l.roster}
+        slots={slots}
+        locked={locked}
+        flagged={flagged}
+        onAuto={autoFill}
+        autoBusy={autoBusy}
+        onChange={(next) => {
+          setSlots(next);
+          changed();
+        }}
       />
-      {!locked ? (
-        <Row style={{ marginVertical: spacing.sm, flexWrap: 'wrap' }}>
-          <Button title="✨ Compo auto" variant="secondary" small onPress={autoFill} />
-          {view === 'terrain' ? (
-            <Button
-              title={mode === 'echanger' ? '🔁 Échange : activé' : '🔁 Échanger'}
-              variant={mode === 'echanger' ? 'primary' : 'secondary'}
-              small
-              onPress={() => {
-                setMode(mode === 'echanger' ? 'choisir' : 'echanger');
-                setSwapSel(null);
-                setSwapHint(null);
-              }}
-            />
-          ) : null}
-          <Text style={{ color: colors.muted, flexShrink: 1 }}>{filled}/15 titulaires</Text>
-        </Row>
-      ) : null}
-      {!locked && view === 'terrain' ? (
-        <Text style={{ color: swapHint ? colors.warning : colors.faint, fontSize: 12, marginBottom: spacing.sm }}>
-          {swapHint ??
-            (mode === 'echanger'
-              ? swapSel === null
-                ? 'Touche un joueur, puis celui avec qui il échange sa place (en bleu : échanges possibles).'
-                : `N°${swapSel} sélectionné : touche sa nouvelle place (ou re-touche-le pour annuler).`
-              : 'Touche une tête pour choisir le joueur.')}
-        </Text>
-      ) : null}
-
-      {view === 'terrain' ? (
-        <RugbyPitch
-          slots={slots}
-          byId={byId}
-          locked={locked}
-          onPick={mode === 'echanger' ? tapSwap : setPicking}
-          selectedSlot={mode === 'echanger' ? swapSel : null}
-          targetSlots={mode === 'echanger' ? swapTargets : null}
-          flaggedIds={flagged}
-        />
-      ) : null}
-
-      {view === 'liste' && GROUPS.map((g) => (
-        <Card key={g.title} style={{ padding: spacing.sm }}>
-          <Text style={{ color: colors.accent, fontWeight: '800', marginBottom: spacing.xs, marginLeft: spacing.xs }}>{g.title}</Text>
-          {g.slots.map((slot) => {
-            const p = slots[String(slot)] ? byId.get(slots[String(slot)] as number) : undefined;
-            return (
-              <Pressable key={slot} disabled={locked} onPress={() => setPicking(slot)}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: spacing.xs, borderTopWidth: 1, borderColor: colors.border }}>
-                  <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: slot <= 15 ? colors.accent : colors.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: slot <= 15 ? colors.bg : colors.text, fontWeight: '800' }}>{slot}</Text>
-                  </View>
-                  <View style={{ flex: 1, marginLeft: spacing.md }}>
-                    <Text style={{ color: p ? colors.text : colors.faint, fontWeight: '600' }}>
-                      {p ? `${p.first_name} ${p.last_name}` : 'Choisir un joueur'}
-                      {p && flagged.has(p.id) ? <Text style={{ color: colors.danger }}> • indisponible</Text> : null}
-                    </Text>
-                    <Text style={{ color: colors.muted, fontSize: 12 }}>
-                      {slot <= 15 ? SLOT_NAMES[slot] : 'Remplaçant'}
-                      {p ? ` • ${POSITION_LABELS[p.position]} • ${p.club}` : ''}
-                    </Text>
-                  </View>
-                  {!locked ? <Text style={{ color: colors.faint }}>›</Text> : null}
-                </View>
-              </Pressable>
-            );
-          })}
-        </Card>
-      ))}
 
       <Card>
         <H2>Carte bonus (1 par journée)</H2>
@@ -307,7 +173,6 @@ export function LineupTab({ detail }: { detail: LeagueDetail }) {
 
       {!locked ? <TemplatesCard leagueId={leagueId} templates={templates} slots={slots} onLoad={(t) => {
         setSlots(t.slots);
-        setSwapSel(null);
         changed();
         if (t.missing) notify('Modèle chargé', `${t.missing} joueur${t.missing > 1 ? 's ne sont' : ' n’est'} plus dans ton effectif : place${t.missing > 1 ? 's' : ''} laissée${t.missing > 1 ? 's' : ''} vide${t.missing > 1 ? 's' : ''}.`);
       }} /> : null}
@@ -322,43 +187,13 @@ export function LineupTab({ detail }: { detail: LeagueDetail }) {
       ) : null}
 
       <ErrorText>{error}</ErrorText>
-      {!locked ? <Button title={dirty || l.inherited ? '💾 Enregistrer ma compo' : 'Compo enregistrée ✓'} onPress={save} loading={saving} variant={dirty || l.inherited ? 'success' : 'secondary'} /> : null}
+      {!locked ? <Button title={todo ? '💾 Enregistrer ma compo' : 'Compo enregistrée ✓'} onPress={save} loading={saving} variant={todo ? 'success' : 'secondary'} /> : null}
 
-      <Modal visible={picking !== null} transparent animationType="slide" onRequestClose={() => setPicking(null)}>
-        <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
-          <View style={{ ...panel(), borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '80%', width: '100%', maxWidth: 760, alignSelf: 'center', padding: spacing.lg }}>
-            {picking !== null ? (
-              <>
-                <H2>
-                  N°{picking} — {picking <= 15 ? SLOT_NAMES[picking] : 'Remplaçant'}
-                </H2>
-                <ScrollView>
-                  <Pressable onPress={() => assign(picking, null)}>
-                    <Text style={{ color: colors.danger, paddingVertical: 10 }}>Vider ce poste</Text>
-                  </Pressable>
-                  {eligible(picking).map((p) => {
-                    const at = slotOf.get(p.id);
-                    const unav = flagged.has(p.id);
-                    return (
-                      <Pressable key={p.id} onPress={() => assign(picking, p.id)}>
-                        <View style={{ paddingVertical: 10, borderTopWidth: 1, borderColor: colors.border }}>
-                          <Text style={{ color: colors.text, fontWeight: '600' }}>
-                            {playerName(p)} <Text style={{ color: colors.muted, fontWeight: '400' }}>• {POSITION_LABELS[p.position]} • {p.club}</Text>
-                          </Text>
-                          {at ? <Text style={{ color: colors.warning, fontSize: 12 }}>Actuellement au n°{at} (sera déplacé)</Text> : null}
-                          {unav ? <Text style={{ color: colors.danger, fontSize: 12 }}>⚠️ Marqué indisponible</Text> : null}
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                  {eligible(picking).length === 0 ? <P muted>Aucun joueur de ton effectif ne peut jouer à ce poste.</P> : null}
-                </ScrollView>
-                <Button title="Fermer" variant="secondary" onPress={() => setPicking(null)} style={{ marginTop: spacing.md }} />
-              </>
-            ) : null}
-          </View>
-        </View>
-      </Modal>
+      {!locked ? (
+        <P muted style={{ fontSize: 12.5, marginTop: spacing.sm }}>
+          Un oubli ? Au coup d’envoi, le jeu reprend ta dernière compo et comble les trous avec les joueurs les plus en forme.
+        </P>
+      ) : null}
     </View>
   );
 }

@@ -133,7 +133,7 @@ export function searchPlayers(db: Db, userId: number, leagueId: number, f: Playe
     my_bid: number | null;
   }>(
     db,
-    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, ('/photos/' || p.photo_file) AS photo,
+    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, photo_path(p.photo_file, p.photo_source) AS photo,
             r.member_id AS owner_member_id, m.team_name AS owner_team, w.player_id AS fav, b.amount AS my_bid
        FROM real_players p
        LEFT JOIN league_rosters r ON r.player_id = p.id AND r.league_id = ?
@@ -171,7 +171,7 @@ export function listWishlist(db: Db, userId: number, leagueId: number) {
   const { league, member } = requireMembership(db, userId, leagueId);
   const rows = all<{ id: number; first_name: string; last_name: string; club: string; position: Position; price: number; photo: string | null; owner_member_id: number | null; owner_team: string | null; added_at: string; my_bid: number | null }>(
     db,
-    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, ('/photos/' || p.photo_file) AS photo,
+    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, photo_path(p.photo_file, p.photo_source) AS photo,
             r.member_id AS owner_member_id, m.team_name AS owner_team, w.created_at AS added_at, b.amount AS my_bid
        FROM mercato_wishlist w JOIN real_players p ON p.id = w.player_id
        LEFT JOIN league_rosters r ON r.player_id = p.id AND r.league_id = ?

@@ -19,8 +19,6 @@ export const colors = {
   onAccent: '#2a1607',
   saucisson: '#b4232c',
   rose: '#e8a0a0',
-  table: '#1f6f4a',
-  tableLine: '#e8f1ea',
   success: '#4ade80',
   danger: '#ef4444',
   warning: '#fbbf24',
@@ -96,7 +94,7 @@ export const DEFAULT_ACCENT = '#f5a524';
 export const ACCENT_CHOICES: { value: string; label: string }[] = [
   { value: DEFAULT_ACCENT, label: 'Ambre' },
   { value: '#f0616d', label: 'Saucisson' },
-  { value: '#34d399', label: 'Table' },
+  { value: '#34d399', label: 'Pelouse' },
   { value: '#7dd3fc', label: 'Pastis' },
 ];
 

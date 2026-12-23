@@ -162,11 +162,14 @@ export function getLineup(db: Db, userId: number, leagueId: number, gameweekPara
   const gw = getGameweek(db, gameweek);
   if (!gw) throw notFound('Journée introuvable');
   const lineup = effectiveLineup(db, member.id, gameweek);
+  // Première compo : on propose celle que le jeu alignerait, à ajuster et à enregistrer.
+  const suggested = !isLocked(gw) && !Object.values(lineup.slots).some(Boolean) && league.status === 'season';
+  if (suggested) lineup.slots = autoLineup(rosterForm(db, member.id, gameweek));
   const form = new Map(formRows(db, member.id, gameweek).map((f) => [f.id, f]));
   const matches = clubMatches(db, gameweek);
   const roster = all<{ id: number; first_name: string; last_name: string; club: string; position: Position; price: number; photo: string | null }>(
     db,
-    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, ('/photos/' || p.photo_file) AS photo FROM league_rosters r JOIN real_players p ON p.id = r.player_id
+    `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, photo_path(p.photo_file, p.photo_source) AS photo FROM league_rosters r JOIN real_players p ON p.id = r.player_id
       WHERE r.member_id = ? ORDER BY p.last_name`,
     [member.id],
   ).map((p) => {
@@ -194,6 +197,7 @@ export function getLineup(db: Db, userId: number, leagueId: number, gameweekPara
     slots: lineup.slots,
     card: lineup.card,
     inherited: lineup.inherited,
+    suggested,
     roster,
     cards: cardInventory(db, league, member, gameweek),
     fixture: fixture ?? null,

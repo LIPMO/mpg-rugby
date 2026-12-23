@@ -10,8 +10,9 @@ import { defaultServerUrl, testServer } from '../lib/api';
 import { useSession } from '../lib/session';
 import { alpha, colors, glass, radius, spacing } from '../lib/theme';
 
+const INTRO = TUTORIAL_STEPS.filter((s) => s.intro);
 type StepKind = 'welcome' | 'server' | number | 'done';
-const STEPS: StepKind[] = ['welcome', 'server', ...TUTORIAL_STEPS.map((_, i) => i), 'done'];
+const STEPS: StepKind[] = ['welcome', 'server', ...INTRO.map((_, i) => i), 'done'];
 
 export default function Welcome() {
   const { changeServer, completeOnboarding } = useSession();
@@ -109,7 +110,7 @@ export default function Welcome() {
             </FadeIn>
           )}
 
-          {typeof step === 'number' && <StepView step={TUTORIAL_STEPS[step]} />}
+          {typeof step === 'number' && <StepView step={INTRO[step]} />}
 
           {step === 'done' && (
             <FadeIn>
@@ -120,15 +121,15 @@ export default function Welcome() {
               <Card>
                 <P>Ta check-list pour bien démarrer :</P>
                 <P>☐ Crée ton compte (nom d’utilisateur + mot de passe, pas d’e-mail)</P>
-                <P>☐ Crée une ligue… ou rejoins celle d’un pote avec son code à 6 caractères</P>
-                <P>☐ Fais tes enchères secrètes au mercato</P>
-                <P>☐ Le président lance la saison, puis aligne ton XV avant chaque journée</P>
-                <P style={{ marginBottom: 0 }}>☐ Savoure la troisième mi-temps 🍻</P>
+                <P>☐ Lance une partie express, crée ta ligue, ou rejoins celle d’un pote avec son code</P>
+                <P>☐ Aligne ton XV avant le premier coup d’envoi du week-end</P>
+                <P>☐ Pose tes pronos et défie un adversaire en duel express</P>
+                <P style={{ marginBottom: 0 }}>☐ Savoure la troisième mi-temps au Bar 🍻</P>
               </Card>
               {invite ? (
                 <InfoBox tone="success">📨 Tu as été invité dans une ligue (code {invite}) : connecte-toi ou crée ton compte, on t’y emmène directement.</InfoBox>
               ) : null}
-              <P muted>Tu pourras revoir ce tutoriel à tout moment dans Réglages → Tutoriel & règles.</P>
+              <P muted>Toutes les règles sont à lire quand tu veux : bouton 📖 Règles sur l’accueil.</P>
             </FadeIn>
           )}
         </View>

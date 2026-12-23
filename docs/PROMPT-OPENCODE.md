@@ -17,7 +17,7 @@ RÈGLES
 - Travaille sur la branche `claude/charming-carson-nei7t3`. Le serveur de production se met à jour tout seul depuis elle : ne pousse que du code qui passe tous les tests.
 - Messages de commit : un titre court, sans signature ni explication.
 - Ne commite jamais : .env, *.keystore, cle-android/, *.db, server/data/.
-- N'écris jamais le mot « fantasy ».
+- Aucun anglicisme pour décrire le jeu : c'est un jeu de rugby entre potes.
 
 TÂCHE
 << décris ici ce que tu veux >>

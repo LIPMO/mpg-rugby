@@ -80,6 +80,9 @@ export function OfflineBanner({ since }: { since: string | null | undefined }) {
 // Icônes d'en-tête, aide « ? », cloche
 // ---------------------------------------------------------------------------
 
+/** Sur le web, la barre de titre colle ses boutons au bord de l'écran. */
+const HEADER_EDGE = Platform.OS === 'web' ? { marginRight: 12 } : null;
+
 export function HeaderIcon({ label, onPress, children, badge }: { label: string; onPress: () => void; children: ReactNode; badge?: number }) {
   return (
     <Pressable
@@ -138,11 +141,12 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
   );
 }
 
-export function HelpButton({ screen }: { screen: HelpScreen }) {
+/** Aide « ❔ » de l'écran. `inline` : posée dans la page et non dans la barre de titre. */
+export function HelpButton({ screen, inline }: { screen: HelpScreen; inline?: boolean }) {
   const [open, setOpen] = useState(false);
   const help = HELP[screen];
   return (
-    <>
+    <View style={inline ? null : HEADER_EDGE}>
       <HeaderIcon label={`Aide : ${help.title}`} onPress={() => setOpen(true)}>
         ❔
       </HeaderIcon>
@@ -153,7 +157,7 @@ export function HelpButton({ screen }: { screen: HelpScreen }) {
         ))}
         <Button title="J’ai compris 👍" onPress={() => setOpen(false)} />
       </Sheet>
-    </>
+    </View>
   );
 }
 

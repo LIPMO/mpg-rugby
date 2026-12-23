@@ -4,7 +4,7 @@
   --fond: #120c09; --fond-2: #1a120d; --verre: rgba(255, 240, 220, .07); --verre-fort: rgba(255, 240, 220, .11);
   --bord: rgba(255, 230, 200, .14); --bord-fort: rgba(255, 230, 200, .26);
   --texte: #fbf1e3; --doux: #c9b49c; --pale: #e9d9c4;
-  --accent: #f5a524; --accent-clair: #ffcf7a; --saucisson: #b4232c; --table: #1f6f4a;
+  --accent: #f5a524; --accent-clair: #ffcf7a; --saucisson: #b4232c; --pelouse: #1f6f4a;
   --vert: #3ecf7a; --rouge: #ef4444; --or: #f5a524;
   --rayon: 22px; --max: 1180px; --flou: blur(24px) saturate(150%);
   --ombre: 0 24px 60px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06);

@@ -89,7 +89,7 @@ export function StandingsTab({ detail, reload }: { detail: LeagueDetail; reload:
                 <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={2}>
                   {s.team_name}
                 </Text>
-                <Text style={{ color: colors.faint, fontSize: 12 }} numberOfLines={1}>{s.username ?? '—'} · {s.played} J</Text>
+                <Text style={{ color: colors.faint, fontSize: 12 }} numberOfLines={1}>{s.is_bot ? '🤖 bot' : (s.username ?? 'compte supprimé')} · {s.played} J</Text>
               </View>
             </Pressable>
             <Text style={cell.wide}>

@@ -1,6 +1,6 @@
 # Mon Brémus — charte « Le Comptoir » (v1.0)
 
-Ambiance : le bar du club après le match. Bois sombre, lumière ambrée, planche à saucisson, table de ping-pong, chaleur. Effet verre (glassmorphism façon Apple) partout.
+Ambiance : le bar du club après le match. Bois sombre, lumière ambrée, planche à saucisson, pelouse du dimanche, chaleur. Effet verre (glassmorphism façon Apple) partout.
 
 ## Couleurs
 | Jeton | Valeur | Usage |
@@ -17,8 +17,7 @@ Ambiance : le bar du club après le match. Bois sombre, lumière ambrée, planch
 | amberSoft | `#ffcf7a` | accent clair |
 | saucisson | `#b4232c` | rouge saucisson (alertes, actions fortes) |
 | rose | `#e8a0a0` | gras du saucisson (touches) |
-| table | `#1f6f4a` | vert table de ping-pong (succès, terrain) |
-| tableLine | `#e8f1ea` | lignes blanches |
+| pelouse | `#1f6f4a` | vert du terrain (succès, compo) |
 | success | `#4ade80` | validations |
 | danger | `#ef4444` | erreurs |
 
@@ -30,4 +29,4 @@ Ambiance : le bar du club après le match. Bois sombre, lumière ambrée, planch
 - Mouvements doux (200–300 ms, `cubic-bezier(.2,.8,.2,1)`), respecter `prefers-reduced-motion`.
 
 ## Ton
-Convivial, troisième mi-temps, tutoiement. Jamais le mot « fantasy ».
+Convivial, troisième mi-temps, tutoiement. Aucun anglicisme pour décrire le jeu : c'est un jeu de rugby entre potes.

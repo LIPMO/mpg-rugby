@@ -12,7 +12,7 @@ import { liveDuel, loadPlayers, loadStats } from './live.ts';
 import { notifyGameweekResults } from './inbox.ts';
 import { awardBadges } from './badges.ts';
 import { notifyPronos } from './pronos.ts';
-import { photoMap } from './photos.ts';
+import { withFaces } from './photos.ts';
 import { roundState } from './realStats.ts';
 
 export function closeGameweekForLeague(db: Db, leagueId: number, gameweek: number) {
@@ -141,13 +141,10 @@ export function fixtureDetail(db: Db, userId: number, leagueId: number, fixtureI
   };
 }
 
-/** Ajoute la photo actuelle de chaque joueur à une feuille de match enregistrée. */
-function withPhotos(db: Db, result: MatchResult) {
-  const photos = photoMap(db);
-  for (const side of [result.home, result.away]) {
-    for (const p of side?.players ?? []) (p as { photo?: string | null }).photo = p.playerId ? (photos.get(p.playerId) ?? null) : null;
-  }
-  return result;
+/** Ajoute la photo et le club actuels de chaque joueur à une feuille de match enregistrée. */
+export function withPhotos(db: Db, result: MatchResult): MatchResult {
+  const face = withFaces(db);
+  return { ...result, home: { ...result.home, players: result.home.players.map(face) }, away: { ...result.away, players: result.away.players.map(face) } };
 }
 
 /** Admin / bêta : génère des statistiques aléatoires réalistes pour tester sans données réelles. */

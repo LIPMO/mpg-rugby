@@ -6,7 +6,7 @@ import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { Button, Checkbox, ErrorText, H2, InfoBox, Input, Loading, P, Row, Segmented } from '../../components/ui';
 import { api } from '../../lib/api';
 import { notify } from '../../lib/dialog';
-import { POSITION_LABELS, POSITIONS } from '../../lib/rules';
+import { dec, POSITION_LABELS, POSITIONS } from '../../lib/rules';
 import { colors, radius, spacing } from '../../lib/theme';
 import type { Position } from '../../lib/types';
 import type { PlayerSearchResult, PlayerSort, ScoutedPlayer } from '../../lib/types-mercato';
@@ -283,7 +283,7 @@ function PlayerRow({
             <LastRatings ratings={p.last_ratings} />
             {p.avg_rating != null ? (
               <Text style={{ color: colors.faint, fontSize: 11 }}>
-                moy. {p.avg_rating.toFixed(1)} ({p.matches} m.)
+                moy. {dec(p.avg_rating)} ({p.matches} m.)
               </Text>
             ) : null}
           </Row>

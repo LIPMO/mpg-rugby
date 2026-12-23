@@ -12,6 +12,7 @@ export const JOURNAL_TYPES = {
   joueurs: 'Joueurs du Top 14',
   maj: 'Mises à jour',
   systeme: 'Système',
+  erreur: 'Erreurs de l’appli',
 } as const;
 export type JournalType = keyof typeof JOURNAL_TYPES;
 

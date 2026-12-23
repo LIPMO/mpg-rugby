@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Card, ErrorText, H2, Loading, P } from '../../components/ui';
-import { ratingColor } from '../../lib/rules';
+import { dec, ratingColor } from '../../lib/rules';
 import { colors, spacing } from '../../lib/theme';
 import type { LeaderRow, Leaders } from '../../lib/types-stats';
 import { useApi } from '../../lib/useApi';
@@ -70,7 +70,7 @@ export function LeadersCard({ leagueId }: { leagueId: number }) {
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.text, fontWeight: '600' }}>{p.name}</Text>
               <Text style={{ color: colors.faint, fontSize: 12 }}>
-                {p.team} • {p.appearances} match{p.appearances > 1 ? 's' : ''} • moy. {p.averageRating.toFixed(1)}
+                {p.team} • {p.appearances} match{p.appearances > 1 ? 's' : ''} • moy. {dec(p.averageRating)}
               </Text>
             </View>
             <Text style={{ color: mode === 'ratings' ? ratingColor(p.averageRating) : colors.gold, fontWeight: '800' }}>{value(mode, p)}</Text>

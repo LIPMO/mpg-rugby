@@ -1,7 +1,7 @@
 // Petits éléments partagés par les écrans du mercato.
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ratingColor } from '../../lib/rules';
+import { dec, ratingColor } from '../../lib/rules';
 import { colors, radius, spacing } from '../../lib/theme';
 
 /** Pastille colorée avec une note (ou « — »). */
@@ -18,7 +18,7 @@ export function RatingChip({ rating, small }: { rating: number | null; small?: b
       }}
     >
       <Text style={{ color: rating == null ? colors.faint : colors.bg, fontWeight: '800', fontSize: small ? 11 : 12 }}>
-        {rating == null ? '—' : rating.toFixed(1)}
+        {rating == null ? '—' : dec(rating)}
       </Text>
     </View>
   );
@@ -28,7 +28,7 @@ export function RatingChip({ rating, small }: { rating: number | null; small?: b
 export function LastRatings({ ratings }: { ratings: { gameweek: number; rating: number }[] }) {
   if (ratings.length === 0) return <Text style={{ color: colors.faint, fontSize: 11 }}>pas encore noté</Text>;
   return (
-    <View style={{ flexDirection: 'row', gap: 3 }} accessibilityLabel={`Dernières notes : ${ratings.map((r) => r.rating.toFixed(1)).join(', ')}`}>
+    <View style={{ flexDirection: 'row', gap: 3 }} accessibilityLabel={`Dernières notes : ${ratings.map((r) => dec(r.rating)).join(', ')}`}>
       {[...ratings].reverse().map((r) => (
         <RatingChip key={r.gameweek} rating={r.rating} small />
       ))}

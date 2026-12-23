@@ -8,28 +8,32 @@ import { ChangePasswordForm } from '../features/ChangePassword';
 import { AnnouncementBanner } from '../components/AnnouncementBanner';
 import { InstallBanner } from '../components/InstallBanner';
 import { UpdateBanner } from '../components/UpdateBanner';
-import { Badge, Button, Card, CountBadge, ErrorText, FadeIn, H2, haptic, IconButton, Input, Loading, P, Row, Screen, SectionTitle } from '../components/ui';
+import { Badge, Button, Card, CountBadge, ErrorText, FadeIn, H2, haptic, IconButton, Input, Loading, P, Row, Screen, SectionTitle, UserAvatar } from '../components/ui';
 import { api } from '../lib/api';
-import { useCommunity } from '../lib/community';
+import { countdown } from '../lib/countdown';
 import { formatDate, STATUS_LABEL } from '../lib/rules';
 import { getSeenMap } from '../lib/seen';
 import { syncNotifications } from '../lib/notifications';
 import { useSession } from '../lib/session';
 import { alpha, colors, fonts, fs, glass, radius, spacing, useDisplaySettings } from '../lib/theme';
-import { getPendingInvite, HelpButton, OfflineBanner } from '../features/ux';
+import { LiveDuels, RoundTicker } from '../features/home/cards';
+import { QuickLeague } from '../features/play/leagues';
+import { getPendingInvite, OfflineBanner } from '../features/ux';
 import type { Deadline } from '../lib/types-ux';
 import type { League, LeagueSummary } from '../lib/types';
+import type { PronoRound } from '../lib/types-play';
 import { useApi } from '../lib/useApi';
+import { usePolling } from '../lib/usePolling';
 
 /** Salut selon l'heure : de l'apéro du soir au café du matin. */
 function greeting(d = new Date()): { title: string; line: string } {
   const h = d.getHours();
-  if (h < 5) return { title: 'Bonne nuit', line: 'Les derniers au comptoir, on range les chaises 🌙' };
-  if (h < 11) return { title: 'Bonjour', line: 'Café serré et compo à valider ☕' };
-  if (h < 14) return { title: 'Bon appétit', line: 'Planche saucisson à midi, c’est permis 🌭' };
-  if (h < 18) return { title: 'Bon après-midi', line: 'Une partie de ping-pong en attendant le coup d’envoi 🏓' };
-  if (h < 22) return { title: 'L’apéro est servi', line: 'Saucisson coupé, mousses fraîches, on parle rugby 🍻' };
-  return { title: 'Bonsoir', line: 'Dernière tournée avant le coup de sifflet 🏉' };
+  if (h < 5) return { title: 'Bonne nuit', line: 'Les derniers au comptoir, on range les chaises\u00a0🌙' };
+  if (h < 11) return { title: 'Bonjour', line: 'Café serré et compo à valider\u00a0☕' };
+  if (h < 14) return { title: 'Bon appétit', line: 'Planche saucisson à midi, c’est permis\u00a0🌭' };
+  if (h < 18) return { title: 'Bon après-midi', line: 'Une tranche de saucisson en attendant le coup d’envoi' };
+  if (h < 22) return { title: 'L’apéro est servi', line: 'Saucisson coupé, mousses fraîches, on parle rugby\u00a0🍻' };
+  return { title: 'Bonsoir', line: 'Dernière tournée avant le coup de sifflet\u00a0🏉' };
 }
 
 function Shortcut({ icon, label, onPress, badge }: { icon: string; label: string; onPress: () => void; badge?: number }) {
@@ -57,21 +61,23 @@ function Shortcut({ icon, label, onPress, badge }: { icon: string; label: string
   );
 }
 
-/** Pastille de ligue : initiale sur un dégradé chaud stable. */
 export default function Home() {
   const { user } = useSession();
-  const counts = useCommunity();
   const { data, error, loading, reload, offlineSince } = useApi<LeagueSummary[]>('/leagues');
   useDisplaySettings();
   const unread = useApi<{ unread: number }>('/me/notifications/unread-count');
   const deadlines = useApi<{ now: string; deadlines: Deadline[] }>('/me/deadlines');
+  const round = useApi<PronoRound>('/pronos');
   const reloadUnread = unread.reload;
   const reloadDeadlines = deadlines.reload;
+  const reloadRound = round.reload;
   const refreshAll = useCallback(() => {
     void reload();
     void reloadUnread();
     void reloadDeadlines();
-  }, [reload, reloadUnread, reloadDeadlines]);
+    void reloadRound();
+  }, [reload, reloadUnread, reloadDeadlines, reloadRound]);
+  usePolling(() => void reloadRound(), 60_000, !!round.data?.matches.some((m) => m.status === 'live'));
   const [seen, setSeen] = useState<Record<number, number>>({});
   const ids = (data ?? []).map((l) => l.id).join(',');
   // Recharge en revenant sur l'accueil (compo validée, messages lus…).
@@ -79,23 +85,19 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       if (firstFocus.current) firstFocus.current = false;
-      else {
-        void reload();
-        void reloadUnread();
-        void reloadDeadlines();
-      }
+      else refreshAll();
       // Lien d'invitation ouvert avant la connexion : on reprend où on en était.
       void getPendingInvite().then((code) => (code ? router.push(`/rejoindre?code=${encodeURIComponent(code)}`) : undefined));
       // Remet à jour les rappels de compo (ex. compo validée → plus de rappel).
       void syncNotifications().catch(() => undefined);
-    }, [reload, reloadUnread, reloadDeadlines]),
+    }, [refreshAll]),
   );
   useFocusEffect(
     useCallback(() => {
       if (ids) void getSeenMap(ids.split(',').map(Number)).then(setSeen);
     }, [ids]),
   );
-  const [form, setForm] = useState<'none' | 'create' | 'join'>('none');
+  const [form, setForm] = useState<'none' | 'create' | 'join' | 'quick'>('none');
   const [name, setName] = useState('');
   const [teamName, setTeamName] = useState('');
   const [code, setCode] = useState('');
@@ -141,7 +143,9 @@ export default function Home() {
           <IconButton label={bell ? `Notifications, ${bell} non lue(s)` : 'Notifications'} badge={bell} onPress={() => router.push('/notifications')}>
             🔔
           </IconButton>
-          <HelpButton screen="home" />
+          <Pressable accessibilityRole="button" accessibilityLabel="Réglages et compte" hitSlop={6} onPress={() => router.push('/settings')} style={({ pressed }) => ({ marginLeft: 4, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+            <UserAvatar name={user?.username ?? '?'} size={40} />
+          </Pressable>
         </>
       }
     >
@@ -177,18 +181,31 @@ export default function Home() {
         </View>
       </FadeIn>
 
-      <FadeIn delay={60}>
-        <NextDeadline deadlines={deadlines.data?.deadlines ?? []} onExpired={reloadDeadlines} />
-      </FadeIn>
+      <LiveDuels />
+      {data?.length ? (
+        <FadeIn delay={60}>
+          <NextDeadline deadlines={deadlines.data?.deadlines ?? []} onExpired={reloadDeadlines} />
+        </FadeIn>
+      ) : null}
+      {data && data.length === 0 ? (
+        <FadeIn delay={60}>
+          <QuickLeague onCreated={() => void reloadDeadlines()} />
+        </FadeIn>
+      ) : null}
+      {round.data?.matches.length ? (
+        <FadeIn delay={90}>
+          <RoundTicker round={round.data} />
+        </FadeIn>
+      ) : null}
 
       <FadeIn delay={120}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md }}>
-          <Shortcut icon="🍻" label="Le Bar" badge={counts.chatUnread} onPress={() => router.navigate('/bar')} />
-          <Shortcut icon="💬" label="Messages" badge={counts.dmUnread} onPress={() => router.navigate('/messages')} />
-          <Shortcut icon="🤝" label="Potes" badge={counts.friendRequests} onPress={() => router.navigate('/potes')} />
+          <Shortcut icon="⚔️" label="Duel express" onPress={() => router.push('/duel')} />
+          <Shortcut icon="🔮" label="Pronos" badge={round.data?.matches.filter((m) => m.open && !m.prono).length} onPress={() => router.push('/pronos')} />
+          <Shortcut icon="🎯" label="Mini-jeux" onPress={() => router.push('/jeux')} />
+          <Shortcut icon="🏟️" label="Top 14" onPress={() => router.push('/top14')} />
           <Shortcut icon="📅" label="Calendrier" onPress={() => router.push('/calendrier')} />
           <Shortcut icon="📖" label="Règles" onPress={() => router.push('/rules')} />
-          <Shortcut icon="🔎" label="Recherche" onPress={() => router.push('/recherche')} />
         </View>
       </FadeIn>
 
@@ -199,7 +216,7 @@ export default function Home() {
         <Card>
           <Text style={{ fontSize: 36, textAlign: 'center' }}>🏉</Text>
           <P style={{ textAlign: 'center', fontWeight: '700' }}>Tu n’es dans aucune ligue pour l’instant.</P>
-          <P muted style={{ marginBottom: 0, textAlign: 'center' }}>Crée la tienne et partage le code à tes potes, ou rejoins une ligue avec un code d’invitation.</P>
+          <P muted style={{ marginBottom: 0, textAlign: 'center' }}>Lance une partie express juste au-dessus, crée la tienne pour tes potes, ou rejoins-les avec leur code.</P>
         </Card>
       ) : null}
       {data?.map((l, i) => {
@@ -234,10 +251,17 @@ export default function Home() {
       })}
 
       {form === 'none' ? (
-        <Row style={{ marginTop: spacing.sm }}>
-          <Button title="➕ Créer une ligue" onPress={() => setForm('create')} style={{ flex: 1 }} />
-          <Button title="🔑 Rejoindre" variant="secondary" onPress={() => setForm('join')} style={{ flex: 1 }} />
-        </Row>
+        <>
+          <Row style={{ marginTop: spacing.sm, flexWrap: 'wrap' }}>
+            <Button title="➕ Créer une ligue" onPress={() => setForm('create')} style={{ flexGrow: 1 }} />
+            <Button title="🔑 Rejoindre" variant="secondary" onPress={() => setForm('join')} style={{ flexGrow: 1 }} />
+          </Row>
+          {data?.length ? <Button title="⚡ Partie express contre des bots" variant="ghost" onPress={() => setForm('quick')} /> : null}
+        </>
+      ) : form === 'quick' ? (
+        <FadeIn style={{ marginTop: spacing.sm }}>
+          <QuickLeague onCancel={() => setForm('none')} onCreated={refreshAll} />
+        </FadeIn>
       ) : (
         <FadeIn>
           <Card strong style={{ marginTop: spacing.sm }}>
@@ -332,16 +356,4 @@ function NextDeadline({ deadlines, onExpired }: { deadlines: Deadline[]; onExpir
       )}
     </Card>
   );
-}
-
-function countdown(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const d = Math.floor(total / 86400);
-  const h = Math.floor((total % 86400) / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  const two = (n: number) => String(n).padStart(2, '0');
-  if (d > 0) return `${d} j ${two(h)} h ${two(m)} min`;
-  if (h > 0) return `${h} h ${two(m)} min ${two(s)} s`;
-  return `${m} min ${two(s)} s`;
 }

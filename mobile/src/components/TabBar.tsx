@@ -1,4 +1,4 @@
-// Barre d'onglets flottante en verre : Accueil, Le Bar, Messages, Potes, Réglages.
+// Barre d'onglets flottante en verre : Accueil, Jouer, Le Bar, Messages, Potes.
 import { router, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, Text, View } from 'react-native';
@@ -9,10 +9,10 @@ import { CountBadge, haptic, TAB_ROUTES } from './ui';
 
 const TABS: { path: string; icon: string; label: string; key?: 'chatUnread' | 'dmUnread' | 'friendRequests' }[] = [
   { path: '/', icon: '🏠', label: 'Accueil' },
+  { path: '/jouer', icon: '🎮', label: 'Jouer' },
   { path: '/bar', icon: '🍻', label: 'Le Bar', key: 'chatUnread' },
   { path: '/messages', icon: '💬', label: 'Messages', key: 'dmUnread' },
   { path: '/potes', icon: '🤝', label: 'Potes', key: 'friendRequests' },
-  { path: '/settings', icon: '⚙️', label: 'Réglages' },
 ];
 
 /** Clavier ouvert (Android) : la barre d'onglets s'efface pour laisser la place à la saisie. */

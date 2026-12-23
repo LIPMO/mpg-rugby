@@ -13,7 +13,7 @@ const realPoints = (s: { tries: number; conversions: number; penalties: number; 
 export function playerSheet(db: Db, playerId: number) {
   const player = get<{ id: number; first_name: string; last_name: string; club: string; position: string; price: number; active: number; unavailable: number; photo: string | null; photo_credit: string | null; photo_source: string | null; birth_date: string | null; nation: string | null; caps: number | null }>(
     db,
-    `SELECT id, first_name, last_name, club, position, price, active, unavailable, photo_credit, photo_source, birth_date, nation, caps, ('/photos/' || photo_file) AS photo
+    `SELECT id, first_name, last_name, club, position, price, active, unavailable, photo_credit, photo_source, birth_date, nation, caps, photo_path(photo_file, photo_source) AS photo
        FROM real_players WHERE id = ?`,
     [playerId],
   );

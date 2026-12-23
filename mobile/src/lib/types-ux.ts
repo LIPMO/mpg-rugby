@@ -26,6 +26,7 @@ export interface SearchPlayer {
   club: string;
   position: Position;
   price: number;
+  photo?: string | null;
   owner_team: string | null;
 }
 

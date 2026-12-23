@@ -1,7 +1,7 @@
 // Kit d'interface « Le Comptoir » : verre dépoli, lumière ambrée, pilules.
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePathname } from 'expo-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -10,6 +10,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -24,7 +25,7 @@ import { getServerUrl } from '../lib/api';
 import { alpha, colors, fonts, glass, radius, shade, spacing, useDisplaySettings } from '../lib/theme';
 
 /** Routes affichées avec la barre d'onglets flottante. */
-export const TAB_ROUTES = ['/', '/bar', '/messages', '/potes', '/settings'];
+export const TAB_ROUTES = ['/', '/jouer', '/bar', '/messages', '/potes'];
 export const TAB_BAR_SPACE = 104;
 
 export function useHasTabBar() {
@@ -346,8 +347,27 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
+  // L'onglet choisi reste visible, même quand la barre dépasse de l'écran.
+  const scroller = useRef<ScrollViewInstance>(null);
+  const boxes = useRef<Record<string, { x: number; width: number }>>({});
+  const width = useRef(0);
+  const reveal = useCallback((v: string, animated: boolean) => {
+    const b = boxes.current[v];
+    if (b && width.current) scroller.current?.scrollTo({ x: Math.max(0, b.x - (width.current - b.width) / 2), animated });
+  }, []);
+  useEffect(() => reveal(value, true), [reveal, value]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.segmentBar, glass()]} style={{ flexGrow: 0 }}>
+    <ScrollView
+      ref={scroller}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      onLayout={(e) => {
+        width.current = e.nativeEvent.layout.width;
+        reveal(value, false);
+      }}
+      contentContainerStyle={[styles.segmentBar, glass()]}
+      style={{ flexGrow: 0 }}
+    >
       {options.map((o) => {
         const on = value === o.value;
         return (
@@ -355,6 +375,10 @@ export function Segmented<T extends string>({
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
+            onLayout={(e) => {
+              boxes.current[o.value] = e.nativeEvent.layout;
+              if (on) reveal(o.value, false);
+            }}
             onPress={() => {
               if (!on) haptic();
               onChange(o.value);
@@ -383,7 +407,7 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
       <View style={[styles.checkbox, checked && { backgroundColor: colors.accent, borderColor: colors.accent }]}>
         {checked ? <Text style={{ color: colors.onAccent, fontWeight: '900' }}>✓</Text> : null}
       </View>
-      <View style={{ flex: 1 }}>{children}</View>
+      <View style={{ flex: 1 }}>{typeof children === 'string' ? <Text style={[styles.p, { marginBottom: 0 }]}>{children}</Text> : children}</View>
     </Pressable>
   );
 }

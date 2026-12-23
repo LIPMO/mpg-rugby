@@ -4,11 +4,12 @@ import { all, type Db, get, run, tx } from '../db.ts';
 import { badRequest, notFound } from '../errors.ts';
 import { autoLineup, type Candidate } from '../rules/autoLineup.ts';
 import { ALL_SLOTS, type Card, CARDS, type Position, SLOT_POSITIONS } from '../rules/constants.ts';
-import { computeMatch, type MatchResult, type TeamResult } from '../rules/scoring.ts';
+import { computeMatch, type MatchResult } from '../rules/scoring.ts';
 import { BOT_TEAMS } from './bots.ts';
 import { draftTeams, type PoolPlayer } from './draft.ts';
+import { withPhotos } from './gameweeks.ts';
 import { loadPlayers, loadStats } from './live.ts';
-import { photoMap, photoSql } from './photos.ts';
+import { photoSql } from './photos.ts';
 
 /** `flair` : part de la vraie journée que le banc adverse a sentie venir en faisant sa compo (négatif : il se trompe). */
 export const LEVELS = {
@@ -138,12 +139,6 @@ export function duelView(db: Db, userId: number, id: number) {
     points: d.points,
     result: d.result ? withPhotos(db, JSON.parse(d.result) as MatchResult) : null,
   };
-}
-
-function withPhotos(db: Db, r: MatchResult): MatchResult {
-  const photos = photoMap(db);
-  const view = (t: TeamResult): TeamResult => ({ ...t, players: t.players.map((p) => ({ ...p, photo: p.playerId ? (photos.get(p.playerId) ?? null) : null })) });
-  return { ...r, home: view(r.home), away: view(r.away) };
 }
 
 export function playDuel(db: Db, userId: number, id: number, slots: Record<string, number | null>, card: Card | null) {

@@ -27,6 +27,11 @@ export interface League {
   cards_per_season: number;
   mercato_round: number;
   start_gameweek: number | null;
+  /** Ligue visible dans la liste des ligues ouvertes. */
+  is_open?: number;
+  /** Mercato à horloge : durée d'un tour en heures (0 = clôture par le président) et fin du tour en cours. */
+  mercato_hours?: number;
+  mercato_deadline?: string | null;
   team_name?: string;
   member_count?: number;
 }
@@ -42,6 +47,7 @@ export interface Standing {
   member_id: number;
   team_name: string;
   username: string | null;
+  is_bot?: number;
   played: number;
   won: number;
   drawn: number;
@@ -56,7 +62,7 @@ export interface Standing {
 export interface LeagueDetail {
   league: League & { is_owner: boolean; total_rounds: number | null };
   me: { id: number; team_name: string; budget_remaining: number };
-  members: { id: number; team_name: string; username: string | null; roster_size: number; is_owner: number }[];
+  members: { id: number; team_name: string; username: string | null; roster_size: number; is_owner: number; is_bot?: number }[];
   standings: Standing[];
   nextGameweek: Gameweek | null;
   pendingGameweeks: number[];
@@ -100,7 +106,10 @@ export interface MercatoState {
   myBids: Bid[];
   lastRound: number | null;
   lastResults: { amount: number; status: string; first_name: string; last_name: string; position: Position; club: string; team_name: string }[];
-  bidders: { team_name: string; n: number }[];
+  bidders: { team_name: string; n: number; is_bot?: number }[];
+  /** Fin du tour en cours si la ligue est à horloge. */
+  deadline?: string | null;
+  hours?: number;
 }
 
 export interface RosterPlayer {
@@ -112,6 +121,14 @@ export interface RosterPlayer {
   base_price?: number;
   paid?: number;
   photo?: string | null;
+  price?: number;
+  unavailable?: boolean;
+  /** Note moyenne et matchs joués sur les cinq dernières journées. */
+  form?: number | null;
+  played?: number;
+  rounds?: number;
+  /** Le vrai match de son club dans la journée affichée. */
+  match?: { opponent: string; home: boolean; kickoff: string | null; status: string; score: [number, number] | null } | null;
 }
 
 export interface CardInfo {
@@ -129,6 +146,8 @@ export interface LineupState {
   slots: Record<string, number | null>;
   card: CardId | null;
   inherited: boolean;
+  /** Rien d'enregistré : le jeu propose une compo de départ. */
+  suggested?: boolean;
   roster: RosterPlayer[];
   cards: CardInfo[];
   fixture: { id: number; home_member_id: number; away_member_id: number; home_team: string; away_team: string } | null;
@@ -158,6 +177,7 @@ export interface PlayerLine {
   name: string;
   position: Position | null;
   photo?: string | null;
+  club?: string | null;
   substitute: boolean;
   replacedReason: 'absent' | 'note' | null;
   played: boolean;
@@ -169,6 +189,8 @@ export interface PlayerLine {
   kickPoints: number;
   doubled: boolean;
   points: number;
+  /** En direct : son match n'est pas encore terminé. */
+  waiting?: boolean;
 }
 
 export interface TeamResult {
@@ -203,6 +225,13 @@ export interface FixtureDetail {
     home: { card: CardId | null; slots: Record<string, string | null> } | null;
     away: { card: CardId | null; slots: Record<string, string | null> } | null;
   } | null;
+  live?: {
+    home: TeamResult;
+    away: TeamResult;
+    waiting: { home: number; away: number };
+    finished: number;
+    total: number;
+  } | null;
 }
 
 export interface LeagueSummary extends League {
@@ -226,12 +255,27 @@ export interface Message {
 }
 
 export interface PlayerDetail {
-  player: Player & { active: number; photo_credit?: string | null; birth_date?: string | null; nation?: string | null; caps?: number | null };
+  player: Player & { active: number; unavailable?: number; photo_credit?: string | null; birth_date?: string | null; nation?: string | null; caps?: number | null };
   estimated?: boolean;
   owner: { member_id: number; team_name: string; paid: number; mine: boolean } | null;
   myBid: { id: number; amount: number } | null;
   summary: { matches: number; averageRating: number | null; form: number | null; tries: number; points: number; minutes: number };
-  history: { gameweek: number; label: string; minutes: number; rating: number; tries: number; conversions: number; penalties: number; drop_goals: number; points: number; estimated?: boolean }[];
+  next?: { matchId: number; gameweek: number; kickoff: string | null; opponent: string; home: boolean } | null;
+  history: PlayerHistoryRow[];
+}
+
+export interface PlayerHistoryRow {
+  gameweek: number;
+  label: string;
+  minutes: number;
+  rating: number;
+  tries: number;
+  conversions: number;
+  penalties: number;
+  drop_goals: number;
+  points: number;
+  estimated?: boolean;
+  match?: { opponent: string; home: boolean; score: [number, number] | null } | null;
 }
 
 export interface StatPlayer {

@@ -1,7 +1,8 @@
 // Notifications du téléphone (Android) — sans Firebase ni compte Google :
 //  • rappels « compo à valider » programmés à l'avance (24 h et 2 h avant le 1er coup d'envoi) ;
-//  • nouvelles du Comptoir (résultats, mercato, messages des potes) relevées en arrière-plan
-//    toutes les ~15 min par Android (WorkManager), et à chaque ouverture de l'appli.
+//  • notifications du jeu (résultats, mercato, pronos, messages privés, demandes d'amis) et messages
+//    du Comptoir, relevés en arrière-plan toutes les ~15 min par Android (WorkManager), et à chaque
+//    ouverture de l'appli.
 // Sur le web, rien n'est programmé (le navigateur ne garde pas l'appli active en arrière-plan).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as BackgroundTask from 'expo-background-task';
@@ -12,6 +13,7 @@ import { api, loadStoredState } from './api';
 import { getSeen } from './seen';
 import { colors } from './theme';
 import type { LeagueSummary, Message } from './types';
+import type { InboxPage } from './types-ux';
 
 export const NOTIFS_SUPPORTED = Platform.OS === 'android';
 
@@ -19,14 +21,17 @@ const TASK_NAME = 'bremus-releve-nouvelles';
 const CHANNEL_ID = 'bremus';
 const PREFS_KEY = 'bremus.notifPrefs';
 const NOTIFIED_KEY = (leagueId: number) => `bremus.notified.${leagueId}`;
+const INBOX_KEY = 'bremus.notified.inbox';
+/** Notifications qui viennent d'une personne : elles suivent le réglage « messages ». */
+const SOCIAL_KINDS = new Set(['dm', 'friend', 'mention']);
 const REMINDER_HOURS = [24, 2];
 
 export interface NotifPrefs {
   /** Rappels avant le coup d'envoi si la compo n'est pas validée. */
   lineup: boolean;
-  /** Résultats, mercato, annonces du speaker. */
+  /** Résultats, mercato, pronos, annonces du speaker. */
   news: boolean;
-  /** Messages des autres managers dans le Comptoir. */
+  /** Messages privés, amis, et messages des managers au Comptoir. */
   chat: boolean;
 }
 export const DEFAULT_PREFS: NotifPrefs = { lineup: true, news: true, chat: true };
@@ -137,8 +142,32 @@ async function doSync() {
   const leagues = await api<LeagueSummary[]>('/leagues');
   await scheduleLineupReminders(leagues, prefs);
   if (prefs.news || prefs.chat) {
-    for (const league of leagues) await notifyNewMessages(league, prefs);
+    const told = await notifyInbox(prefs);
+    // Résultat déjà annoncé personnellement : le speaker de cette ligue ne sonne pas en plus.
+    for (const league of leagues) await notifyNewMessages(league, { ...prefs, news: prefs.news && !told.has(league.id) });
   }
+}
+
+/** Relaie les notifications de la cloche ; renvoie les ligues concernées. */
+async function notifyInbox(prefs: NotifPrefs): Promise<Set<number>> {
+  const told = new Set<number>();
+  const { items } = await api<InboxPage>('/me/notifications?limit=20');
+  const raw = await AsyncStorage.getItem(INBOX_KEY);
+  const last = Number(raw) || 0;
+  await AsyncStorage.setItem(INBOX_KEY, String(Math.max(last, items[0]?.id ?? 0)));
+  // Première relève sur ce téléphone : on part d'ici, sans ressortir l'historique.
+  if (raw === null) return told;
+  const fresh = items
+    .filter((n) => n.id > last && !n.read_at && n.kind !== 'lineup_reminder' && (SOCIAL_KINDS.has(n.kind) ? prefs.chat : prefs.news))
+    .reverse();
+  for (const n of fresh.slice(-5)) {
+    if (n.league_id) told.add(n.league_id);
+    await Notifications.scheduleNotificationAsync({
+      content: { title: n.title, body: n.body ?? undefined, data: { kind: n.kind, url: n.link ?? '/notifications' } },
+      trigger: { channelId: CHANNEL_ID },
+    });
+  }
+  return told;
 }
 
 async function cancelLineupReminders() {

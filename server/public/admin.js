@@ -6,7 +6,7 @@
   const KEY_STORAGE = 'bremus.admin';
   const STATUS = { mercato: ['Mercato', 'warn'], season: ['Saison en cours', 'info'], finished: ['Terminée', 'ok'] };
   const ROLE_LABEL = { admin: ['👑 Admin', 'gold'], modo: ['🛡️ Modo', 'info'], membre: ['Membre', ''] };
-  const JOURNAL_ICON = { compte: '🧑', connexion: '🔐', admin: '👑', moderation: '🛡️', chat: '💬', ligue: '🏆', mercato: '🔨', journee: '📅', joueurs: '🏉', maj: '⬆️', systeme: '⚙️' };
+  const JOURNAL_ICON = { compte: '🧑', connexion: '🔐', admin: '👑', moderation: '🛡️', chat: '💬', ligue: '🏆', mercato: '🔨', journee: '📅', joueurs: '🏉', maj: '⬆️', systeme: '⚙️', erreur: '🟥' };
   const MUTE_CHOICES = [[10, '10 minutes'], [60, '1 heure'], [360, '6 heures'], [1440, '24 heures'], [4320, '3 jours'], [10080, '7 jours'], [43200, '30 jours']];
   const EXAMPLES = {
     players: 'prenom;nom;club;poste;prix\nJean;Dupont;Stade Toulousain;DM;35\nPierre;Martin;Union Bordeaux-Bègles;AIL;28',

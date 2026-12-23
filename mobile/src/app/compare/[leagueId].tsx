@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Card, ErrorText, H2, Loading, P, Row, Screen } from '../../components/ui';
 import { LastRatings } from '../../features/mercato/common';
-import { POSITION_LABELS, ratingColor } from '../../lib/rules';
+import { dec, POSITION_LABELS, ratingColor } from '../../lib/rules';
 import { colors, spacing } from '../../lib/theme';
 import type { ComparedPlayer, CompareResult } from '../../lib/types-mercato';
 import { useApi } from '../../lib/useApi';
@@ -19,15 +19,14 @@ interface Line {
   color?: (v: number | null) => string;
 }
 
-const one = (v: number) => v.toFixed(1);
 const two = (v: number) => (Math.round(v * 100) / 100).toString().replace('.', ',');
 
 const LINES: Line[] = [
   { label: 'Cote', value: (p) => p.player.price, better: null },
   { label: 'Matchs joués', value: (p) => p.summary.matches, better: 'high' },
-  { label: 'Note moyenne', value: (p) => p.summary.averageRating, format: one, better: 'high', color: ratingColor },
-  { label: 'Forme (3 der.)', value: (p) => p.summary.form, format: one, better: 'high', color: ratingColor },
-  { label: 'Meilleure note', value: (p) => p.extra.best_rating, format: one, better: 'high', color: ratingColor },
+  { label: 'Note moyenne', value: (p) => p.summary.averageRating, format: dec, better: 'high', color: ratingColor },
+  { label: 'Forme (3 der.)', value: (p) => p.summary.form, format: dec, better: 'high', color: ratingColor },
+  { label: 'Meilleure note', value: (p) => p.extra.best_rating, format: dec, better: 'high', color: ratingColor },
   { label: 'Minutes / match', value: (p) => p.extra.avg_minutes, better: 'high' },
   { label: 'Points réels', value: (p) => p.summary.points, better: 'high' },
   { label: 'Points / match', value: (p) => p.extra.points_per_match, format: two, better: 'high' },

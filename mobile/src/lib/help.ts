@@ -4,7 +4,7 @@ export interface HelpEntry {
   points: string[];
 }
 
-export type HelpScreen = 'home' | 'league' | 'notifications' | 'calendar' | 'search' | 'settings' | 'join';
+export type HelpScreen = 'home' | 'play' | 'league' | 'top14' | 'pronos' | 'duel' | 'games' | 'notifications' | 'calendar' | 'search' | 'settings' | 'join';
 
 export const HELP: Record<HelpScreen, HelpEntry> = {
   home: {
@@ -15,6 +15,51 @@ export const HELP: Record<HelpScreen, HelpEntry> = {
       '🔔 La cloche ouvre tes notifications ; la pastille indique combien tu n’as pas encore lues.',
       '🔍 La loupe cherche un joueur du Top 14 (nom ou club) ou une de tes ligues.',
       'Tire l’écran vers le bas pour rafraîchir.',
+    ],
+  },
+  play: {
+    title: 'L’onglet Jouer',
+    points: [
+      '⚡ Partie express : une ligue prête en dix secondes contre des équipes du comptoir, avec un effectif déjà constitué.',
+      '⚔️ Duel express : un match en deux minutes, quand tu veux, sur une vraie journée passée du Top 14.',
+      '🔮 Pronos : devine les scores du week-end et mesure-toi à tes potes.',
+      '🎯 Jeux de comptoir : transformation, découpe du saucisson et quiz.',
+      '🏉 Top 14 : les vrais résultats, le classement, les clubs et tous les joueurs.',
+    ],
+  },
+  top14: {
+    title: 'Le Top 14',
+    points: [
+      'Les vraies équipes, le vrai calendrier et les vrais résultats, mis à jour tout seuls.',
+      'Touche une journée (J1, J2…) pour voir ses matchs, puis un match pour ouvrir la feuille notée.',
+      'Le classement suit le barème officiel : victoire 4, nul 2, bonus offensif et défensif.',
+      'Les notes individuelles sont estimées par le jeu d’après les vrais scores et les vrais marqueurs.',
+    ],
+  },
+  pronos: {
+    title: 'Les pronos',
+    points: [
+      'Donne un score pour chaque match : c’est ouvert jusqu’au coup d’envoi de chaque rencontre.',
+      'Bon vainqueur : 3 points. Écart à 5 points près : +2. Score exact : +5.',
+      'Les pronos de tes potes et la tendance du comptoir s’affichent une fois le tien posé ou le match commencé.',
+      'Trois classements : tout le monde, tes potes, et chacune de tes ligues. Aucun argent en jeu, juste la fierté.',
+    ],
+  },
+  duel: {
+    title: 'Le duel express',
+    points: [
+      'Le jeu te tire un effectif de 23 vrais joueurs et une journée déjà jouée du Top 14, gardée secrète.',
+      'Aligne ton XV d’après la forme des joueurs, choisis une carte, et lance le match.',
+      'Trois niveaux : facile (1 point), normal (2) ou costaud (3) en cas de victoire.',
+      'Tes 10 premiers duels du jour comptent pour le classement, les suivants sont pour le plaisir.',
+    ],
+  },
+  games: {
+    title: 'Les jeux de comptoir',
+    points: [
+      'Trois petits jeux pour patienter jusqu’au week-end : transformation, découpe du saucisson et quiz.',
+      'Ton meilleur score de la semaine compte pour le classement. Il repart de zéro chaque lundi.',
+      'Filtre le classement sur tes potes pour régler ça entre vous.',
     ],
   },
   league: {

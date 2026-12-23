@@ -207,6 +207,8 @@ test('jeux de comptoir : meilleur score, classement de la semaine, triche refus�
   assert.equal((await call('GET', '/api/jeux/transfo?period=toujours', tokens[0])).json.rows[0].username, 'bruno');
   const home = (await call('GET', '/api/jeux', tokens[0])).json.games;
   assert.deepEqual([home.transfo.best, home.transfo.rank, home.transfo.leader.username, home.quiz.best], [50, 2, 'carla', null]);
+  const nul = (await call('POST', '/api/jeux/saucisson', tokens[0], { score: 0, seconds: 20 })).json;
+  assert.deepEqual([nul.best, nul.record, nul.ranking.me, nul.ranking.total], [0, false, null, 0], 'zéro point : pas de place au classement');
   assert.equal(weekStart(Date.parse('2026-12-27T23:00:00Z')), '2026-12-21');
   assert.equal(weekStart(Date.parse('2026-12-28T00:00:00Z')), '2026-12-28');
 });
@@ -214,7 +216,8 @@ test('jeux de comptoir : meilleur score, classement de la semaine, triche refus�
 test('quiz : quatre réponses, une seule bonne, questions variées', async () => {
   const { db, call, tokens } = await setup();
   run(db, "UPDATE real_players SET photo_file = id || '.webp' WHERE id % 2 = 0");
-  const { questions } = (await call('GET', '/api/jeux/quiz', tokens[0])).json;
+  const { questions } = (await call('GET', '/api/jeux/quiz/questions', tokens[0])).json;
+  assert.deepEqual((await call('GET', '/api/jeux/quiz?period=semaine&amis=0', tokens[0])).json.rows, [], 'le classement du quiz est à part');
   assert.equal(questions.length, 40);
   assert.equal(new Set(questions.map((q: { player: { id: number } }) => q.player.id)).size, 40, 'jamais deux fois le même joueur');
   for (const q of questions) {

@@ -1,13 +1,14 @@
 // Photos des joueurs : téléversement, refus des non-images, service du fichier, suppression,
 // recherche Wikimedia (fetch simulé : aucun accès réseau), import CSV et champ « photo » dans l'API.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
 import { buildApp } from '../src/app.ts';
 import { get, openDb, run } from '../src/db.ts';
 import { seedDemoPlayers, seedGameweeks } from '../src/seed.ts';
+import { photoPath } from '../src/top14/visages.ts';
 
 const photos = mkdtempSync(join(tmpdir(), 'bremus-photos-'));
 process.env.PHOTOS_DIR = photos;
@@ -285,4 +286,16 @@ test('photos : import CSV avec colonnes photo et credit_photo (compatible avec l
   const again = await call('POST', '/api/admin/players/import', { admin: true, body: { csv } });
   assert.equal(again.json.photos.saved, 0);
   assert.equal(again.json.photos.unchanged, 1);
+});
+
+test('photos : cadrage sur le visage quand il est connu, visage dessiné pour les photos de groupe', () => {
+  const page = 'https://commons.wikimedia.org/wiki/File:';
+  assert.match(photoPath('12-0123456789ab.jpg', `${page}Emerick_Setiano_2023-11-18.jpg`)!, /^\/photos\/12-0123456789ab\.jpg#\d+,\d+,\d+,\d+$/);
+  assert.match(photoPath('12-0123456789ab.jpg', `${page}BrianAlainu%27uese2023(cropped).jpg`)!, /#/, 'adresse encodée');
+  assert.equal(photoPath('12-0123456789ab.jpg', `${page}UBB-RCV_2025_002.jpg`), null);
+  assert.equal(photoPath('12-0123456789ab.jpg', null), '/photos/12-0123456789ab.jpg', 'photo envoyée par l’admin');
+  assert.equal(photoPath('12-0123456789ab.jpg', `${page}Inconnue.jpg`), '/photos/12-0123456789ab.jpg');
+  assert.equal(photoPath(null, `${page}Emerick_Setiano_2023-11-18.jpg`), null);
+  const faces = JSON.parse(readFileSync(new URL('../src/top14/visages.json', import.meta.url), 'utf8')) as Record<string, number[] | null>;
+  for (const [name, f] of Object.entries(faces)) if (f) assert.ok(f.length === 4 && f[0] + f[2] <= 1001 && f[1] + f[3] <= 1001 && f[2] > 0 && f[3] > 0, name);
 });

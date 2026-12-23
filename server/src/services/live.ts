@@ -4,7 +4,7 @@ import type { Position } from '../rules/constants.ts';
 import { computeMatch, type PlayerInfo, type PlayerLine, type PlayerStats, type TeamResult } from '../rules/scoring.ts';
 import { nowIso } from './leagues.ts';
 import { effectiveLineup, ensureLineups } from './lineups.ts';
-import { photoMap } from './photos.ts';
+import { withFaces } from './photos.ts';
 
 export function loadPlayers(db: Db): Map<number, PlayerInfo> {
   const rows = all<{ id: number; first_name: string; last_name: string; position: Position }>(db, 'SELECT id, first_name, last_name, position FROM real_players');
@@ -58,12 +58,11 @@ export function liveDuel(db: Db, leagueId: number, gameweek: number, homeId: num
     }
   }
   const r = computeMatch(home, away, players, stats);
-  const photos = photoMap(db);
+  const face = withFaces(db);
   const view = (t: TeamResult): LiveTeam => ({
     ...t,
     players: t.players.map((p) => ({
-      ...p,
-      photo: p.playerId ? (photos.get(p.playerId) ?? null) : null,
+      ...face(p),
       ...(p.playerId && waiting.has(p.playerId) ? { waiting: true, rating: null, baseRating: null, played: false, cartonOrange: false } : {}),
     })),
   });

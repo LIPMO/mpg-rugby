@@ -12,8 +12,7 @@
   --amber-soft: #ffcf7a;
   --saucisson: #b4232c;
   --rose: #e8a0a0;
-  --table: #1f6f4a;
-  --table-line: #e8f1ea;
+  --pelouse: #1f6f4a;
   --success: #4ade80;
   --danger: #ef4444;
   --info: #7cc4ff;
@@ -276,7 +275,7 @@ input[type='file']::file-selector-button { font: inherit; font-weight: 600; bord
 .bars-h .track { height: 8px; border-radius: 999px; background: rgba(255, 240, 220, 0.08); overflow: hidden; }
 .bars-h .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--amber), var(--amber-soft)); }
 .progress { height: 10px; border-radius: 999px; background: rgba(255, 240, 220, 0.08); overflow: hidden; }
-.progress > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--table), var(--success)); transition: width 0.4s var(--ease); }
+.progress > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--pelouse), var(--success)); transition: width 0.4s var(--ease); }
 
 /* ---------------------------------------------------------------- Tableaux */
 .table-wrap { overflow-x: auto; border-radius: var(--r-md); border: 1px solid var(--glass-border); background: rgba(10, 6, 4, 0.25); }

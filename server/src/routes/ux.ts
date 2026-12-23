@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { config } from '../config.ts';
 import { all, get } from '../db.ts';
 import { listInbox, markAllRead, markRead, unreadCount } from '../services/inbox.ts';
+import { journal } from '../services/journal.ts';
 import { type GameweekRow, type LeagueRow, nowIso, requireMembership } from '../services/leagues.ts';
 import type { RouteModule } from './context.ts';
 
@@ -15,6 +16,15 @@ export function fold(s: string): string {
 
 export const register: RouteModule = (app, ctx) => {
   const { db } = ctx;
+
+  // ---------- Écran planté : noté dans le journal de l'admin ----------
+  app.post('/api/plantage', async (req) => {
+    const user = ctx.currentUser(req);
+    ctx.rateLimit(req, 'plantage', 10, 60 * 60_000);
+    const body = z.object({ message: z.string().max(300), screen: z.string().max(120), version: z.string().max(40) }).parse(req.body);
+    journal(db, { type: 'erreur', actor: { type: 'user', id: user.id, name: user.username }, action: 'Écran planté', target: body.screen, details: `${body.message} (${body.version})` });
+    return { ok: true };
+  });
 
   // ---------- Centre de notifications ----------
   app.get('/api/me/notifications', async (req) => {
@@ -68,7 +78,7 @@ export const register: RouteModule = (app, ctx) => {
 
     const players = all<{ id: number; first_name: string; last_name: string; club: string; position: string; price: number; photo: string | null; owner_team: string | null }>(
       db,
-      `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, ('/photos/' || p.photo_file) AS photo,
+      `SELECT p.id, p.first_name, p.last_name, p.club, p.position, p.price, photo_path(p.photo_file, p.photo_source) AS photo,
               (SELECT m.team_name FROM league_rosters r JOIN league_members m ON m.id = r.member_id
                 WHERE r.league_id = ? AND r.player_id = p.id) AS owner_team
          FROM real_players p WHERE p.active = 1 ORDER BY p.last_name, p.first_name`,

@@ -6,13 +6,15 @@ import { all, get, openDb, run } from '../src/db.ts';
 import { notifyUser } from '../src/services/notifications.ts';
 import { seedDemoPlayers, seedGameweeks } from '../src/seed.ts';
 
+let setups = 0;
 async function setup() {
+  const ip = `10.9.0.${++setups}`;
   const db = openDb(':memory:');
   seedGameweeks(db);
   seedDemoPlayers(db);
   const app = buildApp({ db });
   async function call(method: string, url: string, token?: string, body?: unknown, headers: Record<string, string> = {}) {
-    const res = await app.inject({ method: method as 'GET', url, headers: { ...headers, ...(token ? { authorization: `Bearer ${token}` } : {}) }, payload: body as object | undefined });
+    const res = await app.inject({ method: method as 'GET', url, headers: { 'cf-connecting-ip': ip, ...headers, ...(token ? { authorization: `Bearer ${token}` } : {}) }, payload: body as object | undefined });
     return { status: res.statusCode, json: res.body ? JSON.parse(res.body) : null };
   }
   const tokens: string[] = [];
@@ -149,4 +151,15 @@ test('échéances, calendrier et notifications automatiques (mercato + journée)
   assert.equal(played.match.played, true);
   assert.ok(['W', 'L', 'D'].includes(played.match.result));
   void ids;
+});
+
+test('écran planté : noté dans le journal de l’admin', async () => {
+  const { db, call, tokens } = await setup();
+  const body = { message: 'TypeError : boum', screen: '/jeux/quiz', version: 'web 1.0.0' };
+  assert.equal((await call('POST', '/api/plantage', undefined, body)).status, 401);
+  assert.equal((await call('POST', '/api/plantage', tokens[0], body)).status, 200);
+  const row = get<{ target: string; details: string }>(db, "SELECT target, details FROM audit_log WHERE type = 'erreur'")!;
+  assert.deepEqual({ ...row }, { target: '/jeux/quiz', details: 'TypeError : boum (web 1.0.0)' });
+  for (let i = 0; i < 9; i++) await call('POST', '/api/plantage', tokens[0], body);
+  assert.equal((await call('POST', '/api/plantage', tokens[0], body)).status, 429);
 });

@@ -28,9 +28,10 @@ export function photosDir(): string {
 
 /** Colonne SQL « photo » (chemin public ou NULL) pour une requête sur real_players aliasé `alias`. */
 export function photoSql(alias = 'p') {
-  return `('/photos/' || ${alias}.photo_file) AS photo`;
+  return `photo_path(${alias}.photo_file, ${alias}.photo_source) AS photo`;
 }
 
+/** Photo entière, sans cadrage (écrans de l'admin). */
 export function photoUrl(file: string | null | undefined): string | null {
   return file ? `/photos/${file}` : null;
 }
@@ -38,8 +39,18 @@ export function photoUrl(file: string | null | undefined): string | null {
 /** id joueur → chemin de sa photo (pour les données déjà calculées : feuilles de match, équipe type…). */
 export function photoMap(db: Db): Map<number, string> {
   return new Map(
-    all<{ id: number; photo_file: string }>(db, 'SELECT id, photo_file FROM real_players WHERE photo_file IS NOT NULL').map((p) => [p.id, `/photos/${p.photo_file}`]),
+    all<{ id: number; photo: string }>(db, `SELECT p.id, ${photoSql('p')} FROM real_players p WHERE p.photo_file IS NOT NULL`)
+      .filter((p) => p.photo)
+      .map((p) => [p.id, p.photo]),
   );
+}
+
+/** Complète les lignes d'une feuille de match : photo et club actuels de chaque joueur. */
+export function withFaces(db: Db) {
+  const known = new Map(
+    all<{ id: number; club: string; photo: string | null }>(db, `SELECT p.id, p.club, ${photoSql('p')} FROM real_players p`).map((p) => [p.id, { club: p.club, photo: p.photo }]),
+  );
+  return <P extends { playerId: number | null }>(p: P): P & { club: string | null; photo: string | null } => ({ ...p, ...((p.playerId && known.get(p.playerId)) || { club: null, photo: null }) });
 }
 
 /** Format réel de l'image d'après ses premiers octets (jpeg, png ou webp), sinon null. */

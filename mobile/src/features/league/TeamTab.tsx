@@ -1,15 +1,18 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { BADGE_COLORS, BADGE_EMOJIS, TeamBadge, useTeamIdentities } from '../../components/TeamBadge';
-import { Badge, Button, Card, ErrorText, H2, InfoBox, Loading, P, Row, Segmented } from '../../components/ui';
+import { Button, Card, ErrorText, H2, Loading, P, Row, Segmented } from '../../components/ui';
 import { api } from '../../lib/api';
 import { confirm, notify } from '../../lib/dialog';
-import { POSITION_LABELS, STATUS_LABEL } from '../../lib/rules';
+import { POSITION_LABELS } from '../../lib/rules';
 import { colors, radius, spacing } from '../../lib/theme';
 import type { LeagueDetail, RosterPlayer } from '../../lib/types';
 import type { TeamIdentity } from '../../lib/types-social';
+import { useSession } from '../../lib/session';
 import { useApi } from '../../lib/useApi';
+import { InviteSheet } from '../ux';
+import { LaunchPanel, LeagueSettings } from './LeagueAdmin';
 
 export function TeamTab({ detail, reload }: { detail: LeagueDetail; reload: () => void }) {
   const { league, members, me } = detail;
@@ -18,35 +21,40 @@ export function TeamTab({ detail, reload }: { detail: LeagueDetail; reload: () =
     `/leagues/${league.id}/roster?memberId=${viewMember}`,
   );
   const identities = useTeamIdentities(league.id);
-  const [starting, setStarting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { serverUrl } = useSession();
+  const [inviting, setInviting] = useState(false);
+  const bots = members.filter((m) => m.is_bot).length;
+  const free = league.status === 'mercato' ? league.max_members - members.length + bots : league.status === 'season' ? bots : 0;
 
-  async function invite() {
-    const message = `Rejoins ma ligue « ${league.name} » sur Mon Brémus 🏉 ! Code d'invitation : ${league.invite_code}`;
+  async function removeBot(m: { id: number; team_name: string }) {
+    if (!(await confirm(`Renvoyer ${m.team_name} ?`, 'Ses joueurs redeviennent libres.', 'Renvoyer', true))) return;
     try {
-      await Share.share({ message });
-    } catch {
-      notify("Code d'invitation", league.invite_code);
+      await api(`/leagues/${league.id}/bots/${m.id}`, { method: 'DELETE' });
+      if (viewMember === m.id) setViewMember(me.id);
+      reload();
+    } catch (e) {
+      notify('Erreur', (e as Error).message);
     }
   }
 
-  async function startSeason() {
+  async function leave() {
+    const alone = members.filter((m) => !m.is_bot && m.username).length <= 1;
     const ok = await confirm(
-      'Lancer la saison ?',
-      `Le calendrier aller-retour sera généré pour les ${members.length} managers et le mercato initial sera clos. Plus personne ne pourra rejoindre la ligue.`,
-      'Lancer',
+      `Quitter « ${league.name} » ?`,
+      alone
+        ? 'Tu es le seul manager : la ligue, son historique et son Comptoir seront supprimés pour de bon.'
+        : league.status === 'mercato'
+          ? 'Ton équipe disparaît et tes joueurs redeviennent libres.'
+          : 'Un bot reprend ton équipe et ses points pour ne pas fausser la saison. Tu ne pourras plus la récupérer telle quelle.',
+      alone ? 'Supprimer la ligue' : 'Quitter',
+      true,
     );
     if (!ok) return;
-    setStarting(true);
-    setError(null);
     try {
-      const r = await api<{ startGameweek: number; rounds: number }>(`/leagues/${league.id}/start`, { method: 'POST' });
-      notify('C’est parti ! 🏉', `${r.rounds} journées au programme, à partir de la journée ${r.startGameweek} du Top 14.`);
-      reload();
+      await api(`/leagues/${league.id}/quitter`, { method: 'POST' });
+      router.replace('/');
     } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setStarting(false);
+      notify('Erreur', (e as Error).message);
     }
   }
 
@@ -65,19 +73,21 @@ export function TeamTab({ detail, reload }: { detail: LeagueDetail; reload: () =
   return (
     <View>
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <H2 style={{ marginBottom: 0, flex: 1 }}>{league.name}</H2>
-          <Badge label={STATUS_LABEL[league.status].label} color={STATUS_LABEL[league.status].color} />
-        </Row>
-        <P muted style={{ marginTop: spacing.sm }}>
-          {members.length}/{league.max_members} managers • Budget de départ {league.budget}
+        <P muted style={{ textAlign: 'center', marginBottom: 0 }}>
+          {members.length}/{league.max_members} équipes{bots ? ` dont ${bots} bot${bots > 1 ? 's' : ''}` : ''} · budget de départ {league.budget}
         </P>
         <View style={{ alignItems: 'center', marginVertical: spacing.md }}>
           <Text style={{ color: colors.muted }}>Code d’invitation</Text>
           <Text selectable style={{ color: colors.gold, fontSize: 34, fontWeight: '900', letterSpacing: 6 }}>{league.invite_code}</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 2 }}>
+            {free ? `${free} place${free > 1 ? 's' : ''} à prendre${bots ? ' (un arrivant reprend l’équipe d’un bot)' : ''}` : league.status === 'finished' ? 'La saison est terminée' : 'La ligue est au complet'}
+          </Text>
         </View>
-        <Button title="📤 Partager le code" variant="secondary" onPress={invite} />
+        {free ? <Button title="📨 Inviter des potes" onPress={() => setInviting(true)} /> : null}
+        <InviteSheet visible={inviting} onClose={() => setInviting(false)} leagueName={league.name} code={league.invite_code} serverUrl={serverUrl} />
       </Card>
+
+      {league.is_owner && league.status === 'mercato' ? <LaunchPanel detail={detail} reload={reload} /> : null}
 
       <Card>
         <H2>Managers</H2>
@@ -92,21 +102,19 @@ export function TeamTab({ detail, reload }: { detail: LeagueDetail; reload: () =
             <TeamBadge team={identities.byMember.get(m.id) ?? m} size={26} />
             <Text style={{ color: colors.text, flex: 1 }}>
               {m.is_owner ? '👑 ' : ''}
-              {m.team_name} <Text style={{ color: colors.faint }}>({m.username ?? 'compte supprimé'})</Text>
+              {m.team_name} <Text style={{ color: colors.faint }}>{m.is_bot ? '🤖 bot' : `(${m.username ?? 'compte supprimé'})`}</Text>
             </Text>
-            <Text style={{ color: colors.muted }}>{m.roster_size} joueurs ›</Text>
+            <Text style={{ color: colors.muted }}>{m.roster_size} joueurs{m.is_bot && league.is_owner && league.status === 'mercato' ? '' : ' ›'}</Text>
+            {m.is_bot && league.is_owner && league.status === 'mercato' ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={`Renvoyer ${m.team_name}`} hitSlop={8} onPress={() => void removeBot(m)}>
+                <Text style={{ color: colors.danger, fontWeight: '800', paddingHorizontal: 6 }}>✕</Text>
+              </Pressable>
+            ) : null}
           </Pressable>
         ))}
-        {league.is_owner && league.status === 'mercato' ? (
-          <>
-            <InfoBox>
-              Quand tout le monde a recruté (au moins 15 joueurs chacun, idéalement 23), lance la saison. Il faut un nombre pair de managers (2, 4, 6 ou 8).
-            </InfoBox>
-            <ErrorText>{error}</ErrorText>
-            <Button title="🚀 Lancer la saison" variant="success" onPress={startSeason} loading={starting} />
-          </>
-        ) : null}
       </Card>
+
+      {league.is_owner && league.status !== 'finished' ? <LeagueSettings detail={detail} reload={reload} /> : null}
 
       {identities.data ? (
         <IdentityEditor
@@ -148,6 +156,7 @@ export function TeamTab({ detail, reload }: { detail: LeagueDetail; reload: () =
           </>
         ) : null}
       </Card>
+      <Button title="🚪 Quitter la ligue" variant="ghost" onPress={() => void leave()} />
     </View>
   );
 }

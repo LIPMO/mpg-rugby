@@ -1,13 +1,18 @@
-// Recherche globale : joueurs du Top 14 (nom, club) et mes ligues.
+// Recherche globale : joueurs et clubs du Top 14, mes ligues.
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { PlayerAvatar } from '../components/PlayerAvatar';
 import { Badge, Card, ErrorText, H2, Input, Loading, P, Row, Screen } from '../components/ui';
+import { ClubCrest } from '../features/top14/common';
 import { HelpButton } from '../features/ux';
 import { api } from '../lib/api';
+import { CLUBS, clubShort } from '../lib/clubs';
 import { POSITION_LABELS, STATUS_LABEL } from '../lib/rules';
 import { colors, fs, spacing, useDisplaySettings } from '../lib/theme';
 import type { SearchResult } from '../lib/types-ux';
+
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export default function Recherche() {
   useDisplaySettings();
@@ -46,7 +51,9 @@ export default function Recherche() {
   const active = q.trim().length >= 2;
   const result = active ? lastResult : null;
   const error = active ? lastError : null;
-  const empty = result && result.players.length === 0 && result.leagues.length === 0;
+  const needle = fold(q.trim());
+  const clubs = active ? Object.keys(CLUBS).filter((c) => fold(c).includes(needle) || clubShort(c).toLowerCase() === needle) : [];
+  const empty = result && result.players.length === 0 && result.leagues.length === 0 && clubs.length === 0;
 
   return (
     <Screen>
@@ -64,6 +71,21 @@ export default function Recherche() {
       {active && loading && !result ? <Loading /> : null}
       <ErrorText>{error}</ErrorText>
       {empty ? <P muted>Aucun résultat pour « {result.query} ». Essaie le nom de famille ou le club.</P> : null}
+
+      {clubs.length ? (
+        <>
+          <H2>Clubs</H2>
+          {clubs.map((c) => (
+            <Card key={c} style={{ padding: spacing.md }} onPress={() => router.push(`/top14/club/${encodeURIComponent(c)}`)} accessibilityLabel={`Club : ${c}`}>
+              <Row>
+                <ClubCrest club={c} size={36} />
+                <Text style={{ flex: 1, color: colors.text, fontWeight: '700', fontSize: fs(16) }}>{c}</Text>
+                <Text style={{ color: colors.faint, fontSize: 20 }}>›</Text>
+              </Row>
+            </Card>
+          ))}
+        </>
+      ) : null}
 
       {result && result.leagues.length > 0 ? (
         <>
@@ -85,26 +107,24 @@ export default function Recherche() {
       {result && result.players.length > 0 ? (
         <>
           <H2>Joueurs du Top 14</H2>
-          {!result.leagueId ? <P muted>Rejoins une ligue pour ouvrir les fiches des joueurs.</P> : null}
           <Card style={{ paddingVertical: spacing.xs }}>
             {result.players.map((p, i) => (
               <Pressable
                 key={p.id}
                 accessibilityRole="button"
-                disabled={!result.leagueId}
-                onPress={() => router.push(`/player/${result.leagueId}/${p.id}`)}
+                accessibilityLabel={`${p.first_name} ${p.last_name}, ${POSITION_LABELS[p.position]}, ${p.club}`}
+                onPress={() => router.push(result.leagueId ? `/player/${result.leagueId}/${p.id}` : `/top14/joueur/${p.id}`)}
                 style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: colors.border }}
               >
                 <Row>
-                  <Text style={{ width: 40, color: colors.accent, fontWeight: '800', fontSize: fs(12) }}>{p.position}</Text>
+                  <PlayerAvatar size={40} photo={p.photo} name={`${p.first_name} ${p.last_name}`} club={p.club} borderColor="#fff7ea" />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: colors.text, fontSize: fs(15) }}>
                       {p.first_name} {p.last_name}
                     </Text>
                     <Text style={{ color: colors.muted, fontSize: fs(12) }}>
                       {POSITION_LABELS[p.position]} • {p.club}
-                      {p.owner_team ? ` • chez ${p.owner_team}` : ' • libre'}
-                      {result.leagueId ? ' • fiche ›' : ''}
+                      {p.owner_team ? ` • chez ${p.owner_team}` : result.leagueId ? ' • libre' : ''}
                     </Text>
                   </View>
                   <Text style={{ color: colors.gold, fontWeight: '700', fontSize: fs(14) }}>{p.price}</Text>

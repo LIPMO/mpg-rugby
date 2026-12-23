@@ -430,7 +430,7 @@ export default function BarScreen() {
                   </Pressable>
                 ) : (
                   <View style={[glass(), { borderRadius: radius.lg, padding: spacing.lg, alignItems: 'center', maxWidth: 420 }]}>
-                    <Text style={{ fontSize: 34 }}>🍻 🌭 🏓</Text>
+                    <Text style={{ fontSize: 34 }}>🍻 🌭 🏉</Text>
                     <Text style={[ui.h2, { textAlign: 'center', marginTop: 6 }]}>Bienvenue au Bar</Text>
                     <Text style={[ui.p, { color: colors.muted, textAlign: 'center', marginBottom: 0 }]}>
                       Tout le serveur est là. Appui long sur un message pour répondre, réagir ou le signaler. On reste fair-play !

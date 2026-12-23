@@ -12,7 +12,7 @@ export const BOT_TEAMS: { name: string; emoji: string; colors: [string, string];
   { name: 'Stade Automate', emoji: '🤖', colors: ['#0ea5e9', '#0f172a'], motto: 'Programmés pour la mêlée.' },
   { name: 'US Tire-Bouchon', emoji: '🍾', colors: ['#1f6f4a', '#fbf1e3'], motto: 'On débouche les situations.' },
   { name: 'Les Robots du Comptoir', emoji: '🍺', colors: ['#f5a524', '#1c120d'], motto: 'La mousse ne descend jamais.' },
-  { name: 'Racing Raquette', emoji: '🏓', colors: ['#dc2626', '#1f6f4a'], motto: 'Toujours un coup de retard à rattraper.' },
+  { name: 'Racing Rillettes', emoji: '🥖', colors: ['#dc2626', '#fde68a'], motto: 'On étale tout le monde.' },
   { name: 'Union Cornichon', emoji: '🥒', colors: ['#3f6212', '#d9f99d'], motto: 'Petits, mais croquants.' },
   { name: 'Entente des Pipelettes', emoji: '📣', colors: ['#7c3aed', '#fde68a'], motto: 'On parle à l’arbitre, poliment.' },
   { name: 'CO Planche Mixte', emoji: '🧀', colors: ['#ca8a04', '#78350f'], motto: 'Un peu de tout, jamais rien.' },

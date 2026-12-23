@@ -79,6 +79,7 @@ test('partie express : ligue, bots, effectifs et saison en un appel', async () =
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal(r.json.rounds, 14);
   assert.ok(r.json.star.player);
+  assert.equal(r.json.name, 'La ligue d’alice');
   const d = (await call('GET', `/api/leagues/${r.json.id}`, tokens[0])).json;
   assert.equal(d.members.length, 8);
   assert.equal(d.members.filter((m: { is_bot: number }) => m.is_bot).length, 7);
@@ -100,6 +101,9 @@ test('partie express : ligue, bots, effectifs et saison en un appel', async () =
   const rows = (await call('GET', `/api/leagues/${r.json.id}`, tokens[0])).json.standings as { played: number; points_for: number }[];
   assert.ok(rows.every((x) => x.played === 1));
   assert.ok(rows.some((x) => x.points_for > 0));
+  // Un numéro à partir de la deuxième ligue du même manager.
+  assert.equal((await call('POST', '/api/leagues/quick', tokens[0], { teamName: 'Les Mordus', opponents: 1 })).json.name, 'La ligue d’alice 2');
+  assert.equal((await call('POST', '/api/leagues/quick', tokens[1], { teamName: 'Les Mordus', opponents: 1 })).json.name, 'La ligue de bruno');
 });
 
 test('un pote prend la place du premier bot, et un bot remplace celui qui s’en va', async () => {

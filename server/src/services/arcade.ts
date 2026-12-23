@@ -6,10 +6,9 @@ import { shuffle } from './draft.ts';
 
 /** Score maximal crédible par jeu, et durée minimale d'une partie (secondes par point). */
 export const GAMES = {
-  transfo: { max: 400, pace: 0.15 },
-  saucisson: { max: 1000, pace: 0.004 },
-  pingpong: { max: 2000, pace: 0.1 },
-  quiz: { max: 60, pace: 0.4 },
+  transfo: { max: 999, pace: 0.6 },
+  saucisson: { max: 1000, pace: 0.01 },
+  quiz: { max: 40, pace: 0.4 },
 } as const;
 export type Game = keyof typeof GAMES;
 
@@ -50,7 +49,7 @@ export function ranking(db: Db, userId: number, game: Game, period: Period, frie
   const rows = all<{ user_id: number; username: string; score: number }>(
     db,
     `SELECT u.id AS user_id, u.username, MAX(s.score) AS score FROM arcade_scores s JOIN users u ON u.id = s.user_id
-      WHERE s.game = ? AND u.suspended = 0 ${where} GROUP BY u.id ORDER BY score DESC, MIN(s.created_at) LIMIT 500`,
+      WHERE s.game = ? AND s.score > 0 AND u.suspended = 0 ${where} GROUP BY u.id ORDER BY score DESC, MIN(s.created_at) LIMIT 500`,
     params,
   ).map((r, i) => ({ rank: i + 1, userId: r.user_id, username: r.username, score: r.score, me: r.user_id === userId }));
   return { total: rows.length, me: rows.find((r) => r.me) ?? null, rows: rows.slice(0, 20) };

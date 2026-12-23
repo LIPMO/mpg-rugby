@@ -2,7 +2,7 @@ import { router, Stack, DarkTheme, ThemeProvider } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, Loading } from '../components/ui';
 import { TabBar } from '../components/TabBar';
@@ -11,7 +11,8 @@ import { OtaBanner, useOtaUpdates } from '../lib/ota';
 import { SessionProvider, useSession } from '../lib/session';
 import { NOTIFS_SUPPORTED, setupNotifications, syncNotifications, urlFromResponse } from '../lib/notifications';
 import { colors, fonts, loadDisplaySettings, useDisplaySettings } from '../lib/theme';
-import { installDisplaySettings } from '../features/ux';
+import { AppCrash, ScreenGuard } from '../features/CrashScreen';
+import { HeaderIcon, installDisplaySettings } from '../features/ux';
 import { installPwa } from '../lib/pwa';
 import { installWebStyles } from '../lib/webStyles';
 
@@ -24,6 +25,7 @@ function RootNavigator() {
   const { ready, onboarded, user } = useSession();
   const loggedIn = !!user;
   const { reduceMotion } = useDisplaySettings();
+  const { width } = useWindowDimensions();
   useOtaUpdates();
 
   useEffect(() => (loggedIn ? startCommunityPolling() : undefined), [loggedIn]);
@@ -60,15 +62,19 @@ function RootNavigator() {
   return (
     <>
     <Stack
-      screenOptions={{
+      screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}
+      screenOptions={({ navigation }) => ({
+        // Écran ouvert directement (lien, notification) : il n'y a pas de retour, on propose l'accueil.
+        headerLeft: navigation.canGoBack() ? undefined : () => <HomeButton />,
         headerStyle: { backgroundColor: Platform.OS === 'web' ? 'rgba(26,17,12,0.72)' : colors.header },
         headerShadowVisible: false,
         headerTintColor: colors.amberSoft,
-        headerTitleStyle: { fontWeight: '700', color: colors.text, fontFamily: fonts.family },
+        // Sur le web, le titre s'arrête avant les boutons de droite.
+        headerTitleStyle: { fontWeight: '700', color: colors.text, fontFamily: fonts.family, ...(Platform.OS === 'web' ? { maxWidth: width - 142 } : null) },
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : colors.bg },
         animation: reduceMotion ? 'none' : 'slide_from_right',
-      }}
+      })}
     >
       {/* 1er lancement : assistant de bienvenue */}
       <Stack.Protected guard={!onboarded}>
@@ -81,6 +87,7 @@ function RootNavigator() {
       {/* Connecté : l'application */}
       <Stack.Protected guard={onboarded && !!user}>
         <Stack.Screen name="index" options={{ ...tab, title: 'Mon Brémus' }} />
+        <Stack.Screen name="jouer" options={{ ...tab, title: 'Jouer' }} />
         <Stack.Screen name="bar" options={{ ...tab, title: 'Le Bar' }} />
         <Stack.Screen name="messages" options={{ ...tab, title: 'Messages' }} />
         <Stack.Screen name="potes" options={{ ...tab, title: 'Potes' }} />
@@ -92,7 +99,16 @@ function RootNavigator() {
         <Stack.Screen name="player/[leagueId]/[playerId]" options={{ title: 'Fiche joueur' }} />
         <Stack.Screen name="compare/[leagueId]" options={{ title: 'Comparateur' }} />
         <Stack.Screen name="manager/[leagueId]/[memberId]" options={{ title: 'Profil manager' }} />
-        <Stack.Screen name="settings" options={{ ...tab, title: 'Réglages' }} />
+        <Stack.Screen name="settings" options={{ title: 'Réglages' }} />
+        <Stack.Screen name="top14/index" options={{ title: 'Top 14' }} />
+        <Stack.Screen name="top14/match/[id]" options={{ title: 'Match' }} />
+        <Stack.Screen name="top14/club/[name]" options={{ title: 'Club' }} />
+        <Stack.Screen name="top14/joueur/[id]" options={{ title: 'Fiche joueur' }} />
+        <Stack.Screen name="pronos" options={{ title: 'Pronos' }} />
+        <Stack.Screen name="duel/index" options={{ title: 'Duel express' }} />
+        <Stack.Screen name="duel/[id]" options={{ title: 'Duel express' }} />
+        <Stack.Screen name="jeux/index" options={{ title: 'Jeux de comptoir' }} />
+        <Stack.Screen name="jeux/[game]" options={{ title: 'Jeux de comptoir' }} />
         <Stack.Screen name="rules" options={{ title: 'Tutoriel & règles' }} />
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="recherche" options={{ title: 'Recherche' }} />
@@ -104,6 +120,18 @@ function RootNavigator() {
     {loggedIn && onboarded ? <TabBar /> : null}
     <TopBanner />
     </>
+  );
+}
+
+export { AppCrash as ErrorBoundary };
+
+function HomeButton() {
+  return (
+    <View style={{ marginLeft: Platform.OS === 'web' ? 12 : 0, marginRight: 8 }}>
+      <HeaderIcon label="Accueil" onPress={() => router.replace('/')}>
+        🏠
+      </HeaderIcon>
+    </View>
   );
 }
 

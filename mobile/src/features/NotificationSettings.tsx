@@ -62,10 +62,10 @@ export function NotificationSettings() {
             ⏰ Rappel 24 h et 2 h avant le coup d’envoi si ma compo n’est pas validée
           </Checkbox>
           <Checkbox checked={prefs.news} onChange={() => toggle('news')}>
-            📣 Résultats, mercato et annonces du speaker
+            📣 Résultats, mercato, pronos et annonces du speaker
           </Checkbox>
           <Checkbox checked={prefs.chat} onChange={() => toggle('chat')}>
-            🍺 Messages des autres managers au Comptoir
+            💬 Messages privés, demandes d’amis et Comptoir
           </Checkbox>
           <P muted style={{ fontSize: 12 }}>
             Les nouveautés sont relevées toutes les 15 minutes environ (Android décide du moment exact). Si rien n’arrive, retire Mon Brémus de

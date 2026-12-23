@@ -56,7 +56,7 @@ export const register: RouteModule = (app, { db, currentUser, rateLimit }) => {
 
   // ---------------------------------------------------------------- Jeux de comptoir
   app.get('/api/jeux', async (req) => ({ games: arcadeHome(db, currentUser(req).id) }));
-  app.get('/api/jeux/quiz', async (req) => {
+  app.get('/api/jeux/quiz/questions', async (req) => {
     currentUser(req);
     rateLimit(req, 'quiz', 40, 10 * 60_000);
     return { questions: quiz(db, 40) };

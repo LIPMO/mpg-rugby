@@ -18,7 +18,6 @@ const PITCH_ROWS: number[][] = [
 ];
 const BENCH = [16, 17, 18, 19, 20, 21, 22, 23];
 
-
 type Props = {
   slots: Record<string, number | null>;
   byId: Map<number, RosterPlayer>;
@@ -30,6 +29,8 @@ type Props = {
   targetSlots?: Set<number> | null;
   /** Joueurs marqués indisponibles (pastille rouge). */
   flaggedIds?: Set<number>;
+  /** Petite ligne sous le nom (par défaut : le club). */
+  detail?: (p: RosterPlayer) => string;
 };
 
 type TokenProps = {
@@ -42,9 +43,10 @@ type TokenProps = {
   target?: boolean;
   dimmed?: boolean;
   flagged?: boolean;
+  detail?: string;
 };
 
-function Token({ slot, player, locked, onPick, size = 50, selected, target, dimmed, flagged }: TokenProps) {
+function Token({ slot, player, locked, onPick, size = 50, selected, target, dimmed, flagged, detail }: TokenProps) {
   const ring = selected ? colors.gold : target ? colors.accent : null;
   const label = player ? `N°${slot} ${player.first_name} ${player.last_name}` : `N°${slot} ${SLOT_NAMES[slot] ?? 'Remplaçant'} : choisir un joueur`;
   return (
@@ -125,8 +127,8 @@ function Token({ slot, player, locked, onPick, size = 50, selected, target, dimm
         {player ? player.last_name : SLOT_NAMES[slot] ?? 'Remplaçant'}
       </Text>
       {player ? (
-        <Text numberOfLines={1} style={{ color: 'rgba(255,247,234,0.78)', fontSize: 9, maxWidth: 76, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 3 }}>
-          {player.club}
+        <Text numberOfLines={1} style={{ color: 'rgba(255,247,234,0.85)', fontSize: 9.5, maxWidth: 78, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 3 }}>
+          {detail ?? player.club}
         </Text>
       ) : null}
     </Pressable>
@@ -150,7 +152,7 @@ function Line({ top, dashed, thick }: { top: string; dashed?: boolean; thick?: b
   );
 }
 
-export function RugbyPitch({ slots, byId, locked, onPick, selectedSlot = null, targetSlots = null, flaggedIds }: Props) {
+export function RugbyPitch({ slots, byId, locked, onPick, selectedSlot = null, targetSlots = null, flaggedIds, detail }: Props) {
   const playerAt = (slot: number) => {
     const id = slots[String(slot)];
     return id ? byId.get(id) : undefined;
@@ -166,6 +168,7 @@ export function RugbyPitch({ slots, byId, locked, onPick, selectedSlot = null, t
       target: selectedSlot !== null && selectedSlot !== slot && !!targetSlots?.has(slot),
       dimmed: selectedSlot !== null && selectedSlot !== slot && !!targetSlots && !targetSlots.has(slot),
       flagged: !!player && !!flaggedIds?.has(player.id),
+      detail: player && detail ? detail(player) : undefined,
     };
   };
   return (

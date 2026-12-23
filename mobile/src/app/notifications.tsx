@@ -16,6 +16,15 @@ const KIND_EMOJI: Record<string, string> = {
   trade_offer: '🤝',
   trade_accepted: '✅',
   trade_refused: '❌',
+  lineup_reminder: '⏰',
+  prono_reminder: '🔮',
+  prono_result: '🔮',
+  dm: '💬',
+  friend: '🤝',
+  mention: '🍻',
+  badge: '🏅',
+  report: '🚩',
+  moderation: '🛡️',
 };
 
 export default function NotificationsScreen() {

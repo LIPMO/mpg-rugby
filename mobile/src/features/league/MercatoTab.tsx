@@ -11,7 +11,8 @@ import { TransfersSection } from '../mercato/TransfersSection';
 import { api } from '../../lib/api';
 import { confirm, notify } from '../../lib/dialog';
 import { playerName, POSITION_LABELS } from '../../lib/rules';
-import { colors, panel, spacing } from '../../lib/theme';
+import { useCountdown } from '../../lib/countdown';
+import { alpha, colors, panel, radius, spacing } from '../../lib/theme';
 import type { LeagueDetail, MercatoState, Player } from '../../lib/types';
 import { useApi } from '../../lib/useApi';
 
@@ -41,6 +42,14 @@ export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: (
   const [tradeDraft, setTradeDraft] = useState<TradeDraft | null>(null);
 
   const m = mercato.data;
+  const left = useCountdown(m?.deadline, () => {
+    // Le serveur clôt le tour dans la minute.
+    setTimeout(() => {
+      void reloadMercato();
+      bump();
+      reload();
+    }, 65_000);
+  });
   const bidsByPlayer = new Map(m?.myBids.filter((b) => b.status === 'pending').map((b) => [b.player_id, b]) ?? []);
 
   async function cancelBid(bidId: number) {
@@ -87,6 +96,12 @@ export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: (
           <Stat label="Engagé" value={m.committed} color={colors.warning} />
           <Stat label="Disponible" value={m.available} color={colors.success} />
         </Row>
+        {left ? (
+          <View accessibilityLabel={`Fin du tour dans ${left}`} style={{ marginTop: spacing.md, borderRadius: radius.md, backgroundColor: alpha(colors.accent, 0.13), paddingVertical: spacing.sm, alignItems: 'center' }}>
+            <Text style={{ color: colors.muted, fontSize: 12.5 }}>⏱️ Fin du tour dans</Text>
+            <Text style={{ color: colors.amberSoft, fontSize: 24, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{left}</Text>
+          </View>
+        ) : null}
         <P muted style={{ marginTop: spacing.md, marginBottom: 0 }}>
           Tes enchères sont secrètes. À la clôture du tour, la plus grosse offre remporte le joueur (à égalité : la plus ancienne).
         </P>
@@ -109,9 +124,11 @@ export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: (
           {detail.league.is_owner ? (
             <Card>
               <H2>Président : clôture du tour</H2>
+              {m.hours ? <P muted style={{ fontSize: 13 }}>L’horloge s’en charge toute seule. Tu peux quand même clore plus tôt si tout le monde a fini.</P> : null}
               {m.bidders.map((b) => (
                 <P key={b.team_name} muted style={{ marginBottom: 2 }}>
-                  {b.team_name} : {b.n} enchère(s) posée(s)
+                  {b.is_bot ? '🤖 ' : ''}
+                  {b.team_name} : {b.is_bot && !b.n ? 'enchérit à la clôture' : `${b.n} enchère${b.n > 1 ? 's' : ''}`}
                 </P>
               ))}
               <Button title={`🔨 Clôturer le tour ${m.round}`} onPress={resolve} loading={resolving} style={{ marginTop: spacing.sm }} />

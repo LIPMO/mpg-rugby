@@ -1,5 +1,5 @@
 // Réglages : compte, serveur, tutoriel, pages légales, déconnexion, suppression du compte.
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { Button, Card, Checkbox, ErrorText, H2, InfoBox, Input, P, RoleBadge, Row, Screen, Segmented, UserAvatar } from '../components/ui';
@@ -50,7 +50,8 @@ export default function Settings() {
   }
 
   return (
-    <Screen title="Réglages" subtitle="Ton coin du comptoir" right={<HelpButton screen="settings" />}>
+    <Screen>
+      <Stack.Screen options={{ headerRight: () => <HelpButton screen="settings" /> }} />
       <Card strong>
         <Row>
           <UserAvatar name={user?.username ?? '?'} size={56} />

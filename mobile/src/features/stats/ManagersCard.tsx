@@ -2,6 +2,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Card, ErrorText, H2, Loading, P } from '../../components/ui';
+import { dec } from '../../lib/rules';
 import { colors, spacing } from '../../lib/theme';
 import type { ManagerMatch, ManagerStats, Outcome } from '../../lib/types-stats';
 import { useApi } from '../../lib/useApi';
@@ -64,8 +65,8 @@ export function ManagersCard({ leagueId }: { leagueId: number }) {
                 {m.streak?.outcome === 'V' && m.streak.count >= 3 ? ' 🔥' : ''}
               </Text>
               <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 4 }}>
-                Moyenne : <Text style={{ color: colors.success, fontWeight: '700' }}>{m.averageFor.toFixed(1)}</Text> marqués •{' '}
-                <Text style={{ color: colors.danger, fontWeight: '700' }}>{m.averageAgainst.toFixed(1)}</Text> encaissés
+                Moyenne : <Text style={{ color: colors.success, fontWeight: '700' }}>{dec(m.averageFor)}</Text> marqués •{' '}
+                <Text style={{ color: colors.danger, fontWeight: '700' }}>{dec(m.averageAgainst)}</Text> encaissés
               </Text>
               {m.best ? <MatchLine label="💪 Meilleur match" m={m.best} leagueId={leagueId} /> : null}
               {m.worst && m.played > 1 ? <MatchLine label="😬 Pire match" m={m.worst} leagueId={leagueId} /> : null}

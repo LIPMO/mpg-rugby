@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { photoPath } from './top14/visages.ts';
 
 export type Db = DatabaseSync;
 export type Params = Record<string, SQLInputValue> | SQLInputValue[];
@@ -16,6 +17,7 @@ export function openDb(path: string): Db {
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(readFileSync(schemaPath, 'utf8'));
   addColumns(db);
+  db.function('photo_path', { deterministic: true }, (file, source) => photoPath(file as string | null, source as string | null));
   return db;
 }
 

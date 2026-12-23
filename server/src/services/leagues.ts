@@ -138,10 +138,20 @@ function insertLeague(db: Db, userId: number, name: string, teamName: string): L
   return get<LeagueRow>(db, 'SELECT * FROM leagues WHERE id = ?', [lastId])!;
 }
 
+/** « La ligue de Mathis », « La ligue d’Alice », puis « La ligue de Mathis 2 ». */
+function quickName(db: Db, userId: number): string {
+  const { username } = get<{ username: string }>(db, 'SELECT username FROM users WHERE id = ?', [userId])!;
+  const base = `La ligue ${/^[aeiouàâäéèêëîïôöùûü]/i.test(username) ? 'd’' : 'de '}${username}`.slice(0, 36);
+  const taken = new Set(all<{ name: string }>(db, 'SELECT l.name FROM leagues l JOIN league_members m ON m.league_id = l.id WHERE m.user_id = ?', [userId]).map((l) => l.name));
+  let name = base;
+  for (let i = 2; taken.has(name); i++) name = `${base} ${i}`;
+  return name;
+}
+
 /** Partie express : une ligue complétée par des bots, les effectifs tirés d'un coup, la saison lancée. */
 export function quickLeague(db: Db, userId: number, teamName: string, opponents: number) {
   return tx(db, () => {
-    const league = insertLeague(db, userId, `La ligue de ${teamName}`.slice(0, 40), teamName);
+    const league = insertLeague(db, userId, quickName(db, userId), teamName);
     insertBots(db, league, opponents);
     const draft = expressDraft(db, league.id);
     const season = launchSeason(db, league);
