@@ -8,10 +8,10 @@ Tout ce qui peut être préparé à l'avance l'est déjà dans le dépôt :
 |---|---|
 | Textes de la fiche, réponses aux questionnaires | [`docs/play-store/FICHE.md`](play-store/FICHE.md) |
 | Icône 512 × 512 | `docs/play-store/icone-512.png` |
-| Bannière 1024 × 500 | `docs/play-store/banniere-1024x500.png` |
+| Bannière 1024 × 500 | `docs/play-store/banniere-1024x500.jpg` |
 | 8 captures 1080 × 1920 | `docs/play-store/captures/` |
 | Règles de confidentialité, CGU, suppression de compte | pages du site : `/confidentialite`, `/cgu`, `/suppression-compte` |
-| Fichier AAB signé | compilé par GitHub (étape 3) |
+| Fichier AAB signé | déjà compilé pour la 1.1.0 ; les suivants par GitHub (étape 3) |
 | Envoi automatique des mises à jour | GitHub → Google Play (étape 9, facultatif) |
 
 > ❓ **Un outil peut-il tout faire à ma place ?** Non, pas entièrement. Google exige que **toi** tu crées le compte développeur (paiement et pièce d'identité), que tu valides les déclarations légales et que tu appuies sur « Publier ». Aucun outil ne peut le faire à ta place, et c'est voulu. Par contre, une fois le premier envoi fait à la main, **GitHub peut envoyer chaque nouvelle version sur Google Play tout seul** (étape 9).
@@ -22,7 +22,7 @@ Tout ce qui peut être préparé à l'avance l'est déjà dans le dépôt :
 
 ## ⚠️ À savoir avant de commencer
 
-1. **Il faut un téléphone Android avec le Play Store.** Google demande de vérifier le compte développeur avec l'appli *Google Play Console* installée sur un vrai téléphone, et tes testeurs installent l'appli depuis le Play Store. Si ton téléphone n'a pas le Play Store, emprunte celui d'un proche pour la vérification. Les potes sans Play Store continuent avec l'APK (ADB), qui marche toujours.
+1. **Il faut un téléphone Android avec le Play Store.** Google demande de vérifier le compte développeur avec l'appli *Google Play Console* installée sur un vrai téléphone, et tes testeurs installent l'appli depuis le Play Store. Si ton téléphone n'a pas le Play Store, emprunte celui d'un proche pour la vérification. Les potes sans Play Store continuent avec l'APK, qui marche toujours.
 2. **25 $ une seule fois**, payés par carte, et une **pièce d'identité** (vérification par Google, de quelques heures à quelques jours).
 3. **Compte personnel = test fermé obligatoire** : avant de pouvoir publier pour tout le monde, Google exige un **test fermé avec au moins 12 testeurs inscrits pendant 14 jours d'affilée**. Tes 8 potes ne suffisent pas : ajoute de la famille ou des collègues (il suffit qu'ils acceptent l'invitation et installent l'appli).
 4. **Ton serveur doit être en ligne en HTTPS** (voir [TUTO-SERVEUR.md](TUTO-SERVEUR.md)). Google teste l'appli pour de vrai : si le serveur ne répond pas, l'appli est refusée.
@@ -36,7 +36,7 @@ Sur ton serveur, ouvre `.env` et remplis (sans guillemets superflus) :
 ```
 CONTACT_EMAIL=une-adresse-dediee@exemple.fr
 LEGAL_NOM=Ton prénom et nom
-LEGAL_ADRESSE=Ville, France
+LEGAL_ADRESSE=Numéro et rue, code postal, ville, France
 LEGAL_HEBERGEUR=Hébergé par l'éditeur sur son serveur personnel (France)
 ```
 
@@ -72,11 +72,15 @@ Suis la section **« 8 bis » du [README](../README.md#8-bis-publier-sur-le-goog
 
 Sur GitHub : **Actions → APK Android → Run workflow** :
 
-- **version** : `0.4.0` (à chaque nouvelle publication, un numéro plus grand)
+- **version** : `1.2.0` (à chaque nouvelle publication, un numéro plus grand)
 - **serveur** : `https://bremus.online` ← l'appli s'y connectera toute seule
 - **play** : laisse `internal` (ça ne fait rien tant que l'étape 9 n'est pas faite)
 
-À la fin, la Release `v0.4.0` contient `mon-bremus-0.4.0.apk` **et** `mon-bremus-0.4.0.aab`. Télécharge le `.aab` sur ton PC.
+À la fin, la Release `v1.2.0` contient `mon-bremus-1.2.0.apk` **et** `mon-bremus-1.2.0.aab`. Télécharge le `.aab` sur ton PC.
+
+> L'AAB de la **1.1.0** est déjà compilé et signé avec ta clé : pour la première publication, passe directement à l'étape 4.
+
+> Depuis la 1.0.0, l'interface de l'appli se met à jour **toute seule depuis ton serveur**. Une nouvelle version sur le Store ne sert que si une fonction du téléphone change (appareil photo, icône…).
 
 > Pas de `.aab` ? Le résumé du run affiche « ⚠️ Pas de fichier AAB » : un des 4 secrets de l'étape 2 manque.
 
@@ -141,7 +145,7 @@ Ton adresse : `https://bremus.online` (déjà remplie partout).
 
 ### 8a. Test interne (tout de suite, sans examen long)
 
-**Tester → Tests internes → Testeurs** : crée une liste avec les adresses Gmail de tes potes. Puis **Créer une version** → glisse `mon-bremus-0.4.0.aab` → **Suivant → Enregistrer → Publier**.
+**Tester → Tests internes → Testeurs** : crée une liste avec les adresses Gmail de tes potes. Puis **Créer une version** → glisse `mon-bremus-1.1.0.aab` → **Suivant → Enregistrer → Publier**.
 Copie le **lien d'inscription** et envoie-le à tes potes : ils acceptent, puis installent depuis le Play Store.
 
 > Un pote qui avait l'APK installé par ADB doit d'abord le désinstaller (les signatures sont différentes). Rien n'est perdu : les données sont sur le serveur.
@@ -173,13 +177,13 @@ Après le **premier envoi manuel** (étape 8a), tu peux laisser GitHub publier c
 3. **Play Console → Utilisateurs et autorisations → Inviter des utilisateurs** : colle l'adresse du compte de service (`github-play@…iam.gserviceaccount.com`), donne-lui l'accès à **Mon Brémus** avec les droits **« Publier dans les pistes de test »** (et « Publier en production » si tu veux).
 4. **GitHub → Settings → Secrets and variables → Actions → New repository secret** : nom `PLAY_SERVICE_ACCOUNT_JSON`, valeur = **tout le contenu** du fichier `.json`. Supprime ensuite le fichier de ton PC.
 
-Désormais, **Run workflow** avec une nouvelle version → l'AAB part tout seul sur la piste choisie dans la case **play** (`internal`, `alpha`, `beta`, `production` ou `non`). Pousser un tag `v0.5.0` l'envoie sur `internal`.
+Désormais, **Run workflow** avec une nouvelle version → l'AAB part tout seul sur la piste choisie dans la case **play** (`internal`, `alpha`, `beta`, `production` ou `non`). Pousser un tag `v1.2.0` l'envoie sur `internal`.
 
 ---
 
 ## Mettre à jour l'appli plus tard
 
-1. Run workflow avec une **version plus grande** (`0.4.1`, `0.5.0`…) et ton **serveur**. Le numéro de build interne augmente tout seul.
+1. Run workflow avec une **version plus grande** (`1.2.0`, `1.3.0`…) et ton **serveur**. Le numéro de build interne augmente tout seul.
 2. Sans l'étape 9 : Play Console → la piste voulue → **Créer une version** → glisse le nouveau `.aab`.
 3. Le serveur, lui, se met à jour tout seul (voir les mises à jour automatiques dans le TUTO).
 

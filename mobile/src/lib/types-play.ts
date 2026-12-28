@@ -22,6 +22,8 @@ export interface RealMatch {
   away: ClubSide;
   ratings: 'composition réelle' | 'estimées' | null;
   edited: boolean;
+  /** Date encore provisoire : la Ligue n'a pas fixé l'horaire. */
+  provisional?: boolean;
 }
 
 export interface TableRow {

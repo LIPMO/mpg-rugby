@@ -92,6 +92,8 @@ export interface Trade {
   mine: boolean;
   /** Pourquoi l'échange ne peut pas être conclu en l'état (null = réalisable). */
   problem: string | null;
+  /** Réponse immédiate d'un bot. */
+  reply?: string;
 }
 
 export interface TradesState {

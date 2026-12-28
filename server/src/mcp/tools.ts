@@ -16,6 +16,7 @@ import { saveSheet } from '../services/realStats.ts';
 import { currentRound, top14Overview, top14Round } from '../services/top14.ts';
 import { sheetSchema } from '../routes/top14.ts';
 import { syncAll, syncStatus, top14Enabled } from '../top14/sync.ts';
+import { plural } from '../text.ts';
 
 export interface ToolContext {
   app: FastifyInstance;
@@ -60,7 +61,7 @@ async function alerts(db: Db): Promise<string[]> {
   if (maj.demande && !maj.enCours && Date.now() - new Date(maj.demande).getTime() > 5 * MIN) out.push('Une mise à jour demandée il y a plus de 5 minutes n’a pas été prise en charge : la tâche de mise à jour ne tourne pas (bash scripts/maj-auto.sh --installer).');
   if (maj.aJour === false) out.push(`Nouvelle version disponible : « ${maj.github?.message} »`);
   if (getMaintenance(db).active) out.push('Le mode maintenance est actif : l’appli est fermée aux joueurs.');
-  if (counters.errors) out.push(`${counters.errors} erreur(s) interne(s) depuis le démarrage.`);
+  if (counters.errors) out.push(`${plural(counters.errors, 'erreur interne', 'erreurs internes')} depuis le démarrage.`);
   const d = disk();
   if (d && d.pourcentLibre < 10) out.push(`Disque presque plein : ${d.libre} libres.`);
   const last = listBackups().files[0];
@@ -69,7 +70,7 @@ async function alerts(db: Db): Promise<string[]> {
   const top14 = syncStatus(db);
   if (top14.enabled && top14.lastError && Date.now() - new Date(top14.lastError.at).getTime() < DAY) out.push(`Mise à jour du Top 14 : ${top14.lastError.message}`);
   const reports = get<{ n: number }>(db, "SELECT COUNT(*) AS n FROM chat_reports WHERE status = 'open'")!.n;
-  if (reports) out.push(`${reports} signalement(s) à traiter.`);
+  if (reports) out.push(`${plural(reports, 'signalement')} à traiter.`);
   return out;
 }
 

@@ -16,6 +16,7 @@ import { getSeenMap } from '../lib/seen';
 import { syncNotifications } from '../lib/notifications';
 import { useSession } from '../lib/session';
 import { alpha, colors, fonts, fs, glass, radius, spacing, useDisplaySettings } from '../lib/theme';
+import { plural, typo } from '../lib/typo';
 import { LiveDuels, RoundTicker } from '../features/home/cards';
 import { QuickLeague } from '../features/play/leagues';
 import { getPendingInvite, OfflineBanner } from '../features/ux';
@@ -40,7 +41,7 @@ function Shortcut({ icon, label, onPress, badge }: { icon: string; label: string
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={badge ? `${label}, ${badge} nouveau(x)` : label}
+      accessibilityLabel={badge ? `${label}, ${plural(badge, 'nouveau', 'nouveaux')}` : label}
       onPress={() => {
         haptic();
         onPress();
@@ -288,7 +289,7 @@ function LeagueAlerts({ l, unread }: { l: LeagueSummary; unread: boolean }) {
   if (l.status === 'mercato') {
     lines.push(
       l.pending_bids > 0
-        ? { text: `🤫 ${l.pending_bids} enchère(s) secrète(s) en cours (tour ${l.mercato_round})`, color: colors.gold }
+        ? { text: `🤫 ${plural(l.pending_bids, 'enchère secrète', 'enchères secrètes')} en cours (tour ${l.mercato_round})`, color: colors.gold }
         : { text: `💰 Mercato ouvert (tour ${l.mercato_round}) : place tes enchères !`, color: colors.warning },
     );
   }
@@ -341,7 +342,7 @@ function NextDeadline({ deadlines, onExpired }: { deadlines: Deadline[]; onExpir
       {next ? (
         <Pressable accessibilityRole="button" onPress={() => router.push(next.link as never)} style={{ marginTop: spacing.sm }}>
           <Text style={{ color: colors.text, fontSize: fs(32), fontWeight: '800', letterSpacing: -0.8, fontVariant: ['tabular-nums'], fontFamily: fonts.family }}>{countdown(nextAt! - now)}</Text>
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: fs(14) }}>{next.title}</Text>
+          <Text style={{ color: colors.text, fontWeight: '700', fontSize: fs(14) }}>{typo(next.title)}</Text>
           <Text style={{ color: colors.muted, fontSize: fs(12) }}>
             {next.leagueName} • {formatDate(next.at)}
           </Text>

@@ -6,6 +6,7 @@ import { Button, Card, ErrorText, Loading, P, Row, Screen } from '../components/
 import { HelpButton, OfflineBanner } from '../features/ux';
 import { api } from '../lib/api';
 import { colors, fs, spacing, useDisplaySettings } from '../lib/theme';
+import { plural, typo } from '../lib/typo';
 import type { InboxItem, InboxPage } from '../lib/types-ux';
 import { useApi } from '../lib/useApi';
 
@@ -96,7 +97,7 @@ export default function NotificationsScreen() {
       <ErrorText>{inbox.error ?? error}</ErrorText>
       {inbox.data ? (
         <Row style={{ justifyContent: 'space-between', marginBottom: spacing.md }}>
-          <P muted style={{ marginBottom: 0 }}>{unread ? `${unread} non lue(s)` : 'Tout est lu 👌'}</P>
+          <P muted style={{ marginBottom: 0 }}>{unread ? plural(unread, 'non lue', 'non lues') : 'Tout est lu 👌'}</P>
           <Button title="✔️ Tout marquer lu" small variant="secondary" onPress={readAll} loading={busy} disabled={!unread || !!inbox.offlineSince} />
         </Row>
       ) : null}
@@ -116,8 +117,8 @@ export default function NotificationsScreen() {
             <Row style={{ alignItems: 'flex-start' }}>
               <Text style={{ fontSize: fs(20) }}>{KIND_EMOJI[n.kind] ?? '📣'}</Text>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: n.read_at ? '500' : '800', fontSize: fs(15) }}>{n.title}</Text>
-                {n.body ? <Text style={{ color: colors.muted, fontSize: fs(13), marginTop: 2 }}>{n.body}</Text> : null}
+                <Text style={{ color: colors.text, fontWeight: n.read_at ? '500' : '800', fontSize: fs(15) }}>{typo(n.title)}</Text>
+                {n.body ? <Text style={{ color: colors.muted, fontSize: fs(13), marginTop: 2 }}>{typo(n.body)}</Text> : null}
                 <Text style={{ color: colors.faint, fontSize: fs(11), marginTop: 4 }}>
                   {n.league_name ? `${n.league_name} • ` : ''}
                   {timeAgo(n.created_at)}

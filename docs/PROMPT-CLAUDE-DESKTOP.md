@@ -6,9 +6,9 @@ Ce prompt sert à faire faire les clics de la Play Console par **Claude Desktop*
 
 1. **Connecte-toi** dans Chrome à la Play Console (https://play.google.com/console) avec ton compte Google. Si tu n'as pas encore de compte développeur, crée-le toi-même jusqu'au paiement (étape 4 de [PUBLIER-PLAY-STORE.md](PUBLIER-PLAY-STORE.md)).
 2. **Crée un dossier** `Mon-Bremus-PlayStore` sur ton PC, et mets-y :
-   - le fichier `mon-bremus-X.Y.Z.aab` (dans la Release GitHub) ;
+   - le fichier `mon-bremus-1.1.0.aab` ;
    - le dossier `docs/play-store/` du dépôt : sur GitHub, **Code → Download ZIP**, puis copie `docs/play-store/` (icône, bannière, captures, FICHE.md).
-3. **Crée le compte de test** `google-test` dans l'appli et ajoute-le à une ligue (étape 6 du guide).
+3. **Crée le compte de test** `google-test` dans l'appli et lance une **partie express** avec lui (étape 6 du guide).
 4. Remplace les 3 valeurs entre `<< >>` dans le prompt ci-dessous, puis colle-le dans Claude Desktop.
 
 ## Le prompt à copier
@@ -27,12 +27,12 @@ INFOS
 - Identifiant du paquet : com.lipmo.bremus
 
 CE QUE TU FAIS
-1. Lis le guide et FICHE.md. Partout où il est écrit TON-DOMAINE, utilise l'adresse de mon serveur.
+1. Lis le guide et FICHE.md.
 2. Ouvre mon adresse de serveur + /confidentialite, /cgu et /suppression-compte, et vérifie que les pages s'affichent sans « à compléter ». Si ce n'est pas le cas, arrête-toi et dis-moi quoi corriger.
-3. Dans la Play Console : crée l'application si elle n'existe pas encore (nom, langue fr-FR, Jeu, Gratuite), en gardant la signature d'application par Google Play.
+3. Dans la Play Console, l'application existe déjà (com.lipmo.bremus) : ouvre-la et regarde ce qui est déjà rempli. Ne recrée rien, garde la signature d'application par Google Play.
 4. Remplis toutes les sections de « Configurer votre application » avec les réponses de FICHE.md : règles de confidentialité, accès à l'application (compte de test), annonces, classification du contenu, public cible, sécurité des données, suppression de compte, déclarations gouvernementales, financières, santé et actualités, catégorie et coordonnées.
-5. Remplis la fiche principale du Store : nom, description courte, description complète, icône, bannière et les 8 captures dans l'ordre 1 → 8.
-6. Tests internes : crée une version avec le fichier .aab du dossier, avec les notes de version de FICHE.md. Crée la liste de testeurs avec les adresses que je te donnerai.
+5. Remplis la fiche principale du Store : nom, description courte, description complète, icône, bannière et les 8 captures « Téléphone » dans l'ordre 1 → 8. Remplace les anciennes images et les anciens textes. Laisse vides les captures pour tablette, Chromebook et appareils pliables.
+6. Tests internes : crée une version avec le fichier mon-bremus-1.1.0.aab du dossier (versionCode 6), avec les notes de version de FICHE.md. Crée la liste de testeurs avec les adresses que je te donnerai.
 7. Ensuite, prépare le test fermé (piste Alpha, pays : France), avec les testeurs que je te donnerai.
 
 RÈGLES

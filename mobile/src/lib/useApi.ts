@@ -37,6 +37,7 @@ export function useApi<T>(path: string | null) {
     const p = pathRef.current;
     if (!p) return;
     setLoading(true);
+    const key = await cacheKey(p);
     try {
       const result = await api<T>(p);
       if (pathRef.current === p) {
@@ -44,15 +45,14 @@ export function useApi<T>(path: string | null) {
         setError(null);
         setOfflineSince(null);
       }
+      // Déconnecté entre-temps : la clé n'est plus la même, on n'écrit rien.
       void cacheKey(p)
-        .then((k) => AsyncStorage.setItem(k, JSON.stringify({ at: new Date().toISOString(), data: result })))
+        .then((k) => (k === key ? AsyncStorage.setItem(k, JSON.stringify({ at: new Date().toISOString(), data: result })) : undefined))
         .catch(() => undefined);
     } catch (e) {
       // Réseau injoignable (pas une erreur du serveur) : on ressort la dernière réponse connue.
       if (e instanceof ApiError && e.status === 0) {
-        const cached = await cacheKey(p)
-          .then((k) => AsyncStorage.getItem(k))
-          .catch(() => null);
+        const cached = await AsyncStorage.getItem(key).catch(() => null);
         if (cached && pathRef.current === p) {
           try {
             const { at, data: old } = JSON.parse(cached) as { at: string; data: T };

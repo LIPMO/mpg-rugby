@@ -87,6 +87,10 @@ function watchedRounds(db: Db): number[] {
   return [open - 1, open, open + 1, open + 2].filter((r) => r >= 1 && r <= ROUNDS);
 }
 
+/** Toute la fin de saison : les horaires sont fixés au fil des semaines. */
+const comingRounds = (db: Db) =>
+  all<{ number: number }>(db, 'SELECT number FROM gameweeks WHERE closed_at IS NULL AND number IN (SELECT gameweek FROM real_matches) ORDER BY number').map((g) => g.number);
+
 export async function syncSquads(db: Db) {
   const { players, results, clubs } = await fetchSquads();
   if (!clubs.length) throw new Error('aucun effectif lisible');
@@ -167,12 +171,13 @@ export async function syncAll(db: Db) {
   }
 }
 
-/** Tâches de fond : scores toutes les 10 min pendant les matchs (sinon toutes les 6 h), effectifs deux fois par jour. */
+/** Tâches de fond : scores toutes les 10 min pendant les matchs (sinon toutes les 6 h), effectifs deux fois par jour, calendrier complet une fois par jour. */
 export function startTop14Sync(db: Db) {
   let nextScores = Date.now() + 20_000;
   let nextLive = 0;
   let nextSquads = Date.now() + 60_000;
   let nextPhotos = Date.now() + 90_000;
+  let nextCalendar = Date.now() + 120_000;
   const tick = async () => {
     if (state.running) return;
     state.running = true;
@@ -186,6 +191,10 @@ export function startTop14Sync(db: Db) {
       if (now >= nextScores) {
         nextScores = now + 6 * HOUR;
         await syncScores(db).catch((e) => fail('scores', e));
+      }
+      if (now >= nextCalendar && !live.length) {
+        nextCalendar = now + 24 * HOUR;
+        await syncScores(db, comingRounds(db)).catch((e) => fail('calendrier', e));
       }
       if (triesMissing(db) && nextSquads > now + HOUR && (!state.lastSquads || now - new Date(state.lastSquads).getTime() > 1.5 * HOUR)) nextSquads = now;
       if (now >= nextSquads && !paused(db)) {

@@ -8,6 +8,7 @@ import { Button, ErrorText, Loading, P, Row } from '../../components/ui';
 import { api } from '../../lib/api';
 import { setSeen } from '../../lib/seen';
 import { colors, radius, spacing } from '../../lib/theme';
+import { plural, typo } from '../../lib/typo';
 import type { LeagueDetail } from '../../lib/types';
 import { REACTIONS, type Reaction, type SocialMessage } from '../../lib/types-social';
 
@@ -250,7 +251,7 @@ export function ChatTab({ detail, onSeen }: { detail: LeagueDetail; onSeen?: () 
                 style={{ backgroundColor: 'rgba(245,165,36,0.1)', borderLeftWidth: 3, borderColor: colors.accent, borderRadius: radius.sm, padding: spacing.md }}
               >
                 <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 4 }}>📣 Le speaker du stade • {timeLabel(m.created_at)}</Text>
-                <Text style={{ color: colors.text, lineHeight: 20 }}>{m.body}</Text>
+                <Text style={{ color: colors.text, lineHeight: 20 }}>{typo(m.body)}</Text>
               </Pressable>
               {footer}
             </View>
@@ -315,7 +316,7 @@ function Reactions({ m, onReact }: { m: SocialMessage; onReact: (e: Reaction) =>
           key={r.emoji}
           onPress={() => onReact(r.emoji)}
           accessibilityRole="button"
-          accessibilityLabel={`${r.emoji} ${r.count} réaction(s)${r.mine ? ', dont la tienne : touche pour la retirer' : ''}`}
+          accessibilityLabel={`${r.emoji} ${plural(r.count, 'réaction')}${r.mine ? ', dont la tienne : touche pour la retirer' : ''}`}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -366,7 +367,7 @@ function PollCard({ poll, onVote, onClose }: { poll: NonNullable<SocialMessage['
             disabled={poll.closed}
             onPress={() => onVote(i)}
             accessibilityRole="button"
-            accessibilityLabel={`${o.label} : ${o.votes} vote(s)${mine ? ', ton choix' : ''}`}
+            accessibilityLabel={`${o.label} : ${plural(o.votes, 'vote')}${mine ? ', ton choix' : ''}`}
             style={{ marginBottom: 6, borderRadius: radius.sm, borderWidth: 1, borderColor: mine ? colors.accent : colors.border, overflow: 'hidden' }}
           >
             <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: mine ? 'rgba(245,165,36,0.55)' : 'rgba(255,255,255,0.12)' }} />
@@ -384,7 +385,7 @@ function PollCard({ poll, onVote, onClose }: { poll: NonNullable<SocialMessage['
       })}
       <Row style={{ justifyContent: 'space-between' }}>
         <Text style={{ color: colors.faint, fontSize: 11 }}>
-          {poll.total} vote(s) • {poll.closed ? 'sondage clos' : poll.myVote === null ? 'touche un choix pour voter' : 'tu peux changer d’avis'}
+          {plural(poll.total, 'vote')} • {poll.closed ? 'sondage clos' : poll.myVote === null ? 'touche un choix pour voter' : 'tu peux changer d’avis'}
         </Text>
         {poll.isAuthor && !poll.closed ? (
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Clore le sondage" hitSlop={6}>

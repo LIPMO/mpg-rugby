@@ -7,7 +7,7 @@ import { seedDemoPlayers, seedGameweeks } from '../src/seed.ts';
 import { computeRealMatch, editRealMatch, roundState, saveSheet } from '../src/services/realStats.ts';
 import { findClub, TOP14_CLUBS } from '../src/top14/clubs.ts';
 import { chance, decompose, playSide } from '../src/top14/engine.ts';
-import { applyMatches, applySquads, mergeResults, realTable, type SeasonMatch, snapshot } from '../src/top14/season.ts';
+import { applyMatches, applySquads, matchStatus, mergeResults, realTable, type SeasonMatch, snapshot } from '../src/top14/season.ts';
 import { applySeason, bootTop14, closeReadyRounds } from '../src/top14/sync.ts';
 import { priceOf, skillOf } from '../src/top14/value.ts';
 import { mergeSquads, parseDate, parseResults, parseScorers, parseSquad, splitName } from '../src/top14/wikitext.ts';
@@ -240,6 +240,32 @@ test('journée réelle : notes dès le match fini, clôture seulement quand tout
   assert.deepEqual(closeReadyRounds(db), []);
   applyMatches(db, [{ ...m(0, 'finished', 24, 17), kickoff: iso(500) }]);
   assert.equal(get<{ k: string }>(db, 'SELECT first_kickoff AS k FROM gameweeks WHERE number = ?', [gw])!.k, iso(-10));
+});
+
+test('« CANC » dans la source : date provisoire, pas un match annulé', () => {
+  const now = Date.parse('2026-12-28T10:00:00Z');
+  const e = (status: string, kickoff: string | null, score: number | null = null, postponed = false) => matchStatus({ status, kickoff, postponed, homeScore: score, awayScore: score }, now);
+  assert.equal(e('CANC', '2027-01-23T16:00:00.000Z'), 'scheduled');
+  assert.equal(e('CANC', '2026-12-28T08:00:00.000Z'), 'scheduled');
+  assert.equal(e('CANC', '2026-12-26T16:00:00.000Z'), 'postponed');
+  assert.deepEqual([e('POST', '2027-01-02T15:35:00.000Z'), e('NS', '2027-01-02T15:35:00.000Z', null, true)], ['postponed', 'postponed']);
+  assert.deepEqual([e('NS', '2027-01-02T15:35:00.000Z'), e('2H', '2026-12-28T09:00:00.000Z', 12), e('FT', '2026-12-28T07:00:00.000Z', 12), e('FT', '2026-12-28T07:00:00.000Z')], ['scheduled', 'live', 'finished', 'scheduled']);
+  // Deux matchs joués, cinq annoncés « CANC » : la journée attend les cinq autres.
+  const db = freshDb();
+  bootTop14(db);
+  const gw = get<{ n: number }>(db, "SELECT MIN(gameweek) AS n FROM real_matches WHERE status <> 'finished'")!.n;
+  const kickoff = new Date(Date.now() - 10 * 3600_000).toISOString();
+  run(db, 'UPDATE gameweeks SET first_kickoff = ? WHERE number = ?', [kickoff, gw]);
+  const list = all<{ home: string; away: string }>(db, 'SELECT home, away FROM real_matches WHERE gameweek = ? ORDER BY id', [gw]);
+  const source = (i: number, status: string): SeasonMatch => {
+    const s = matchStatus({ status, kickoff, postponed: false, homeScore: i < 2 ? 20 : null, awayScore: i < 2 ? 10 : null });
+    return { round: gw, ...list[i], kickoff, status: s, homeScore: i < 2 ? 20 : null, awayScore: i < 2 ? 10 : null, homeTries: null, awayTries: null, provisional: s === 'scheduled' };
+  };
+  applySeason(db, { players: [], matches: list.map((_, i) => source(i, i < 2 ? 'FT' : 'CANC')) }, []);
+  assert.deepEqual([roundState(db, gw).total, roundState(db, gw).finished, roundState(db, gw).ready], [7, 2, false]);
+  assert.equal(get<{ n: number }>(db, 'SELECT SUM(provisional) AS n FROM real_matches WHERE gameweek = ?', [gw])!.n, 5);
+  applyMatches(db, [source(3, 'NS')].map((m) => ({ ...m, provisional: false })));
+  assert.equal(get<{ n: number }>(db, 'SELECT SUM(provisional) AS n FROM real_matches WHERE gameweek = ?', [gw])!.n, 4);
 });
 
 test('import manuel prioritaire sur l’estimation, faux résultat futur ignoré', () => {

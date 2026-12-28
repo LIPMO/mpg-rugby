@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { Button, Card, Empty, ErrorText, FadeIn, haptic, IconButton, Loading, P, Row, Screen, SectionTitle, Segmented } from '../components/ui';
 import { Chip, plural, Ranking } from '../features/play/common';
-import { byDay, ClubCrest, hour, RoundPicker, statusOf } from '../features/top14/common';
+import { byDay, ClubCrest, kickLabel, RoundPicker, statusOf } from '../features/top14/common';
 import { HelpButton } from '../features/ux';
 import { api } from '../lib/api';
 import { clubShort } from '../lib/clubs';
@@ -184,7 +184,7 @@ function OpenMatch({ m, value, onChange }: { m: PronoMatch; value?: { home: stri
   return (
     <Card style={{ paddingVertical: spacing.md, borderColor: m.prono ? alpha('#4ade80', 0.45) : undefined }}>
       <Row style={{ justifyContent: 'space-between', marginBottom: spacing.sm }}>
-        <Text style={{ color: colors.amberSoft, fontWeight: '800', fontSize: fs(13.5) }}>{m.kickoff ? hour(m.kickoff) : 'Horaire à venir'}</Text>
+        <Text style={{ color: colors.amberSoft, fontWeight: '800', fontSize: fs(13.5) }}>{kickLabel(m)}</Text>
         {m.prono ? <Text style={{ color: colors.success, fontSize: fs(12.5), fontWeight: '700' }}>posé ✓</Text> : null}
       </Row>
       <ScoreLine club={m.home.club} hint="domicile" value={v.home} onChange={(home) => onChange({ home, away: v.away })} />

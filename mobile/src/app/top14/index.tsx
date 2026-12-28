@@ -81,9 +81,11 @@ function RoundCard({ round }: { round: Round }) {
     ? '✅ Journée terminée, duels calculés.'
     : round.finished === round.total
       ? '⏳ Tous les matchs sont joués : les duels se calculent dans la foulée.'
-      : round.duelsAt
-        ? `⏱ Duels des ligues calculés ${longDay(round.duelsAt)} vers ${hour(round.duelsAt)}.`
-        : '⏱ Duels calculés 3 h après le dernier match.';
+      : round.matches.some((m) => m.provisional)
+        ? '📅 La Ligue n’a pas encore fixé tous les horaires de cette journée.'
+        : round.duelsAt
+          ? `⏱ Duels des ligues calculés ${longDay(round.duelsAt)} vers ${hour(round.duelsAt)}.`
+          : '⏱ Duels calculés 3 h après le dernier match.';
   return (
     <FadeIn>
       {byDay(round.matches).map((g) => (
@@ -112,20 +114,20 @@ const ZONES = [
 function Table({ rows }: { rows: TableRow[] }) {
   const { width } = useWindowDimensions();
   const wide = width >= 620;
-  const num = { width: 34, textAlign: 'center' as const, color: colors.text, fontSize: fs(13.5), fontVariant: ['tabular-nums' as const] };
+  const num = { width: 28, textAlign: 'center' as const, color: colors.text, fontSize: fs(13.5), fontVariant: ['tabular-nums' as const] };
   const head = { ...num, color: colors.muted, fontSize: fs(12), fontWeight: '700' as const };
   return (
     <FadeIn>
       <Card style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
-          <Text style={[head, { width: 34 }]}>#</Text>
+          <Text style={[head, { width: 28 }]}>#</Text>
           <Text style={[head, { flex: 1, textAlign: 'left' }]}>Club</Text>
           <Text style={head}>J</Text>
           {wide ? <Text style={[head, { width: 66 }]}>V-N-D</Text> : null}
           <Text style={[head, { width: 44 }]}>Diff.</Text>
           <Text style={head}>Bo.</Text>
           {wide ? <Text style={[head, { width: 118 }]}>Forme</Text> : null}
-          <Text style={[head, { width: 40 }]}>Pts</Text>
+          <Text style={[head, { width: 34 }]}>Pts</Text>
         </View>
         {rows.map((r) => {
           const zone = ZONES.find((z) => r.rank <= z.until)!;
@@ -138,7 +140,7 @@ function Table({ rows }: { rows: TableRow[] }) {
               onPress={() => router.push(`/top14/club/${encodeURIComponent(r.club)}`)}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', paddingVertical: 7, borderTopWidth: 1, borderColor: colors.border, opacity: pressed ? 0.7 : 1 })}
             >
-              <View style={{ width: 34, flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ width: 28, flexDirection: 'row', alignItems: 'center' }}>
                 <View style={{ width: 4, height: 26, borderRadius: 2, backgroundColor: zone.color }} />
                 <Text style={{ flex: 1, textAlign: 'center', color: colors.muted, fontWeight: '800', fontSize: fs(14) }}>{r.rank}</Text>
               </View>
@@ -151,7 +153,7 @@ function Table({ rows }: { rows: TableRow[] }) {
               <Text style={[num, { width: 44 }]}>{diff > 0 ? `+${diff}` : diff}</Text>
               <Text style={num}>{r.bonus}</Text>
               {wide ? <View style={{ width: 118, alignItems: 'center' }}><FormDots form={r.form} /></View> : null}
-              <Text style={[num, { width: 40, color: colors.accent, fontWeight: '900', fontSize: fs(16) }]}>{r.points}</Text>
+              <Text style={[num, { width: 34, color: colors.accent, fontWeight: '900', fontSize: fs(16) }]}>{r.points}</Text>
             </Pressable>
           );
         })}

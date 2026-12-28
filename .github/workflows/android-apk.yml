@@ -1,12 +1,13 @@
 # Compile l'application Android de Mon Brémus et la publie dans les "Releases" GitHub.
 #  - Crée un tag "v0.2.0" (ou lance le workflow à la main) → nouvelle Release avec :
-#      mon-bremus-<version>.apk  → à installer directement (ADB / téléchargement), signé avec la clé standard
-#      mon-bremus-<version>.aab  → à envoyer sur la Google Play Console, signé avec TA clé d'importation
+#      mon-bremus-<version>.apk  → à installer directement (téléchargement / ADB)
+#      mon-bremus-<version>.aab  → à envoyer sur la Google Play Console
+#    Si la Release du tag contient déjà un APK (version compilée ailleurs), rien n'est recompilé.
 #  - Adresse du serveur intégrée à l'app (serveur par défaut) : champ « serveur » au lancement manuel,
 #    sinon variable de dépôt BREMUS_SERVER_URL (Settings → Secrets and variables → Actions → Variables)
-#  - Secrets pour l'AAB (clé créée avec scripts/creer-cle-android.sh) : ANDROID_KEYSTORE_BASE64,
+#  - Secrets de signature (clé créée avec scripts/creer-cle-android.sh) : ANDROID_KEYSTORE_BASE64,
 #    ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Sans eux, pas d'AAB (le Play Store
-#    refuse les fichiers signés avec la clé de debug), mais l'APK est quand même produit.
+#    refuse la clé de debug), et l'APK signé avec la clé standard ne s'installe pas par-dessus la 1.0.0 ou la 1.1.0.
 #  - Envoi automatique sur Google Play (facultatif) : secret PLAY_SERVICE_ACCOUNT_JSON (voir docs/PUBLIER-PLAY-STORE.md).
 #    Le tout premier AAB doit être envoyé à la main dans la Play Console (règle de Google).
 name: APK Android
@@ -38,7 +39,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      compiler: ${{ steps.v.outputs.compiler }}
+    steps:
+      - name: Version déjà publiée ?
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          N=0
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            N=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '[.assets[].name | select(endswith(".apk"))] | length' 2>/dev/null) || N=0
+          fi
+          if [ "${N:-0}" -gt 0 ]; then
+            echo "La Release $GITHUB_REF_NAME contient déjà un APK : rien à compiler." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "compiler=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "compiler=oui" >> "$GITHUB_OUTPUT"
+          fi
+
   apk:
+    needs: verifier
+    if: needs.verifier.outputs.compiler == 'oui'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     defaults:
@@ -62,17 +88,20 @@ jobs:
 
       - name: Version
         id: v
+        env:
+          DEMANDEE: ${{ inputs.version }}
         run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME#v}";
-          elif [ -n "${{ inputs.version }}" ]; then V="${{ inputs.version }}";
-          else V="$(node -p "require('./app.json').expo.version")-test.${{ github.run_number }}"; fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then V="${GITHUB_REF_NAME#v}";
+          elif [ -n "$DEMANDEE" ]; then V="${DEMANDEE#v}";
+          else V="$(node -p "require('./app.json').expo.version")-test.$GITHUB_RUN_NUMBER"; fi
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then echo "::error::Version invalide : $V (attendu : 1.2.0)"; exit 1; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
           # versionCode toujours croissant → "adb install -r" met à jour sans désinstaller
-          node -e "
+          V="$V" node -e "
             const fs=require('fs'); const p='app.json'; const a=JSON.parse(fs.readFileSync(p));
-            a.expo.version='$V'.split('-')[0]; a.expo.android.versionCode=${{ github.run_number }} + 100;
+            a.expo.version=process.env.V.split('-')[0]; a.expo.android.versionCode=Number(process.env.GITHUB_RUN_NUMBER) + 100;
             fs.writeFileSync(p, JSON.stringify(a,null,2));"
-          echo "Version $V (versionCode $(( ${{ github.run_number }} + 100 )))"
+          echo "Version $V (versionCode $(( GITHUB_RUN_NUMBER + 100 )))"
 
       - run: npm ci --no-audit --no-fund
       - run: npx tsc --noEmit
@@ -82,13 +111,31 @@ jobs:
         env:
           EXPO_PUBLIC_API_URL: ${{ inputs.serveur || vars.BREMUS_SERVER_URL || 'https://bremus.online' }}
 
-      # APK : toujours signé avec la clé standard (la même à chaque build), pour que tes potes
-      # puissent mettre à jour par-dessus avec "adb install -r" sans jamais désinstaller.
+      # La même clé signe l'APK et l'AAB : les APK s'installent les uns par-dessus les autres.
+      - name: Clé de signature
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/bremus-upload.keystore"
+            echo "path=$RUNNER_TEMP/bremus-upload.keystore" >> "$GITHUB_OUTPUT"
+            echo "🔐 Clé trouvée : APK et AAB signés avec ta clé"
+          else
+            echo "::warning title=Clé absente::Pas d'AAB, et un APK qui ne s'installe pas par-dessus la 1.0.0 ou la 1.1.0. Ajoute les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS et ANDROID_KEY_PASSWORD (voir README, « Publier sur le Play Store »)."
+            echo "### ⚠️ Pas de fichier AAB" >> "$GITHUB_STEP_SUMMARY"
+            echo "Le Play Store refuse les fichiers signés avec la clé de debug. Crée ta clé avec \`scripts/creer-cle-android.sh\` et ajoute les 4 secrets (voir README)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Compilation de l'APK
         working-directory: mobile/android
         env:
           EXPO_PUBLIC_API_URL: ${{ inputs.serveur || vars.BREMUS_SERVER_URL || 'https://bremus.online' }}
           NODE_ENV: production
+          BREMUS_KEYSTORE: ${{ steps.key.outputs.path }}
+          BREMUS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BREMUS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          BREMUS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
       - name: Renommage de l'APK
@@ -103,22 +150,6 @@ jobs:
         with:
           name: ${{ steps.apk.outputs.file }}
           path: ${{ steps.apk.outputs.file }}
-
-      # AAB (Android App Bundle) : le format exigé par le Google Play Store, signé avec TA clé d'importation.
-      - name: Clé d'importation Play Store
-        id: key
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/bremus-upload.keystore"
-            echo "path=$RUNNER_TEMP/bremus-upload.keystore" >> "$GITHUB_OUTPUT"
-            echo "🔐 Clé d'importation trouvée : l'AAB va être compilé"
-          else
-            echo "::warning title=Pas d'AAB::Ajoute les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS et ANDROID_KEY_PASSWORD (voir README, « Publier sur le Play Store ») pour obtenir le fichier .aab."
-            echo "### ⚠️ Pas de fichier AAB" >> "$GITHUB_STEP_SUMMARY"
-            echo "Le Play Store refuse les fichiers signés avec la clé de debug. Crée ta clé avec \`scripts/creer-cle-android.sh\` et ajoute les 4 secrets (voir README)." >> "$GITHUB_STEP_SUMMARY"
-          fi
 
       - name: Compilation de l'AAB (Play Store)
         if: steps.key.outputs.path != ''
@@ -176,6 +207,8 @@ jobs:
           **Sans PC** : télécharge l'APK depuis ton téléphone, ouvre-le et autorise « Installer des applis inconnues ».
 
           Une mise à jour s'installe par-dessus l'ancienne version (tes réglages sont gardés).
+          Message « INSTALL_FAILED_UPDATE_INCOMPATIBLE » ou « Appli non installée » : désinstalle d'abord l'ancienne
+          version (signature différente). Ton compte est sur le serveur, rien n'est perdu.
 
           ℹ️ Le fichier **.aab** (s'il est présent) ne s'installe pas sur un téléphone : il sert uniquement
           à publier l'application sur la Google Play Console.

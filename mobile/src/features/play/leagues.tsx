@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { LeagueEmblem } from '../../components/LeagueEmblem';
 import { Button, Card, ErrorText, FadeIn, Input, P, Row, Segmented } from '../../components/ui';
-import { api } from '../../lib/api';
+import { api, PERSONAL_KEYS } from '../../lib/api';
 import { STATUS_LABEL } from '../../lib/rules';
 import { useSession } from '../../lib/session';
 import { colors, fonts, fs, spacing } from '../../lib/theme';
@@ -13,7 +13,7 @@ import type { League } from '../../lib/types';
 import { useApi } from '../../lib/useApi';
 import { plural } from './common';
 
-const LAST_TEAM = 'bremus.teamName';
+const LAST_TEAM = PERSONAL_KEYS.teamName;
 
 /** Nom d'équipe : le dernier utilisé, sinon « Les Copains de … ». */
 export function useTeamName() {

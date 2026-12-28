@@ -23,6 +23,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getServerUrl } from '../lib/api';
 import { alpha, colors, fonts, glass, radius, shade, spacing, useDisplaySettings } from '../lib/theme';
+import { typo } from '../lib/typo';
 
 /** Routes affichées avec la barre d'onglets flottante. */
 export const TAB_ROUTES = ['/', '/jouer', '/bar', '/messages', '/potes'];
@@ -285,7 +286,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
     <View style={styles.errorBox} accessibilityRole="alert">
-      <Text style={styles.errorText}>{children}</Text>
+      <Text style={styles.errorText}>{typeof children === 'string' ? typo(children) : children}</Text>
     </View>
   );
 }

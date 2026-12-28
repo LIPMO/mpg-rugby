@@ -23,40 +23,48 @@ Le rugby entre potes : mercato à l'aveugle, duels 1 contre 1, chambrage.
 ```
 Mon Brémus, c'est le rugby du championnat de France entre copains, esprit club et troisième mi-temps.
 
-Monte ta ligue privée (jusqu'à 8 managers), recrute tes joueurs au mercato, compose ton XV chaque journée et affronte un pote en duel. Les notes des vrais matchs du week-end décident du vainqueur.
+Monte ta ligue privée (jusqu'à 8 équipes), recrute tes joueurs au mercato, compose ton XV et affronte un pote à chaque journée. Les vrais matchs du week-end décident du vainqueur, sans rien à saisir : scores, notes et classement arrivent tout seuls.
+
+⚡ JOUE TOUT DE SUITE, MÊME SEUL
+La partie express crée une ligue complète contre des bots en dix secondes. Tes potes arrivent plus tard ? Avec le code d'invitation, chacun prend la place d'un bot, même en pleine saison.
 
 🔨 MERCATO À L'AVEUGLE
-Enchères secrètes sur les vrais joueurs du championnat. Chaque joueur n'appartient qu'à un seul manager de la ligue : à la clôture du tour, la plus grosse offre l'emporte. Coups de poker garantis. Échanges entre managers, liste de souhaits, comparateur de joueurs, historique des transferts.
+Enchères secrètes sur les vrais joueurs du championnat. Un joueur n'appartient qu'à une seule équipe de la ligue : à la clôture du tour, la plus grosse offre l'emporte. Échanges entre managers (même les bots négocient), liste de souhaits, comparateur de joueurs, historique des transferts.
 
-🏉 COMPOSE TON XV SUR LE TERRAIN
-Place tes 15 titulaires poste par poste sur le terrain, prépare ton banc et choisis ta carte bonus. Compos enregistrées, vérification avant validation, conseils et face-à-face avec ton adversaire.
+🏉 TON XV SUR LE TERRAIN
+Place tes 15 titulaires poste par poste sur la pelouse, prépare ton banc et choisis ta carte bonus. Compo automatique, compos enregistrées et conseils avant de valider.
 
 ⚔️ DUELS 1 CONTRE 1
-Championnat aller-retour entre les managers de ta ligue, comme au vrai rugby : victoire 4 points, nul 2, bonus offensif et bonus défensif.
+Un championnat entre les managers de ta ligue, comme au vrai rugby : victoire 4 points, nul 2, bonus offensif et bonus défensif. Suis ton duel en direct pendant les matchs.
 
 ✨ DES RÈGLES QUI RESPECTENT LE RUGBY
 • Essais virtuels : un joueur très bien noté qui domine la ligne adverse marque un essai, pour valoriser le travail des avants.
-• Remplacements automatiques : un titulaire absent ou à côté de son match est remplacé par un joueur du banc.
+• Remplacements automatiques : un titulaire absent ou à côté de son match laisse sa place à un joueur du banc.
 • 5 cartes bonus : La Chistera, Le Bus devant l'en-but, Le Carton Orange, Le Coaching de la 50e, La Troisième Mi-Temps.
 
-🍺 LE COMPTOIR
-Le fil de discussion de ta ligue : chambrage, réactions, sondages, écusson et devise de ton équipe, et 15 badges à débloquer.
+🔮 PRONOS ET JEUX DE COMPTOIR
+Annonce les scores du week-end pour la gloire, règle un duel express en une minute, passe des transformations, découpe le saucisson et réponds au quiz. Chaque semaine, un nouveau classement.
 
-📊 STATS ET PALMARÈS
-Équipe type de la journée, courbe du classement, records, meilleurs joueurs, palmarès des saisons.
+🍺 LE COMPTOIR ET LE BAR
+Le Comptoir est le fil de ta ligue : chambrage, réactions, sondages, écusson et devise de ton équipe. Le Bar réunit tous les joueurs. Ajoute tes potes et écris-leur en privé. Tu peux signaler un message ou bloquer quelqu'un à tout moment.
 
-🔔 Notifications pour ne jamais oublier ta compo ni la clôture du mercato.
+📊 TOUT LE CHAMPIONNAT
+Calendrier, résultats, classement, fiches des joueurs et des clubs, équipe type de la journée, records et palmarès de ta ligue.
+
+🔔 Des rappels pour ne jamais oublier ta compo ni la clôture du mercato.
 
 100 % GRATUIT, SANS ARGENT EN JEU
 Aucun achat, aucune publicité, aucun pari. Pas d'adresse e-mail demandée : un pseudo et un mot de passe suffisent. Tu peux supprimer ton compte à tout moment depuis l'application.
+
+Les notes des joueurs sont estimées par le jeu à partir des vrais scores et des vrais essais.
 
 Mon Brémus est un jeu indépendant : il n'est ni affilié, ni soutenu, ni approuvé par la Ligue Nationale de Rugby (LNR), la Fédération Française de Rugby (FFR) ou les clubs.
 ```
 
 **Icône** : `docs/play-store/icone-512.png` (512 × 512)
-**Image de présentation** : `docs/play-store/banniere-1024x500.png` (1024 × 500)
+**Image de présentation** : `docs/play-store/banniere-1024x500.jpg` (1024 × 500)
 **Captures d'écran du téléphone** : les 8 fichiers de `docs/play-store/captures/` (1080 × 1920), dans l'ordre 1 → 8.
-Tablettes : pas obligatoire, laisse vide.
+Tablettes, Chromebook, appareils pliables : pas obligatoire, laisse **complètement vide** (une section à moitié remplie bloque l'enregistrement).
 
 ---
 
@@ -84,7 +92,8 @@ Créer un compte n'exige aucune adresse e-mail. Vous pouvez aussi utiliser ce co
 Nom d'utilisateur : google-test
 Mot de passe : (celui que tu as choisi)
 Adresse du serveur (déjà pré-remplie dans l'appli) : https://bremus.online
-Le compte est déjà membre d'une ligue (onglets Classement, Compo, Mercato, Comptoir, Stats).
+Le compte est déjà membre d'une ligue (Accueil → la ligue : Classement, Compo, Mercato, Comptoir).
+Pour voir une partie complète depuis un nouveau compte : Accueil → « Partie express ».
 ```
 
 > Crée ce compte et cette ligue **avant** d'envoyer l'appli en examen (voir `docs/PUBLIER-PLAY-STORE.md`, étape 6).
@@ -96,7 +105,7 @@ Le compte est déjà membre d'une ligue (onglets Classement, Compo, Mercato, Com
 - Catégorie : **Jeu** (« Tous les autres types d'application » si demandé)
 - Violence, peur, sexualité, langage grossier, drogues : **Non**
 - Jeux d'argent simulés ou réels : **Non** (pas de mises, pas de gains, aucune monnaie réelle)
-- Les utilisateurs peuvent-ils interagir ou échanger du contenu ? **Oui** (messagerie privée de la ligue « Le Comptoir », modérée par l'administrateur)
+- Les utilisateurs peuvent-ils interagir ou échanger du contenu ? **Oui** (fil de la ligue « Le Comptoir », salon de tous les joueurs « Le Bar », messages privés entre amis ; filtre de mots, signalement, blocage et modération intégrés)
 - Partage de la position : **Non**
 - Achats numériques : **Non**
 → Résultat attendu : PEGI 3 / Tout public (Google peut ajouter la mention « Interactions entre utilisateurs »).
@@ -118,11 +127,12 @@ Types de données collectées (pour chacune : **collectée**, **non partagée**,
 |---|---|---|
 | Infos personnelles → **ID utilisateur** | nom d'utilisateur | obligatoire |
 | Infos personnelles → **Autres infos** | nom d'équipe, devise, écusson | facultatif |
-| Messages → **Autres messages dans l'appli** | messages du Comptoir | facultatif |
-| Activité dans l'appli → **Interactions avec l'appli** | enchères, compos, cartes, votes | obligatoire |
-| Activité dans l'appli → **Autre contenu généré par l'utilisateur** | réactions, sondages | facultatif |
+| Messages → **Autres messages dans l'appli** | messages du Comptoir, du Bar et messages privés | facultatif |
+| Activité dans l'appli → **Interactions avec l'appli** | enchères, compos, cartes, pronos, duels, scores aux jeux, votes | obligatoire |
+| Activité dans l'appli → **Autre contenu généré par l'utilisateur** | réactions, sondages, signalements | facultatif |
+| Infos et performances de l'appli → **Journaux de plantage** | message d'erreur, écran, version de l'appli, pseudo | obligatoire, finalité **Analyse** |
 
-Non collectées : position, contacts, photos, e-mail, numéro de téléphone, données financières, santé, identifiants publicitaires, journaux de plantage envoyés à un tiers. Les notifications sont **locales** (programmées sur le téléphone, aucun jeton envoyé à un serveur).
+Non collectées : position, contacts, photos, e-mail, numéro de téléphone, données financières, santé, identifiants publicitaires. Rien n'est envoyé à un tiers : tout reste sur ton serveur. Les notifications sont **locales** (programmées sur le téléphone, aucun jeton envoyé à un serveur).
 
 ### Applis d'actualités / gouvernementales / santé / financières
 **Non** à tout.
@@ -133,29 +143,18 @@ Non collectées : position, contacts, photos, e-mail, numéro de téléphone, do
 
 ---
 
-## Notes de version — 1.0.0 (versionCode 5)
+## Notes de version — 1.1.0 (versionCode 6)
+
+500 caractères max par langue.
 
 ```
 <fr-FR>
-Mon Brémus 1.0 : le Bar est ouvert !
-• Nouvelle interface façon verre, ambiance bar du club
-• Le Bar : chat de tous les joueurs, réponses et réactions
-• Potes : demandes d'amis, présence en ligne, messages privés
-• Profils, blocage, signalement et modération
-• Nouveau terrain de compo et accueil repensé
-• Mises à jour de l'appli automatiques, sans repasser par le Store
-</fr-FR>
-```
-
-## Notes de version — première version (0.4.0)
-
-```
-<fr-FR>
-Première version de Mon Brémus !
-• Ligues privées jusqu'à 8 potes, avec code ou QR code d'invitation
-• Mercato à l'aveugle : enchères secrètes sur les joueurs du Top 14
-• Compo sur le terrain, duels 1 contre 1 chaque journée
-• 5 cartes bonus, essais virtuels et remplacements automatiques
-• Le Comptoir pour chambrer, stats, palmarès et notifications
+Mon Brémus 1.1 : joue tout de suite !
+• Partie express : une ligue complète contre des bots en 10 secondes
+• Vrais joueurs, vrai calendrier et vrais scores, à jour tout seuls
+• Pronos, duels express et jeux de comptoir
+• Ton duel en direct pendant les matchs
+• Championnat : résultats, classement, fiches des clubs et des joueurs
+• Échanges : même les bots négocient
 </fr-FR>
 ```

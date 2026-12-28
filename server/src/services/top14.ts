@@ -16,6 +16,7 @@ function matchView(m: RealMatchRow) {
     id: m.id, gameweek: m.gameweek, kickoff: m.kickoff, status: m.status,
     home: { club: m.home, colors: colorsOf(m.home), score: m.home_score, tries: m.home_tries },
     away: { club: m.away, colors: colorsOf(m.away), score: m.away_score, tries: m.away_tries },
+    provisional: m.status === 'scheduled' && !!m.provisional,
     ratings: m.stats_source === 'feuille' ? 'composition réelle' : m.stats_source ? 'estimées' : null,
   };
 }

@@ -5,6 +5,7 @@ import { HttpError } from '../errors.ts';
 import { politeFetch, wikiPhotos } from '../top14/sources.ts';
 import { ADMIN, journal, type JournalActor } from './journal.ts';
 import { commonsInfo, downloadImage, lookupWikidata, savePhoto } from './photos.ts';
+import { plural } from '../text.ts';
 
 export const photosAutoEnabled = () => process.env.WIKIMEDIA_AUTO !== '0' && !process.env.NODE_TEST_CONTEXT;
 
@@ -116,7 +117,7 @@ async function runFill(db: Db, players: Target[], auto: boolean) {
     fill.finishedAt = new Date().toISOString();
     if (!auto || fill.found) {
       journal(db, {
-        type: 'joueurs', actor: auto ? AUTO : ADMIN, action: fill.cancel ? 'Remplissage des photos interrompu' : 'Remplissage des photos terminé', target: `${fill.done}/${fill.total} joueur(s)`,
+        type: 'joueurs', actor: auto ? AUTO : ADMIN, action: fill.cancel ? 'Remplissage des photos interrompu' : 'Remplissage des photos terminé', target: `${fill.done}/${plural(fill.total, 'joueur')}`,
         details: { trouvées: fill.found, introuvables: fill.none, ambiguës: fill.ambiguous, erreurs: fill.errors },
       });
     }

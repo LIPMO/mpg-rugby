@@ -39,6 +39,7 @@ import {
 } from '../services/adminConsole.ts';
 import { autoPhotoInBackground } from '../services/photoFill.ts';
 import type { RouteModule } from './context.ts';
+import { plural } from '../text.ts';
 
 const publicDir = resolve(new URL('../../public', import.meta.url).pathname);
 
@@ -97,7 +98,7 @@ function sanitizeBody(body: unknown) {
   for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
     if (/password/i.test(k)) continue;
     if (k === 'image' && typeof v === 'string') out.image = `${Math.round((v.length * 3) / 4 / 1024)} Ko`;
-    else if (k === 'csv' && typeof v === 'string') out.csv = `${v.split(/\r?\n/).filter((l) => l.trim()).length - 1} ligne(s)`;
+    else if (k === 'csv' && typeof v === 'string') out.csv = plural(v.split(/\r?\n/).filter((l) => l.trim()).length - 1, 'ligne');
     else out[k] = typeof v === 'string' && v.length > 200 ? `${v.slice(0, 200)}…` : v;
   }
   return Object.keys(out).length ? out : undefined;

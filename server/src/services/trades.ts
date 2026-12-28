@@ -1,9 +1,10 @@
 // Échanges entre managers : joueurs contre joueurs, avec une somme d'argent facultative dans un sens.
 // L'échange est proposé, puis accepté / refusé par le destinataire ou annulé par le proposeur.
-// À l'acceptation, tout est revérifié puis transféré dans une transaction.
+// À l'acceptation, tout est revérifié puis transféré dans une transaction. Un bot répond tout de suite.
 import { all, type Db, get, run, tx } from '../db.ts';
 import { badRequest, forbidden, notFound } from '../errors.ts';
-import { RULES } from '../rules/constants.ts';
+import { type Position, POSITION_LABELS, RULES } from '../rules/constants.ts';
+import { SQUAD } from './draft.ts';
 import { postSystem } from './feed.ts';
 import { type MemberRow, nowIso, requireMembership } from './leagues.ts';
 import { parseSlots } from './lineups.ts';
@@ -12,6 +13,8 @@ import { logTransfer } from './transfers.ts';
 
 export const MAX_PLAYERS_PER_SIDE = 10;
 export const MAX_PENDING_SENT = 20;
+/** Échanges qu'un bot accepte de conclure avec le même manager en 7 jours. */
+export const BOT_TRADES_PER_WEEK = 2;
 
 export type TradeStatus = 'pending' | 'accepted' | 'refused' | 'cancelled' | 'expired';
 
@@ -91,6 +94,46 @@ function tradePlayers(db: Db, tradeId: number) {
   return all<{ player_id: number; from_member_id: number }>(db, 'SELECT player_id, from_member_id FROM trade_offer_players WHERE trade_id = ?', [tradeId]);
 }
 
+interface TradedPlayer {
+  position: Position;
+  price: number;
+  last_name: string;
+  unavailable: number;
+}
+
+/** Valeur d'un lot : le meilleur joueur compte plein, les suivants de moins en moins (trois remplaçants ne font pas une star). */
+const lotValue = (values: number[]) => [...values].sort((a, b) => b - a).reduce((sum, v, i) => sum + v * ([1, 0.65, 0.45, 0.3][i] ?? 0.2), 0);
+
+/** Ce que répond un bot : il veut y gagner un peu, sans se dégarnir à un poste. */
+function botAnswer(db: Db, manager: MemberRow, bot: MemberRow, given: number[], received: number[], cash: number): { ok: boolean; reply: string } {
+  const deals = get<{ n: number }>(
+    db,
+    "SELECT COUNT(*) AS n FROM trade_offers WHERE from_member_id = ? AND to_member_id = ? AND status = 'accepted' AND resolved_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-7 days')",
+    [manager.id, bot.id],
+  )!.n;
+  if (deals >= BOT_TRADES_PER_WEEK) return { ok: false, reply: 'On a déjà fait affaire cette semaine, laisse-moi souffler. Repasse dans quelques jours.' };
+  const load = (ids: number[]) =>
+    ids.length ? all<TradedPlayer>(db, `SELECT position, price, last_name, unavailable FROM real_players WHERE id IN (${ids.map(() => '?').join(',')})`, ids) : [];
+  const out = load(given);
+  const into = load(received);
+  const squad = new Map(
+    all<{ position: Position; n: number }>(db, 'SELECT p.position, COUNT(*) AS n FROM league_rosters r JOIN real_players p ON p.id = r.player_id WHERE r.member_id = ? GROUP BY p.position', [bot.id]).map((r) => [r.position, r.n]),
+  );
+  const at = (list: TradedPlayer[], position: Position) => list.filter((p) => p.position === position).length;
+  const after = (position: Position) => (squad.get(position) ?? 0) - at(out, position) + at(into, position);
+  for (const { position } of out) {
+    if (after(position) < SQUAD[position].starters) return { ok: false, reply: `Impossible, je n’aurais plus assez de monde au poste suivant : ${POSITION_LABELS[position].toLowerCase()}.` };
+  }
+  // Un blessé, ou un joueur de trop à son poste, l'intéresse moins.
+  const wanted = into.map((p) => p.price * (p.unavailable ? 0.4 : 1) * (after(p.position) > SQUAD[p.position].starters + SQUAD[p.position].bench + 1 ? 0.6 : 1));
+  const balance = lotValue(wanted) + (cash > 0 ? cash * 0.9 : cash) - lotValue(out.map((p) => p.price)) * 1.05;
+  if (balance >= 0) return { ok: true, reply: 'Topé là ! Au plaisir de refaire affaire.' };
+  const missing = Math.ceil(-balance / 0.9);
+  const best = out.sort((a, b) => b.price - a.price)[0];
+  if (cash >= 0 && missing <= 40) return { ok: false, reply: `On n’est pas loin… Ajoute environ ${missing} de budget et on tope.` };
+  return { ok: false, reply: best ? `${best.last_name} vaut bien mieux que ça. Fais un effort !` : 'Trop cher pour moi. Baisse ton prix !' };
+}
+
 export function proposeTrade(db: Db, userId: number, leagueId: number, p: TradeProposal) {
   return tx(db, () => {
     const { league, member } = requireMembership(db, userId, leagueId);
@@ -98,7 +141,8 @@ export function proposeTrade(db: Db, userId: number, leagueId: number, p: TradeP
     if (p.toMemberId === member.id) throw badRequest('Tu ne peux pas échanger avec toi-même 😅');
     const to = get<MemberRow>(db, 'SELECT * FROM league_members WHERE id = ? AND league_id = ?', [p.toMemberId, leagueId]);
     if (!to) throw notFound('Équipe introuvable dans cette ligue');
-    if (to.user_id === null) throw badRequest("Ce manager a quitté le jeu : impossible de lui proposer un échange");
+    const bot = to.user_id === null;
+    if (bot && roundInProgress(db, leagueId)) throw badRequest('Impossible pendant une journée en cours : attends son calcul');
     const offered = [...new Set(p.offeredPlayerIds)];
     const requested = [...new Set(p.requestedPlayerIds)];
     if (offered.length !== p.offeredPlayerIds.length || requested.length !== p.requestedPlayerIds.length) throw badRequest('Un joueur apparaît deux fois');
@@ -122,6 +166,12 @@ export function proposeTrade(db: Db, userId: number, leagueId: number, p: TradeP
     ]).lastId;
     for (const pl of players) {
       run(db, 'INSERT INTO trade_offer_players (trade_id, player_id, from_member_id) VALUES (?, ?, ?)', [tradeId, pl.player_id, pl.from_member_id]);
+    }
+    if (bot) {
+      const { ok, reply } = botAnswer(db, member, to, requested, offered, p.cash);
+      if (ok) conclude(db, get<TradeRow>(db, 'SELECT * FROM trade_offers WHERE id = ?', [tradeId])!, member, to, players);
+      else run(db, "UPDATE trade_offers SET status = 'refused', resolved_at = ? WHERE id = ?", [nowIso(), tradeId]);
+      return { ...getTrade(db, leagueId, tradeId, member.id), reply };
     }
     notifyMember(db, to.id, {
       leagueId,
@@ -179,36 +229,7 @@ export function respondTrade(db: Db, userId: number, leagueId: number, tradeId: 
     const players = tradePlayers(db, t.id);
     const err = checkTrade(db, leagueId, league.mercato_round, from, to, players, t.cash);
     if (err) throw badRequest(`Échange impossible : ${err}`);
-
-    for (const p of players) {
-      const dest = p.from_member_id === from.id ? to.id : from.id;
-      // Le prix payé à l'origine suit le joueur (il sert au remboursement en cas de libération).
-      run(db, 'UPDATE league_rosters SET member_id = ?, acquired_at = ? WHERE league_id = ? AND player_id = ?', [dest, nowIso(), leagueId, p.player_id]);
-      logTransfer(db, { leagueId, kind: 'trade', playerId: p.player_id, fromMemberId: p.from_member_id, toMemberId: dest, tradeId: t.id });
-    }
-    if (t.cash !== 0) {
-      const payer = t.cash > 0 ? from.id : to.id;
-      const payee = t.cash > 0 ? to.id : from.id;
-      const amount = Math.abs(t.cash);
-      run(db, 'UPDATE league_members SET budget_remaining = budget_remaining - ? WHERE id = ?', [amount, payer]);
-      run(db, 'UPDATE league_members SET budget_remaining = budget_remaining + ? WHERE id = ?', [amount, payee]);
-      logTransfer(db, { leagueId, kind: 'trade', fromMemberId: payer, toMemberId: payee, amount, tradeId: t.id });
-    }
-    removeFromOpenLineups(db, [from.id, to.id], players.map((p) => p.player_id));
-    run(db, "UPDATE trade_offers SET status = 'accepted', resolved_at = ? WHERE id = ?", [nowIso(), t.id]);
-    // Les autres offres en attente qui portent sur ces joueurs deviennent caduques.
-    const ids = players.map((p) => p.player_id);
-    if (ids.length) {
-      run(
-        db,
-        `UPDATE trade_offers SET status = 'expired', resolved_at = ?
-          WHERE league_id = ? AND status = 'pending' AND id <> ?
-            AND id IN (SELECT trade_id FROM trade_offer_players WHERE player_id IN (${ids.map(() => '?').join(',')}))`,
-        [nowIso(), leagueId, t.id, ...ids],
-      );
-    }
-
-    postSystem(db, leagueId, tradeAnnouncement(db, from, to, players, t.cash));
+    conclude(db, t, from, to, players);
     notifyMember(db, from.id, {
       leagueId,
       kind: 'trade_accepted',
@@ -218,6 +239,39 @@ export function respondTrade(db: Db, userId: number, leagueId: number, tradeId: 
     });
     return getTrade(db, leagueId, t.id, member.id);
   });
+}
+
+/** Fait passer les joueurs et l'argent d'une équipe à l'autre (échange déjà vérifié). */
+function conclude(db: Db, t: TradeRow, from: MemberRow, to: MemberRow, players: { player_id: number; from_member_id: number }[]) {
+  const leagueId = t.league_id;
+  for (const p of players) {
+    const dest = p.from_member_id === from.id ? to.id : from.id;
+    // Le prix payé à l'origine suit le joueur (il sert au remboursement en cas de libération).
+    run(db, 'UPDATE league_rosters SET member_id = ?, acquired_at = ? WHERE league_id = ? AND player_id = ?', [dest, nowIso(), leagueId, p.player_id]);
+    logTransfer(db, { leagueId, kind: 'trade', playerId: p.player_id, fromMemberId: p.from_member_id, toMemberId: dest, tradeId: t.id });
+  }
+  if (t.cash !== 0) {
+    const payer = t.cash > 0 ? from.id : to.id;
+    const payee = t.cash > 0 ? to.id : from.id;
+    const amount = Math.abs(t.cash);
+    run(db, 'UPDATE league_members SET budget_remaining = budget_remaining - ? WHERE id = ?', [amount, payer]);
+    run(db, 'UPDATE league_members SET budget_remaining = budget_remaining + ? WHERE id = ?', [amount, payee]);
+    logTransfer(db, { leagueId, kind: 'trade', fromMemberId: payer, toMemberId: payee, amount, tradeId: t.id });
+  }
+  const ids = players.map((p) => p.player_id);
+  removeFromOpenLineups(db, [from.id, to.id], ids);
+  run(db, "UPDATE trade_offers SET status = 'accepted', resolved_at = ? WHERE id = ?", [nowIso(), t.id]);
+  // Les autres offres en attente qui portent sur ces joueurs deviennent caduques.
+  if (ids.length) {
+    run(
+      db,
+      `UPDATE trade_offers SET status = 'expired', resolved_at = ?
+        WHERE league_id = ? AND status = 'pending' AND id <> ?
+          AND id IN (SELECT trade_id FROM trade_offer_players WHERE player_id IN (${ids.map(() => '?').join(',')}))`,
+      [nowIso(), leagueId, t.id, ...ids],
+    );
+  }
+  postSystem(db, leagueId, tradeAnnouncement(db, from, to, players, t.cash));
 }
 
 function tradeAnnouncement(db: Db, from: MemberRow, to: MemberRow, players: { player_id: number; from_member_id: number }[], cash: number) {

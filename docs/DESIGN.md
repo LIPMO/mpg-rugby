@@ -22,7 +22,7 @@ Ambiance : le bar du club après le match. Bois sombre, lumière ambrée, planch
 | danger | `#ef4444` | erreurs |
 
 ## Matière
-- Panneau verre : fond `glass`, `backdrop-filter: blur(24px) saturate(160%)`, bordure 1px `glassBorder`, rayon 22px, ombre `0 10px 40px rgba(0,0,0,.35)`, liseré lumineux en haut (`inset 0 1px 0 rgba(255,255,255,.08)`).
+- Panneau verre : fond `glass`, `backdrop-filter: blur(14px) saturate(160%)`, bordure 1px `glassBorder`, rayon 22px, ombre `0 10px 40px rgba(0,0,0,.35)`, liseré lumineux en haut (`inset 0 1px 0 rgba(255,255,255,.08)`).
 - Rayons : 12 (petit), 18 (moyen), 22 (carte), 999 (pilule).
 - Boutons : pilule ; primaire = dégradé `#ffcf7a` → `#f5a524`, texte `#2a1607` ; secondaire = verre ; danger = `saucisson`.
 - Police : pile système Apple (`-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif`), titres 700–800 serrés (`letter-spacing: -0.02em`).

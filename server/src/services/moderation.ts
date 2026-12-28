@@ -5,6 +5,7 @@ import { deleteChatMessage, userStats } from './community.ts';
 import { notifyUser } from './notifications.ts';
 import { effectivePermissions, explicitPermissions, mutedUntil, roleOf } from './roles.ts';
 import type { UserRow } from './users.ts';
+import { plural } from '../text.ts';
 
 export function targetUser(db: Db, id: number) {
   const u = get<UserRow>(db, 'SELECT * FROM users WHERE id = ?', [id]);
@@ -35,7 +36,7 @@ export function unmuteUser(db: Db, userId: number) {
 export function formatDuration(minutes: number) {
   if (minutes < 60) return `${minutes} min`;
   if (minutes < 60 * 24) return `${Math.round(minutes / 60)} h`;
-  return `${Math.round(minutes / 60 / 24)} jour(s)`;
+  return plural(Math.round(minutes / 60 / 24), 'jour');
 }
 
 export function listReports(db: Db, status: 'open' | 'resolved' | 'dismissed' | 'all' = 'open', limit = 100) {

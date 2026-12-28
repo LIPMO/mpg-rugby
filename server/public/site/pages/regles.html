@@ -7,9 +7,9 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
   "@context": "https://schema.org",
   "@type": "Article",
   "headline": "Règles du jeu Mon Brémus",
-  "description": "Règles complètes de Mon Brémus : ligue privée, mercato à l'aveugle, composition du XV, barème des points, essais virtuels, remplacements automatiques, classement, bonus et cartes bonus.",
+  "description": "Règles complètes de Mon Brémus : ligue privée, bots, mercato à l'aveugle, composition du XV, barème des points, essais virtuels, remplacements automatiques, classement, cartes bonus, duels express et pronos.",
   "url": "{{SITE_URL}}/regles",
-  "image": "{{SITE_URL}}/site/img/partage.png",
+  "image": "{{SITE_URL}}/site/img/partage.jpg",
   "inLanguage": "fr",
   "isAccessibleForFree": true,
   "isPartOf": { "@type": "WebSite", "name": "Mon Brémus", "url": "{{SITE_URL}}/" },
@@ -42,17 +42,18 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
         <li><a href="#classement">Le classement</a></li>
         <li><a href="#cartes">Les cartes bonus</a></li>
         <li><a href="#saison">La saison</a></li>
+        <li><a href="#tout-de-suite">Jouer tout de suite</a></li>
       </ol>
     </nav>
 
     <article class="prose">
       <h2 id="en-bref">1. L'essentiel en 1 minute</h2>
       <ol class="etapes">
-        <li><strong>Monte ta ligue</strong> privée avec tes potes (jusqu'à 8 managers) grâce à un code d'invitation.</li>
+        <li><strong>Monte ta ligue</strong> privée avec tes potes (jusqu'à 8 équipes) grâce à un code d'invitation. Il manque du monde ? Des bots complètent le tableau.</li>
         <li><strong>Recrute</strong> de vrais joueurs du Top 14 au mercato à l'aveugle : enchères secrètes, budget de 500, un joueur n'appartient qu'à un seul manager.</li>
         <li><strong>Aligne ton XV</strong> et 8 remplaçants avant le premier coup d'envoi de chaque journée, et joue une carte bonus si tu veux.</li>
-        <li><strong>Affronte un pote</strong> en 1 contre 1 : les vraies stats (essais, coups de pied) et les notes de tes joueurs décident du score.</li>
-        <li><strong>Grimpe au classement</strong> d'un championnat aller-retour, bonus compris. Le premier soulève le Brémus.</li>
+        <li><strong>Affronte un pote</strong> en 1 contre 1 : les vrais scores du Top 14 donnent les essais, les coups de pied et les notes de tes joueurs, qui décident du match.</li>
+        <li><strong>Grimpe au classement</strong>, bonus compris. Le premier à la fin de la saison soulève le Brémus.</li>
       </ol>
       <div class="encadre encadre-vert">
         <p>Mon Brémus est <strong>gratuit</strong> : pas d'argent réel, pas de pari, pas d'achat intégré. Le « budget » et les « enchères » sont des points de jeu, rien de plus.</p>
@@ -62,20 +63,25 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
       <ul>
         <li>Une ligue est <strong>privée</strong>. Celui qui la crée en devient le <strong>président</strong> et choisit le nom de la ligue (3 à 40 caractères) et celui de son équipe (2 à 40 caractères).</li>
         <li>La ligue reçoit un <strong>code d'invitation</strong> de 6 caractères (lettres et chiffres, sans les caractères qu'on confond comme O/0 ou I/1). Tes potes le saisissent dans l'appli pour rejoindre la ligue avec leur propre nom d'équipe.</li>
-        <li>Une ligue accueille <strong>jusqu'à 8 managers</strong>. On ne peut la rejoindre que <strong>pendant la phase de mercato</strong>, avant le lancement de la saison.</li>
-        <li>Pour lancer la saison, il faut un <strong>nombre pair</strong> de managers : 2, 4, 6 ou 8.</li>
+        <li>Une ligue accueille <strong>jusqu'à 8 équipes</strong>. On la rejoint pendant le mercato. Une fois la saison lancée, on peut encore y entrer en prenant la place d'un <a href="#bots">bot</a>.</li>
+        <li>Pour que chacun ait un adversaire, il faut un <strong>nombre pair</strong> d'équipes : 2, 4, 6 ou 8. S'il en manque une au lancement, un bot complète le tableau.</li>
+        <li>Le président peut <strong>ouvrir</strong> sa ligue : elle apparaît alors dans la liste des ligues ouvertes, et tout joueur du serveur peut la rejoindre sans code tant qu'il reste une place.</li>
       </ul>
+      <h3 id="bots">Les bots</h3>
+      <p>Un bot est une équipe tenue par le jeu : il enchérit au mercato, compose son XV et joue ses cartes comme les autres. Un pote qui arrive, même en pleine saison, <strong>prend la place d'un bot</strong> avec ses joueurs et ses points. Et si un manager quitte la ligue en cours de saison, un bot reprend son équipe : le classement reste juste.</p>
       <h3>Le rôle du président</h3>
-      <p>Le président a trois boutons que les autres n'ont pas :</p>
+      <p>Le président a quelques boutons que les autres n'ont pas :</p>
       <ul>
-        <li><strong>Clôturer un tour de mercato</strong> (résoudre les enchères) ;</li>
+        <li><strong>Clôturer un tour de mercato</strong>, ou <strong>régler l'horloge</strong> pour que les tours se clôturent tout seuls ;</li>
+        <li><strong>Ajouter ou retirer des bots</strong>, et lancer la <a href="#draft-express">draft express</a> ;</li>
+        <li><strong>Ouvrir ou fermer</strong> la ligue aux autres joueurs du serveur ;</li>
         <li><strong>Lancer la saison</strong> (le calendrier est alors généré) ;</li>
         <li><strong>Calculer une journée</strong> pour sa ligue, depuis l'onglet Classement, sans attendre le calcul automatique (possible dès que le dernier match du Top 14 est terminé).</li>
       </ul>
-      <p>Si le président supprime son compte, la présidence passe automatiquement au manager arrivé le plus tôt dans la ligue.</p>
+      <p>Si le président quitte la ligue ou supprime son compte, la présidence passe automatiquement au manager arrivé le plus tôt.</p>
 
       <h2 id="mercato">3. Le mercato à l'aveugle</h2>
-      <p>Pas de draft, pas de liste d'attente : chacun enchérit en secret, et c'est la plus grosse offre qui emporte le joueur.</p>
+      <p>Chacun enchérit en secret, et c'est la plus grosse offre qui emporte le joueur.</p>
 
       <h3>Le budget</h3>
       <p>Chaque manager démarre avec un <strong>budget de 500</strong>. Chaque joueur réel a un <strong>prix</strong> (sa cote), calculé d'après ses sélections, son âge, ses essais et ses points de la saison : c'est l'<strong>enchère minimum</strong> pour ce joueur. Le budget qui te reste après un tour est conservé pour les tours suivants.</p>
@@ -93,7 +99,7 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
       </div>
 
       <h3>La résolution d'un tour</h3>
-      <p>Quand le président clique sur « Clôturer le tour », le serveur prend <strong>toutes les enchères du tour</strong>, de la plus grosse à la plus petite, et les traite une par une :</p>
+      <p>Quand le président clôture le tour, ou quand l'horloge arrive à zéro, le serveur prend <strong>toutes les enchères du tour</strong>, de la plus grosse à la plus petite, et les traite une par une :</p>
       <ol>
         <li>Si le joueur est encore libre, que le manager a assez de budget et que son effectif n'est pas plein (moins de 25 joueurs), l'enchère est <strong>gagnée</strong> : le joueur rejoint son effectif et le manager paie <strong>exactement le montant de son enchère</strong>.</li>
         <li>Sinon, l'enchère est <strong>perdue</strong> et ne coûte rien. Si c'était la meilleure offre sur ce joueur (par exemple parce que l'effectif de son auteur est plein), c'est l'enchère suivante sur ce même joueur qui a sa chance.</li>
@@ -107,7 +113,14 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
       <p>Dans une ligue, un joueur réel n'appartient qu'à <strong>un seul manager</strong>. Le même joueur peut en revanche être dans ton équipe dans une ligue et chez quelqu'un d'autre dans une autre ligue.</p>
 
       <h3>Combien de tours ?</h3>
-      <p>Autant que le président le souhaite. Le mercato <strong>reste ouvert pendant la saison</strong> : tu peux continuer à enchérir sur les joueurs libres, et le président continue de clôturer des tours. Au lancement de la saison, les enchères encore en attente sont annulées. Le mercato ferme quand la saison est terminée.</p>
+      <p>Autant que le président le souhaite : il clôture chaque tour à la main, ou règle l'horloge sur 1, 6, 12, 24 ou 48 heures. Le mercato <strong>reste ouvert pendant la saison</strong> : tu peux continuer à enchérir sur les joueurs libres. Au lancement de la saison, les enchères encore en attente sont annulées. Le mercato ferme quand la saison est terminée.</p>
+
+      <h3 id="draft-express">Pressé ? La draft express</h3>
+      <p>Avant le lancement de la saison, le président peut compléter tous les effectifs d'un coup : le jeu tire au sort des joueurs libres, poste par poste, dans le budget de chacun. Les joueurs déjà gagnés aux enchères restent à leur équipe.</p>
+
+      <h3>Les échanges</h3>
+      <p>Tu peux proposer un échange à un autre manager : jusqu'à 10 joueurs de chaque côté, avec ou sans budget en plus. Il accepte ou refuse, et l'échange se fait aussitôt.</p>
+      <p>Avec un <a href="#bots">bot</a>, la réponse est immédiate. Il signe s'il y gagne un peu, dit combien il manque quand l'offre est presque bonne, et ne se laisse jamais déshabiller un poste. Compte <strong>2 échanges par semaine</strong> au maximum avec le même bot, et jamais pendant une journée en cours.</p>
 
       <h2 id="effectif">4. Ton effectif</h2>
       <ul>
@@ -151,7 +164,7 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
       <h3>La date limite</h3>
       <p>Tu peux enregistrer et modifier ta compo (et ta carte bonus) jusqu'au <strong>premier coup d'envoi de la journée</strong>, celui du vrai calendrier du Top 14. À cette heure-là, tout est verrouillé, et les compos et cartes des deux adversaires sont dévoilées. Tu peux préparer à l'avance la compo de n'importe quelle journée à venir de ta ligue.</p>
       <div class="encadre encadre-or">
-        <p><strong>Tu as oublié ta compo ?</strong> Pas de panique : c'est ta <strong>dernière compo enregistrée</strong> (celle d'une journée précédente) qui est reprise, <strong>sans la carte bonus</strong>. Si tu n'as jamais enregistré de compo, ton équipe joue… à vide.</p>
+        <p><strong>Tu as oublié ta compo ?</strong> Pas de panique : c'est ta <strong>dernière compo enregistrée</strong> (celle d'une journée précédente) qui est reprise, <strong>sans la carte bonus</strong>, et les trous sont comblés avec tes joueurs disponibles. Si tu n'as jamais enregistré de compo, le jeu en fait une avec ton effectif.</p>
       </div>
       <p>Un numéro de titulaire laissé vide est traité comme un titulaire absent : un remplaçant peut prendre la place (voir <a href="#remplacements">remplacements</a>).</p>
 
@@ -326,26 +339,50 @@ description: Toutes les règles de Mon Brémus : mercato à l'aveugle, compo du 
 
       <h2 id="saison">13. La saison</h2>
       <h3>Le calendrier</h3>
-      <p>Quand le président lance la saison (avec 2, 4, 6 ou 8 managers), le serveur génère un <strong>championnat aller-retour</strong> : chaque équipe affronte chaque autre équipe deux fois, une fois à domicile et une fois à l'extérieur. Chaque équipe joue un match à chaque journée.</p>
+      <p>Quand le président lance la saison, le serveur génère le <strong>calendrier des duels</strong> : chaque équipe joue un match à chaque journée et affronte toutes les autres, une fois par tour. D'un tour à l'autre, on inverse domicile et extérieur. La saison compte autant de tours complets que possible, dans la limite de 14 journées. Le président peut aussi choisir une <strong>saison courte</strong>.</p>
       <div class="tableau-defile">
         <table class="tableau">
           <thead>
-            <tr><th scope="col">Managers</th><th scope="col">Journées aller</th><th scope="col">Journées retour</th><th scope="col">Total</th></tr>
+            <tr><th scope="col">Équipes</th><th scope="col">Journées par tour</th><th scope="col">Saison normale</th><th scope="col">Saison courte</th></tr>
           </thead>
           <tbody>
-            <tr><td>2</td><td>1</td><td>1</td><td>2</td></tr>
-            <tr><td>4</td><td>3</td><td>3</td><td>6</td></tr>
-            <tr><td>6</td><td>5</td><td>5</td><td>10</td></tr>
-            <tr><td>8</td><td>7</td><td>7</td><td>14</td></tr>
+            <tr><td>2</td><td>1</td><td>14 journées</td><td>2 journées</td></tr>
+            <tr><td>4</td><td>3</td><td>12 journées</td><td>3 journées</td></tr>
+            <tr><td>6</td><td>5</td><td>10 journées</td><td>5 journées</td></tr>
+            <tr><td>8</td><td>7</td><td>14 journées</td><td>7 journées</td></tr>
           </tbody>
         </table>
       </div>
-      <p>La phase retour reprend les mêmes affiches que l'aller, dans le même ordre, en inversant domicile et extérieur.</p>
+      <p>S'il reste moins de journées de Top 14 à jouer, le jeu raccourcit la saison pour qu'elle se termine au plus tard avec le vrai championnat.</p>
       <h3>Les journées</h3>
-      <p>Les journées suivent le calendrier réel du Top 14, programmé par l'administrateur du serveur (numéro et heure du premier coup d'envoi). La 1<sup>re</sup> journée de ta ligue est la prochaine journée dont le coup d'envoi n'est pas encore passé au moment du lancement ; les suivantes s'enchaînent sur les journées programmées après elle. Il faut donc assez de journées au calendrier pour lancer la saison.</p>
+      <p>Les journées suivent le <strong>vrai calendrier du Top 14</strong>, que le serveur met à jour tout seul. La 1<sup>re</sup> journée de ta ligue est la prochaine dont le coup d'envoi n'est pas encore passé au moment du lancement ; les suivantes s'enchaînent.</p>
       <h3>Le calcul des résultats</h3>
-      <p>Après les vrais matchs, l'administrateur importe les notes et statistiques, puis lance le calcul (le président peut aussi le lancer pour sa ligue, et le serveur peut le faire tout seul quelques heures après le coup d'envoi si c'est configuré). Les scores et le classement se mettent à jour, et le speaker annonce les résultats et l'<strong>homme de la journée</strong> au Comptoir (le joueur titulaire qui a rapporté le plus de points, départagé par la note). Une journée peut être recalculée si une statistique est corrigée.</p>
+      <p>Pendant le week-end, tu suis ton duel <strong>en direct</strong> : le score bouge avec les vrais matchs. Environ 3 heures après le dernier match de la journée, le serveur calcule les résultats tout seul. Le classement se met à jour, et le speaker annonce au Comptoir les scores et l'<strong>homme de la journée</strong> (le joueur titulaire qui a rapporté le plus de points, départagé par la note). Une journée peut être recalculée si une statistique est corrigée.</p>
       <p>Quand le dernier match de la saison est calculé, la saison est terminée : le premier du classement <strong>soulève le Brémus</strong>. Tournée générale !</p>
+
+      <h2 id="tout-de-suite">14. Jouer tout de suite</h2>
+      <p>Pas besoin d'attendre le week-end, ni d'être huit. Ces jeux se trouvent dans l'onglet 🎮 Jouer.</p>
+      <h3>⚡ La partie express</h3>
+      <p>Une ligue complète contre des bots, effectifs compris, créée et lancée en dix secondes. Envoie ensuite le code à tes potes : chacun prend la place d'un bot.</p>
+      <h3>⚔️ Le duel express</h3>
+      <p>Le jeu te donne un effectif et une vraie journée passée du Top 14. Tu composes ton XV, tu choisis une carte, et le match se joue dans la minute, avec les mêmes règles qu'en ligue. Une victoire rapporte <strong>1 point</strong> au niveau facile, <strong>2</strong> au niveau normal et <strong>3</strong> au niveau costaud ; un nul rapporte 1 point. Les <strong>10 premiers duels</strong> de chaque jour comptent pour le classement du mois, les suivants sont pour le plaisir.</p>
+      <h3>🔮 Les pronos</h3>
+      <p>Devine le score des vrais matchs du Top 14. Tu peux changer d'avis jusqu'au coup d'envoi de chaque match, et les pronos de tes potes restent cachés jusque-là.</p>
+      <div class="tableau-defile">
+        <table class="tableau">
+          <thead>
+            <tr><th scope="col">Ton prono</th><th scope="col">Points</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Bon vainqueur (ou bon match nul)</td><td><strong>3</strong></td></tr>
+            <tr><td>… avec l'écart à 5 points près</td><td><strong>+2</strong></td></tr>
+            <tr><td>… et le score exact</td><td><strong>+5</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Aucune mise, aucun gain : on pronostique pour la gloire.</p>
+      <h3>🎯 Les jeux de comptoir</h3>
+      <p>La transformation, la découpe du saucisson et le quiz du Top 14, avec un classement qui repart à zéro chaque lundi.</p>
 
       <div class="appel centre">
         <h2>Prêt à recruter ton XV ?</h2>

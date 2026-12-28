@@ -1,7 +1,7 @@
 <!--
 titre: Mon Brémus — Le rugby du Top 14 entre amis, gratuit
 description: Mon Brémus, le jeu de rugby du Top 14 entre amis : ligue privée jusqu'à 8, mercato à l'aveugle, duel à chaque journée. Gratuit, sans pub.
-image: /site/img/partage.png
+image: /site/img/partage.jpg
 -->
 <script type="application/ld+json">
 {
@@ -9,7 +9,7 @@ image: /site/img/partage.png
   "@type": "SoftwareApplication",
   "name": "Mon Brémus",
   "alternateName": "Mon Brémus — rugby Top 14 entre amis",
-  "description": "Jeu de rugby du Top 14 entre amis : ligues privées jusqu'à 8 managers, mercato fermé à l'aveugle, duels 1 contre 1 à chaque journée, essais virtuels, remplacements automatiques et cartes bonus. Gratuit, sans publicité, auto-hébergé.",
+  "description": "Jeu de rugby du Top 14 entre amis : ligues privées jusqu'à 8 équipes, mercato fermé à l'aveugle, duels 1 contre 1 à chaque journée, essais virtuels, cartes bonus, duels express contre des bots, pronos et mini-jeux. Gratuit, sans publicité, auto-hébergé.",
   "applicationCategory": "GameApplication",
   "applicationSubCategory": "Rugby",
   "genre": "Sport",
@@ -17,14 +17,16 @@ image: /site/img/partage.png
   "inLanguage": "fr",
   "isAccessibleForFree": true,
   "url": "{{SITE_URL}}/",
-  "image": ["{{SITE_URL}}/site/img/partage.png", "{{SITE_URL}}/site/img/photos/melee-1600.jpg"],
+  "image": ["{{SITE_URL}}/site/img/partage.jpg", "{{SITE_URL}}/site/img/photos/melee-1600.jpg"],
   "screenshot": [
-    "{{SITE_URL}}/site/img/captures/mes-ligues.webp",
+    "{{SITE_URL}}/site/img/captures/accueil.webp",
+    "{{SITE_URL}}/site/img/captures/jouer.webp",
     "{{SITE_URL}}/site/img/captures/mercato.webp",
     "{{SITE_URL}}/site/img/captures/compo.webp",
     "{{SITE_URL}}/site/img/captures/feuille-de-match.webp",
     "{{SITE_URL}}/site/img/captures/classement.webp",
-    "{{SITE_URL}}/site/img/captures/comptoir.webp"
+    "{{SITE_URL}}/site/img/captures/pronos.webp",
+    "{{SITE_URL}}/site/img/captures/bar.webp"
   ],
   "offers": {
     "@type": "Offer",
@@ -52,11 +54,12 @@ image: /site/img/partage.png
       <p class="intro">Monte ta ligue privée, arrache les meilleurs joueurs du championnat au mercato à l'aveugle et défie tes amis en duel à chaque journée. Le jeu qui fait vivre le Top 14 du vendredi soir au débrief du lundi, avec le saucisson sur la table.</p>
       <div class="boutons">
         <a class="btn btn-primaire" href="{{APP_URL}}">🏉 Jouer maintenant</a>
-        <a class="btn btn-secondaire" href="/installer">📲 Installer l'appli</a>
+        {{#PLAY}}<a class="btn btn-secondaire" href="{{PLAY_URL}}" rel="noopener">📲 L'appli sur Google Play</a>{{/PLAY}}{{^PLAY}}<a class="btn btn-secondaire" href="/installer">📲 Installer l'appli</a>{{/PLAY}}
       </div>
       <ul class="heros-puces">
         <li>🙈 Mercato à l'aveugle</li>
         <li>⚔️ Duels 1 contre 1</li>
+        <li>⚡ Une partie en dix secondes</li>
         <li>🍺 Le Bar : chat de tous les joueurs</li>
         <li>🆓 Sans pub, sans e-mail</li>
       </ul>
@@ -68,7 +71,7 @@ image: /site/img/partage.png
   <div class="conteneur">
     <h2 id="titre-chiffres" class="centre">Mon Brémus en chiffres</h2>
     <div class="chiffres">
-      <div class="chiffre"><strong>8</strong><span>managers maximum par ligue privée</span></div>
+      <div class="chiffre"><strong>8</strong><span>équipes par ligue privée, bots compris</span></div>
       <div class="chiffre"><strong>15</strong><span>titulaires + 8 remplaçants à aligner</span></div>
       <div class="chiffre"><strong>500</strong><span>de budget pour ton mercato</span></div>
       <div class="chiffre"><strong>5</strong><span>cartes bonus pour piéger l'adversaire</span></div>
@@ -85,11 +88,11 @@ image: /site/img/partage.png
     <ol class="etapes">
       <li>
         <h3>Crée ou rejoins une ligue privée</h3>
-        <p>Le président crée la ligue et partage le <strong>code d'invitation</strong>. Les potes la rejoignent avec ce code : de 2 à 8 managers, en nombre pair pour lancer la saison.</p>
+        <p>Le président crée la ligue et partage le <strong>code d'invitation</strong>. Les potes la rejoignent avec ce code, jusqu'à 8. Il manque du monde ? Des <strong>bots</strong> tiennent les places vides.</p>
       </li>
       <li>
         <h3>Fais ton mercato à l'aveugle</h3>
-        <p>Avec un budget de 500, chacun pose ses <strong>enchères secrètes</strong>. À la clôture du tour, la plus grosse offre remporte le joueur, puis un nouveau tour s'ouvre pour les joueurs restants, jusqu'à ce que tout le monde ait au moins 15 joueurs (25 au maximum).</p>
+        <p>Avec un budget de 500, chacun pose ses <strong>enchères secrètes</strong>. À la fin du tour, la plus grosse offre remporte le joueur, puis un nouveau tour s'ouvre, jusqu'à 25 joueurs par effectif. Pressé ? La <strong>draft express</strong> complète toutes les équipes d'un coup.</p>
       </li>
       <li>
         <h3>Compose ton XV</h3>
@@ -97,7 +100,7 @@ image: /site/img/partage.png
       </li>
       <li>
         <h3>Affronte un pote en duel</h3>
-        <p>Le calendrier aller-retour t'oppose à un manager de ta ligue à chaque journée. Les essais (5 points), transformations (2), pénalités (3) et drops (3) de tes joueurs, plus les essais virtuels, font le score du match.</p>
+        <p>Le calendrier suit les vraies journées du Top 14 et t'oppose chaque fois à un manager de ta ligue. Les essais (5 points), transformations (2), pénalités (3) et drops (3) de tes joueurs, plus les essais virtuels, font le score du match. Tu le suis en direct pendant le week-end.</p>
       </li>
       <li>
         <h3>Grimpe au classement</h3>
@@ -105,6 +108,47 @@ image: /site/img/partage.png
       </li>
     </ol>
     <p class="centre"><a href="/regles">Lire toutes les règles du jeu →</a></p>
+  </div>
+</section>
+
+<section class="section" id="tout-de-suite" aria-labelledby="titre-tout-de-suite">
+  <div class="conteneur">
+    <p class="sur-titre centre">Sans attendre le week-end</p>
+    <h2 id="titre-tout-de-suite" class="centre">De quoi jouer tous les jours</h2>
+    <p class="intro centre">Seul dans le bus ou à huit au comptoir, il y a toujours une partie à lancer.</p>
+    <div class="grille grille-3">
+      <article class="carte apparait">
+        <span class="icone" aria-hidden="true">⚡</span>
+        <h3>Partie express</h3>
+        <p>Une ligue complète contre des bots, prête en dix secondes. Tes potes arrivent plus tard ? Ils prennent la place d'un bot, même en pleine saison.</p>
+      </article>
+      <article class="carte apparait">
+        <span class="icone" aria-hidden="true">⚔️</span>
+        <h3>Duel express</h3>
+        <p>Un effectif tiré au sort, une vraie journée passée du Top 14, et le match se joue dans la minute. Trois niveaux et un classement du mois.</p>
+      </article>
+      <article class="carte apparait">
+        <span class="icone" aria-hidden="true">🔮</span>
+        <h3>Pronos</h3>
+        <p>Devine le score des vrais matchs du week-end : 3 points pour le bon vainqueur, jusqu'à 10 pour le score exact. Sans mise ni gain, juste la gloire.</p>
+      </article>
+      <article class="carte apparait">
+        <span class="icone" aria-hidden="true">🎯</span>
+        <h3>Jeux de comptoir</h3>
+        <p>Passe la transformation, découpe le saucisson bien droit, réponds au quiz du Top 14. Le classement repart à zéro chaque lundi.</p>
+      </article>
+      <article class="carte apparait">
+        <span class="icone" aria-hidden="true">🏟️</span>
+        <h3>Le vrai Top 14</h3>
+        <p>Effectifs des 14 clubs, calendrier, scores et classement, mis à jour tout seuls. Le jeu calcule tes duels sans que personne n'ait rien à saisir.</p>
+      </article>
+      <article class="carte apparait">
+        <span class="icone" aria-hidden="true">🔁</span>
+        <h3>Échanges entre managers</h3>
+        <p>Un talonneur contre deux ailiers, avec un petit billet de budget en plus ? Propose, négocie au Comptoir, et l'échange se fait en un geste.</p>
+      </article>
+    </div>
+    <p class="centre"><a class="btn btn-primaire" href="{{APP_URL}}">Lancer une partie →</a></p>
   </div>
 </section>
 
@@ -215,6 +259,10 @@ image: /site/img/partage.png
     <p class="doux">Fais défiler les captures d'écran de l'appli.</p>
     <div class="captures">
       <figure>
+        <img src="/site/img/captures/accueil.webp" width="520" height="1125" loading="lazy" alt="Accueil du jeu : prochaine échéance, matchs de la journée du Top 14 et raccourcis vers les jeux">
+        <figcaption>L'accueil</figcaption>
+      </figure>
+      <figure>
         <img src="/site/img/captures/mercato.webp" width="520" height="1125" loading="lazy" alt="Écran du mercato : liste des joueurs du Top 14 avec leur prix et les enchères secrètes">
         <figcaption>Le mercato à l'aveugle</figcaption>
       </figure>
@@ -235,6 +283,26 @@ image: /site/img/partage.png
         <figcaption>Le classement</figcaption>
       </figure>
       <figure>
+        <img src="/site/img/captures/jouer.webp" width="520" height="1125" loading="lazy" alt="Onglet Jouer : duel express, pronos, Top 14, jeux de comptoir et partie express">
+        <figcaption>De quoi jouer tous les jours</figcaption>
+      </figure>
+      <figure>
+        <img src="/site/img/captures/duel.webp" width="520" height="1125" loading="lazy" alt="Résultat d'un duel express : victoire 51 à 40, avec le film du match et les notes du XV">
+        <figcaption>Le duel express</figcaption>
+      </figure>
+      <figure>
+        <img src="/site/img/captures/pronos.webp" width="520" height="1125" loading="lazy" alt="Pronos de la journée 13 du Top 14 : un score à deviner pour chaque match">
+        <figcaption>Les pronos du week-end</figcaption>
+      </figure>
+      <figure>
+        <img src="/site/img/captures/top14.webp" width="520" height="1125" loading="lazy" alt="Classement réel du Top 14 2026-2027 dans le jeu">
+        <figcaption>Le vrai Top 14</figcaption>
+      </figure>
+      <figure>
+        <img src="/site/img/captures/bar.webp" width="520" height="1125" loading="lazy" alt="Le Bar : le salon de discussion de tous les joueurs du serveur">
+        <figcaption>Le Bar</figcaption>
+      </figure>
+      <figure>
         <img src="/site/img/captures/comptoir.webp" width="520" height="1125" loading="lazy" alt="Le Comptoir : discussion de la ligue et annonces du speaker du stade">
         <figcaption>Le Comptoir</figcaption>
       </figure>
@@ -245,10 +313,6 @@ image: /site/img/partage.png
       <figure>
         <img src="/site/img/captures/fiche-joueur.webp" width="520" height="1125" loading="lazy" alt="Fiche d'un joueur : note moyenne, forme récente et historique">
         <figcaption>La fiche joueur</figcaption>
-      </figure>
-      <figure>
-        <img src="/site/img/captures/invitation.webp" width="520" height="1125" loading="lazy" alt="Onglet Ligue avec le code d'invitation à partager aux amis">
-        <figcaption>Le code d'invitation</figcaption>
       </figure>
       <figure>
         <img src="/site/img/captures/pc-feuille-de-match.webp" width="520" height="325" loading="lazy" alt="Feuille de match de Mon Brémus affichée sur un écran de PC">
@@ -347,7 +411,11 @@ image: /site/img/partage.png
       </details>
       <details>
         <summary>Combien de joueurs peut-on être dans une ligue ?</summary>
-        <div><p>Une ligue privée accueille de 2 à 8 managers, en nombre pair pour lancer la saison. On la rejoint uniquement avec le code d'invitation.</p></div>
+        <div><p>Jusqu'à 8. S'il manque du monde, des bots complètent le tableau, et tes potes peuvent prendre leur place plus tard. On rejoint une ligue avec son code d'invitation, sauf si son président l'a ouverte à tous les joueurs du serveur.</p></div>
+      </details>
+      <details>
+        <summary>Les notes des joueurs sont-elles officielles ?</summary>
+        <div><p>Non, et on te le dit franchement. Les effectifs, le calendrier, les scores et le nombre d'essais sont les vrais. Les notes individuelles, elles, sont <strong>estimées par le jeu</strong> à partir de ces vrais résultats, parce qu'il n'existe pas de source libre pour les notes. Le détail est dans les <a href="/regles#points">règles</a>.</p></div>
       </details>
       <details>
         <summary>Faut-il donner son adresse e-mail ?</summary>

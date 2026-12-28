@@ -9,6 +9,7 @@ import { postSystem } from '../services/feed.ts';
 import { joinOpenLeague, leaveLeague, openLeagues, quickLeague, requireOwner, setLeagueOpen } from '../services/leagues.ts';
 import { suggestLineup } from '../services/lineups.ts';
 import type { RouteModule } from './context.ts';
+import { plural } from '../text.ts';
 
 const id = z.coerce.number().int().positive();
 const league = z.object({ id });
@@ -58,7 +59,7 @@ export const register: RouteModule = (app, { db, currentUser, rateLimit }) => {
       if (l.status !== 'mercato') throw badRequest('La draft express se fait avant le lancement de la saison');
       const d = expressDraft(db, leagueId);
       if (!d.players) throw badRequest('Tous les effectifs sont déjà complets');
-      postSystem(db, leagueId, `⚡ Draft express ! ${d.players} joueurs répartis entre ${d.members} équipe(s).\n${d.stars.map((s) => `• ${s.team} : ${s.player} en tête d’affiche`).join('\n')}`);
+      postSystem(db, leagueId, `⚡ Draft express ! ${d.players} joueurs répartis entre ${plural(d.members, 'équipe')}.\n${d.stars.map((s) => `• ${s.team} : ${s.player} en tête d’affiche`).join('\n')}`);
       return d;
     });
   });

@@ -100,7 +100,7 @@ export function RoundTicker({ round }: { round: PronoRound }) {
                 <ClubCrest club={m.away.club} size={38} />
               </View>
               <Text style={{ color: live ? '#ff8a80' : colors.muted, fontSize: fs(12), fontWeight: '700', marginTop: 7 }}>
-                {live ? '● En cours' : m.status === 'postponed' ? 'Reporté' : done ? 'Terminé' : m.kickoff ? `${new Date(m.kickoff).toLocaleDateString('fr-FR', { weekday: 'short' })} ${hour(m.kickoff)}` : 'À venir'}
+                {live ? '● En cours' : m.status === 'postponed' ? 'Reporté' : done ? 'Terminé' : !m.kickoff ? 'À venir' : m.provisional ? `vers le ${new Date(m.kickoff).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : `${new Date(m.kickoff).toLocaleDateString('fr-FR', { weekday: 'short' })} ${hour(m.kickoff)}`}
               </Text>
               <Text numberOfLines={1} style={{ color: m.prono ? colors.amberSoft : colors.faint, fontSize: fs(11.5), marginTop: 2 }}>
                 {m.prono ? `🔮 ${m.prono.home}-${m.prono.away}${m.prono.points !== null ? ` · +${m.prono.points}` : ''}` : m.open ? 'Pas de prono' : ' '}

@@ -11,6 +11,7 @@ import { parseCsv, toPosition } from './admin.ts';
 import { postSystem } from './feed.ts';
 import { ADMIN, journal } from './journal.ts';
 import { nextOpenGameweek, nowIso } from './leagues.ts';
+import { plural } from '../text.ts';
 
 const DAY = 86_400_000;
 
@@ -282,7 +283,7 @@ export function excludeMember(db: Db, leagueId: number, memberId: number) {
     const freed = get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM league_rosters WHERE member_id = ?', [memberId])!.n;
     // Effectif, enchères et compos partent en cascade ; les messages restent (auteur effacé).
     run(db, 'DELETE FROM league_members WHERE id = ?', [memberId]);
-    postSystem(db, leagueId, `🚪 ${m.team_name} a quitté la ligue (décision de l’organisateur). ${freed} joueur(s) redeviennent libres.`);
+    postSystem(db, leagueId, `🚪 ${m.team_name} a quitté la ligue (décision de l’organisateur). ${plural(freed, 'joueur redevient libre', 'joueurs redeviennent libres')}.`);
     return { excluded: memberId, team_name: m.team_name, freedPlayers: freed };
   });
 }

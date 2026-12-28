@@ -8,6 +8,7 @@ import { logTransfer, onPlayerReleased } from './transfers.ts';
 import { badRequest, notFound } from '../errors.ts';
 import { RULES } from '../rules/constants.ts';
 import { type LeagueRow, type MemberRow, nowIso, requireMembership, requireOwner } from './leagues.ts';
+import { plural } from '../text.ts';
 
 export interface PlayerRow {
   id: number;
@@ -216,13 +217,13 @@ export function nextDeadline(hours: number, previous?: string | null, now = Date
 }
 
 function mercatoSummary(db: Db, round: number, bidCount: number, deals: { member_id: number; player_id: number; amount: number }[]) {
-  if (deals.length === 0) return `🔨 Tour ${round} du mercato clôturé : aucun transfert (${bidCount} enchère(s)).`;
+  if (deals.length === 0) return `🔨 Tour ${round} du mercato clôturé : aucun transfert (${plural(bidCount, 'enchère')}).`;
   const top = [...deals].sort((a, b) => b.amount - a.amount).slice(0, 5).map((d) => {
     const p = get<{ first_name: string; last_name: string; club: string }>(db, 'SELECT first_name, last_name, club FROM real_players WHERE id = ?', [d.player_id])!;
     const m = get<{ team_name: string }>(db, 'SELECT team_name FROM league_members WHERE id = ?', [d.member_id])!;
     return `• ${m.team_name} s'offre ${p.first_name} ${p.last_name} (${p.club}) pour ${d.amount}`;
   });
-  return `🔨 Tour ${round} du mercato clôturé : ${deals.length} joueur(s) recruté(s) sur ${bidCount} enchère(s).\nLes plus gros coups :\n${top.join('\n')}`;
+  return `🔨 Tour ${round} du mercato clôturé : ${plural(deals.length, 'joueur recruté', 'joueurs recrutés')} sur ${plural(bidCount, 'enchère')}.\nLes plus gros coups :\n${top.join('\n')}`;
 }
 
 export function getRoster(db: Db, userId: number, leagueId: number, memberId?: number) {

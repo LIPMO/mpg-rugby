@@ -10,6 +10,9 @@ function required(name: string, fallbackForDev?: string): string {
   throw new Error(`Variable d'environnement manquante : ${name}`);
 }
 
+/** Valeur collée dans le .env avec le nom de la variable en double (« LEGAL_NOM=LEGAL_NOM=… ») : on garde la valeur. */
+const legal = (name: string) => (process.env[name] ?? '').trim().replace(new RegExp(`^${name}\\s*=\\s*`), '');
+
 export const config = {
   port: Number(process.env.PORT ?? 3000),
   host: process.env.HOST ?? '0.0.0.0',
@@ -26,19 +29,19 @@ export const config = {
   /** Dépôt GitHub dont les Releases contiennent l'APK (pour le bandeau « nouvelle version »). Vide = désactivé. */
   appRepo: process.env.APP_REPO ?? 'LIPMO/mpg-rugby',
   /**
-   * Appli TWA (site web emballé en appli Android) : nom du paquet et empreinte(s) SHA-256
-   * de sa clé de signature, publiés dans /.well-known/assetlinks.json pour retirer la barre d'adresse.
-   */
-  /**
    * Site de présentation (/, /regles, /cgu…). SITE_ENABLED=false : l'accueil renvoie directement vers le jeu.
    * SITE_INDEXABLE=false : demande aux moteurs de recherche de ne rien indexer (instance privée).
    */
   siteEnabled: (process.env.SITE_ENABLED ?? 'true') !== 'false',
   siteIndexable: (process.env.SITE_INDEXABLE ?? 'true') !== 'false',
   /** Mentions légales : qui édite le site (la personne qui héberge le jeu) et chez qui. Vide = « à compléter ». */
-  legalNom: (process.env.LEGAL_NOM ?? '').trim(),
-  legalAdresse: (process.env.LEGAL_ADRESSE ?? '').trim(),
-  legalHebergeur: (process.env.LEGAL_HEBERGEUR ?? '').trim(),
+  legalNom: legal('LEGAL_NOM'),
+  legalAdresse: legal('LEGAL_ADRESSE'),
+  legalHebergeur: legal('LEGAL_HEBERGEUR'),
+  /**
+   * Appli TWA (site web emballé en appli Android) : nom du paquet et empreinte(s) SHA-256
+   * de sa clé de signature, publiés dans /.well-known/assetlinks.json pour retirer la barre d'adresse.
+   */
   twaPackage: process.env.TWA_PACKAGE ?? 'com.lipmo.bremus.twa',
   twaFingerprints: (process.env.TWA_SHA256 ?? '')
     .split(/[\s,;]+/)

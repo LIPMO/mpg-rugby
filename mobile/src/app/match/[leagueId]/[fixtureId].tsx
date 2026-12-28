@@ -10,6 +10,7 @@ import { SheetLegend, TeamSheet } from '../../../features/match/TeamSheet';
 import { api } from '../../../lib/api';
 import { CARD_INFO, formatDate } from '../../../lib/rules';
 import { alpha, colors, fonts, fs, radius, spacing, useDisplaySettings } from '../../../lib/theme';
+import { typo } from '../../../lib/typo';
 import type { FixtureDetail } from '../../../lib/types';
 import { type FixtureExtras, type MatchStory, type Reaction, REACTIONS, type Reactions, type Side } from '../../../lib/types-matchs';
 import { useApi } from '../../../lib/useApi';
@@ -174,7 +175,7 @@ function MotmCard({ motm, team, leagueId }: { motm: NonNullable<MatchStory['motm
         <Text style={{ color: colors.gold, fontWeight: '800', fontSize: 12, letterSpacing: 1 }}>HOMME DU MATCH</Text>
         <Text style={{ color: colors.text, fontWeight: '900', fontSize: 18 }} numberOfLines={1}>{motm.name}</Text>
         <Text style={{ color: colors.muted, fontSize: 13 }}>
-          {team} • n°{motm.slot} • {motm.points} pts{motm.rating !== null ? ` • note ${String(motm.rating).replace('.', ',')}` : ''}
+          {team} • n°{motm.slot} • {`${motm.points}\u00a0pts`}{motm.rating !== null ? ` • note\u00a0${String(motm.rating).replace('.', ',')}` : ''}
         </Text>
       </View>
     </Pressable>
@@ -227,7 +228,7 @@ function Line({ team, emoji, text }: { team: string; emoji: string; text: string
       <Text style={{ width: 22 }}>{emoji}</Text>
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.faint, fontSize: 11, fontWeight: '700' }} numberOfLines={1}>{team}</Text>
-        <Text style={{ color: colors.text, fontSize: 13 }}>{text}</Text>
+        <Text style={{ color: colors.text, fontSize: 13 }}>{typo(text)}</Text>
       </View>
     </View>
   );

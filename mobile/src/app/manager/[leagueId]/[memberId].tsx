@@ -6,6 +6,7 @@ import { Badge, Card, ErrorText, H2, Loading, P, Row, Screen } from '../../../co
 import { colors, radius, spacing } from '../../../lib/theme';
 import type { ManagerProfile } from '../../../lib/types-social';
 import { useApi } from '../../../lib/useApi';
+import { plural } from '../../../lib/typo';
 
 const RESULT_COLOR = { V: colors.success, N: colors.warning, D: colors.danger } as const;
 const STREAK_LABEL = { V: 'victoire', N: 'nul', D: 'défaite' } as const;
@@ -88,7 +89,7 @@ export default function ManagerScreen() {
               >
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>{data.bestPlayer.name}</Text>
-                  <Text style={{ color: colors.faint, fontSize: 12 }}>{data.bestPlayer.matches} match(s) sous ces couleurs • fiche ›</Text>
+                  <Text style={{ color: colors.faint, fontSize: 12 }}>{plural(data.bestPlayer.matches, 'match')} sous ces couleurs • fiche ›</Text>
                 </View>
                 <Text style={{ color: colors.gold, fontWeight: '900', fontSize: 18 }}>{data.bestPlayer.points} pts</Text>
               </Pressable>

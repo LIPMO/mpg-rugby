@@ -5,6 +5,8 @@ import { Platform } from 'react-native';
 const SERVER_KEY = 'bremus.serverUrl';
 const TOKEN_KEY = 'bremus.token';
 const ONBOARDED_KEY = 'bremus.onboarded';
+/** Retenus pour le compte connecté, effacés à la déconnexion. */
+export const PERSONAL_KEYS = { teamName: 'bremus.teamName', devKey: 'bremus.devKey' } as const;
 
 let serverUrl = '';
 let token: string | null = null;
@@ -82,13 +84,14 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, options: { method?: string; body?: unknown; adminKey?: string } = {}): Promise<T> {
   if (!serverUrl) throw new ApiError(0, "Aucune adresse de serveur configurée (Réglages → Serveur)");
+  const sentToken = token;
   let res: Response;
   try {
     res = await fetch(`${serverUrl}/api${path}`, {
       method: options.method ?? 'GET',
       headers: {
         ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(sentToken ? { Authorization: `Bearer ${sentToken}` } : {}),
         ...(options.adminKey ? { 'x-admin-key': options.adminKey } : {}),
       },
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
@@ -105,7 +108,8 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   }
   if (!res.ok) {
     const message = (data as { error?: string } | null)?.error ?? `Erreur ${res.status}`;
-    if (res.status === 401 && token && !options.adminKey && path !== '/me/delete') onUnauthorized?.();
+    // Une réponse en retard, envoyée avec un ancien jeton, ne déconnecte pas la session en cours.
+    if (res.status === 401 && token && sentToken === token && !options.adminKey && path !== '/me/delete') onUnauthorized?.();
     throw new ApiError(res.status, message);
   }
   return data as T;

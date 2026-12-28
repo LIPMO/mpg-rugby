@@ -68,6 +68,7 @@ export const EXTRA_COLUMNS: [string, string, string][] = [
   ['league_members', 'badge_color1', 'TEXT'],
   ['league_members', 'badge_color2', 'TEXT'],
   ['league_members', 'motto', 'TEXT'],
+  ['real_matches', 'provisional', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
 function addColumns(db: Db) {

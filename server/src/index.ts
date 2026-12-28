@@ -3,6 +3,7 @@ import { config } from './config.ts';
 import { openDb } from './db.ts';
 import { gameweeksReadyToClose } from './services/admin.ts';
 import { getSetting } from './services/adminConsole.ts';
+import { startPublications } from './services/appVersion.ts';
 import { startClock } from './services/clock.ts';
 import { closeGameweekAllLeagues } from './services/gameweeks.ts';
 import { seedDemoPlayers, seedGameweeks } from './seed.ts';
@@ -49,6 +50,7 @@ if (config.autoCloseHours > 0) {
 
 if (config.top14Auto) startTop14Sync(db);
 startClock(db);
+if (config.siteEnabled) startPublications();
 
 const purger = () => {
   try {

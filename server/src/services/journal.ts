@@ -50,6 +50,7 @@ export function purgeOldRecords(db: Db) {
   run(db, "DELETE FROM audit_log WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-365 days')");
   run(db, "DELETE FROM chat_messages WHERE deleted_at IS NOT NULL AND deleted_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-365 days')");
   run(db, "DELETE FROM chat_reports WHERE status <> 'open' AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-365 days')");
+  run(db, "DELETE FROM user_notifications WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-180 days')");
 }
 
 export const SYSTEM: JournalActor = { type: 'system', name: 'Serveur' };

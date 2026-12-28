@@ -199,7 +199,7 @@ Tant que ces lignes sont vides, la page « Mentions légales » affiche « à co
 2. **Crée ton compte** : un nom d'utilisateur et un mot de passe, **pas d'e-mail**.
 3. Bouton **➕ Créer une ligue**. Tu en es le **président**.
 4. Onglet **👥 Ligue** : copie le **code d'invitation** et envoie-le à tes potes (WhatsApp, SMS…).
-5. Tes potes installent l'appli ([§6](#6-installer-lappli-sur-les-téléphones)), saisissent l'adresse du serveur, créent leur compte, puis **Rejoindre une ligue** avec le code.
+5. Tes potes installent l'appli ([§6](#6-installer-lappli-sur-les-téléphones)) ou ouvrent le site, créent leur compte, puis **Rejoindre une ligue** avec le code.
 6. **Mercato** : chacun pose ses enchères secrètes. Le président clique **Clôturer le tour**, puis recommence jusqu'à ce que chacun ait au moins 15 joueurs.
 7. **🚀 Lancer la saison** : il faut un nombre **pair** de managers (2, 4, 6 ou 8).
 
@@ -244,10 +244,12 @@ adb devices
 Ton téléphone doit apparaître avec `device` à côté. Ensuite :
 
 ```powershell
-adb install -r "$HOME\Downloads\mon-bremus-0.3.0.apk"
+adb install -r "$HOME\Downloads\mon-bremus-1.1.0.apk"
 ```
 
 (remplace par le vrai nom du fichier). `Success` = c'est installé ✅
+
+> `INSTALL_FAILED_UPDATE_INCOMPATIBLE` ? Une version d'avant la 1.0 est installée, signée autrement : désinstalle-la d'abord (`adb uninstall com.lipmo.bremus`). Le compte est sur le serveur, rien n'est perdu.
 
 ### 6.3 — Méthode B : sans PC
 
@@ -255,11 +257,11 @@ Envoie le fichier `.apk` au pote (WhatsApp, Drive…). Il l'ouvre sur son télé
 
 ### 6.4 — Premier lancement de l'appli
 
-1. L'appli demande **l'adresse du serveur** : tape `https://bremus.ton-domaine.fr` puis **Tester**. Un ✅ doit apparaître.
+1. L'appli propose directement son serveur : touche **Rejoindre ce serveur**. (Tu héberges le tien ? Compile l'appli avec ton adresse, voir README §8.)
 2. Le mini-tutoriel se lance, puis la création du compte.
 3. Accepte les **notifications** : rappels de compo, résultats, messages du Comptoir.
 
-Quand une nouvelle version sort, un bandeau vert **⬆️ Mise à jour** apparaît dans l'appli.
+L'appli se met ensuite à jour toute seule ([section 10](#lappli-android-se-met-à-jour-toute-seule)).
 
 ---
 
@@ -384,11 +386,11 @@ Ce qui passe ainsi : tout l'affichage, les écrans, les textes, les images, les 
 ### Mettre à jour depuis ton téléphone (mode développeur)
 
 1. Active la mise à jour auto une fois sur le serveur : `bash scripts/maj-auto.sh --installer`.
-2. Dans l'appli : **Réglages**, tout en bas, **touche 7 fois « Version 0.x.x »**.
+2. Dans l'appli : touche ton avatar en haut à droite de l'accueil pour ouvrir les **Réglages**, puis, tout en bas, **touche 7 fois « Version 1.x.x »**.
 3. Entre la **clé admin** (dans `INFOS-INSTALLATION.txt`, ou `bash scripts/bremus.sh cle-admin`).
 4. Tu vois la version du serveur et la dernière sur GitHub. **« ⬆️ Mettre à jour le serveur »** lance la mise à jour (1 à 5 minutes).
 
-La clé reste enregistrée sur ton téléphone ; **« Quitter le mode développeur »** l'efface.
+La clé reste enregistrée sur ton téléphone ; **« Quitter le mode développeur »** l'efface, et se déconnecter aussi.
 
 ---
 

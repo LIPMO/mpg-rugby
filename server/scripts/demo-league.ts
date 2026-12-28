@@ -34,11 +34,10 @@ const TEAMS = [
 
 const tokens: string[] = [];
 for (const [username] of TEAMS) {
-  const email = `${username}@demo.local`;
   try {
-    tokens.push((await call('POST', '/auth/register', undefined, { email, username, password: 'motdepasse', acceptTerms: true })).token);
+    tokens.push((await call('POST', '/auth/register', undefined, { username, password: 'motdepasse', acceptTerms: true })).token);
   } catch {
-    tokens.push((await call('POST', '/auth/login', undefined, { email, password: 'motdepasse' })).token);
+    tokens.push((await call('POST', '/auth/login', undefined, { username, password: 'motdepasse' })).token);
   }
 }
 
@@ -95,6 +94,6 @@ for (const p of free2.slice(0, 5)) await call('POST', `/leagues/${league2.id}/bi
 for (const p of free2.slice(2, 6)) await call('POST', `/leagues/${league2.id}/bids`, tokens[1], { playerId: p.id, amount: p.price + 3 });
 
 console.log(`✅ Démo prête sur ${BASE}`);
-console.log(`   Connexion : demo1@demo.local / motdepasse (… jusqu'à demo8)`);
+console.log(`   Connexion : demo1 / motdepasse (… jusqu'à demo8)`);
 console.log(`   Ligue des Copains (saison, J${gw} jouée) : id ${league.id}, code ${league.invite_code}`);
 console.log(`   Ligue du Jeudi (mercato) : id ${league2.id}, code ${league2.invite_code}`);

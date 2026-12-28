@@ -6,6 +6,7 @@ import { RULES } from '../rules/constants.ts';
 import { calendar } from '../rules/fixtures.ts';
 import { insertBots, replaceByBot, takeOverBot } from './bots.ts';
 import { expressDraft } from './draft.ts';
+import { plural } from '../text.ts';
 
 export interface LeagueRow {
   id: number;
@@ -213,7 +214,6 @@ export function leaveLeague(db: Db, userId: number, leagueId: number) {
       run(db, 'DELETE FROM league_members WHERE id = ?', [member.id]);
       postSystem(db, leagueId, `🚪 ${member.team_name} a quitté la ligue. Ses joueurs redeviennent libres.`);
     } else {
-      run(db, "DELETE FROM mercato_bids WHERE member_id = ? AND status = 'pending'", [member.id]);
       const bot = replaceByBot(db, leagueId, member.id);
       postSystem(db, leagueId, `🚪 ${member.team_name} a quitté la ligue : ${bot} reprend l’équipe.`);
     }
@@ -355,7 +355,7 @@ export function startSeason(db: Db, userId: number, leagueId: number, opts: { co
     }
     if (opts.complete) {
       const d = expressDraft(db, leagueId);
-      if (d.players) postSystem(db, leagueId, `⚡ Effectifs complétés : ${d.players} joueur(s) attribué(s) à ${d.members} équipe(s).`);
+      if (d.players) postSystem(db, leagueId, `⚡ Effectifs complétés : ${plural(d.players, 'joueur attribué', 'joueurs attribués')} à ${plural(d.members, 'équipe')}.`);
     }
     return launchSeason(db, league, opts.short);
   });

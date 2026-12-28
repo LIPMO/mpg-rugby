@@ -7,7 +7,7 @@ import { alpha, colors, fonts, fs, glass, radius, spacing, useDisplaySettings } 
 import type { DuelOutcome } from '../../lib/types-play';
 
 export const ordinal = (n: number) => (n === 1 ? '1er' : `${n}e`);
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${Math.abs(n) > 1 ? many : one}`;
+export { plural } from '../../lib/typo';
 
 export const OUTCOME: Record<DuelOutcome, { label: string; color: string; emoji: string }> = {
   victoire: { label: 'Victoire', color: '#4ade80', emoji: '🏆' },

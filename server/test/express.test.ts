@@ -243,3 +243,40 @@ test('ligues ouvertes : visibles, rejointes sans code, refermées', async () => 
   assert.deepEqual((await call('GET', '/api/leagues/ouvertes', tokens[2])).json.leagues, [], 'plus de place');
   assert.equal((await call('POST', `/api/leagues/${q.id}/rejoindre`, tokens[2], { teamName: 'Les C' })).status, 400);
 });
+
+test('échanges avec un bot : il répond tout de suite, sans se faire avoir', async () => {
+  const { db, call, tokens } = await setup();
+  const q = (await call('POST', '/api/leagues/quick', tokens[0], { teamName: 'Les Mordus', opponents: 1 })).json;
+  const [me, bot] = all<{ id: number }>(db, 'SELECT id FROM league_members WHERE league_id = ? ORDER BY is_bot', [q.id]).map((m) => m.id);
+  const wing = (memberId: number) =>
+    get<{ id: number }>(db, "SELECT p.id FROM league_rosters r JOIN real_players p ON p.id = r.player_id WHERE r.member_id = ? AND p.position = 'AIL' ORDER BY p.id", [memberId])!.id;
+  const swap = async (mine: number, his: number, cash = 0) => {
+    const [a, b] = [wing(me), wing(bot)];
+    run(db, 'UPDATE real_players SET price = ? WHERE id = ?', [mine, a]);
+    run(db, 'UPDATE real_players SET price = ? WHERE id = ?', [his, b]);
+    const r = await call('POST', `/api/leagues/${q.id}/trades`, tokens[0], { toMemberId: bot, offeredPlayerIds: [a], requestedPlayerIds: [b], cash });
+    return { ...r, a, b };
+  };
+  const owner = (playerId: number) => get<{ m: number }>(db, 'SELECT member_id AS m FROM league_rosters WHERE league_id = ? AND player_id = ?', [q.id, playerId])!.m;
+
+  const low = await swap(5, 60);
+  assert.equal(low.status, 200, JSON.stringify(low.json));
+  assert.equal(low.json.status, 'refused');
+  assert.match(low.json.reply, /vaut bien mieux que ça/);
+  assert.equal(owner(low.b), bot);
+
+  const close = await swap(30, 40);
+  assert.equal(close.json.status, 'refused');
+  const missing = Number(/environ (\d+) de budget/.exec(close.json.reply)![1]);
+  const deal = await swap(30, 40, missing);
+  assert.equal(deal.json.status, 'accepted', deal.json.reply);
+  assert.deepEqual([owner(deal.a), owner(deal.b)], [bot, me]);
+
+  // Il garde de quoi aligner une équipe, et ne fait pas affaire toute la semaine avec le même manager.
+  const arr = get<{ id: number }>(db, "SELECT p.id FROM league_rosters r JOIN real_players p ON p.id = r.player_id WHERE r.member_id = ? AND p.position = 'ARR'", [bot])!.id;
+  run(db, "DELETE FROM league_rosters WHERE member_id = ? AND player_id <> ? AND player_id IN (SELECT id FROM real_players WHERE position = 'ARR')", [bot, arr]);
+  const last = await call('POST', `/api/leagues/${q.id}/trades`, tokens[0], { toMemberId: bot, offeredPlayerIds: [wing(me)], requestedPlayerIds: [arr], cash: 0 });
+  assert.match(last.json.reply, /plus assez de monde.*arrière/);
+  assert.equal((await swap(50, 40)).json.status, 'accepted');
+  assert.match((await swap(60, 40)).json.reply, /cette semaine/);
+});

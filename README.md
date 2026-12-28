@@ -4,23 +4,24 @@ Jeu de **rugby du Top 14** entre potes : ligues privées de 8 managers maximum, 
 
 Le jeu marche sur **téléphone Android** (APK installé avec ADB, sans Play Store), sur **PC** et sur **le web** (n'importe quel navigateur, iPhone compris). Tu héberges tout toi-même sur ton serveur, derrière un **tunnel Cloudflare**.
 
-| Premier lancement | Classement | Compo du XV | Feuille de match |
+| Accueil | Compo du XV | Mercato | Feuille de match |
 |:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/01-assistant-bienvenue.png" width="190"> | <img src="docs/screenshots/31-classement.png" width="190"> | <img src="docs/screenshots/33-compo.png" width="190"> | <img src="docs/screenshots/10-feuille-de-match.png" width="190"> |
+| <img src="server/public/site/img/captures/accueil.webp" width="190"> | <img src="server/public/site/img/captures/compo.webp" width="190"> | <img src="server/public/site/img/captures/mercato.webp" width="190"> | <img src="server/public/site/img/captures/feuille-de-match.webp" width="190"> |
 
-| Accueil | Stats | Mercato | Le Comptoir |
+| Jouer | Pronos | Le Bar | Classement |
 |:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/30-accueil.png" width="190"> | <img src="docs/screenshots/32-stats.png" width="190"> | <img src="docs/screenshots/34-mercato.png" width="190"> | <img src="docs/screenshots/35-comptoir.png" width="190"> |
+| <img src="server/public/site/img/captures/jouer.webp" width="190"> | <img src="server/public/site/img/captures/pronos.webp" width="190"> | <img src="server/public/site/img/captures/bar.webp" width="190"> | <img src="server/public/site/img/captures/classement.webp" width="190"> |
 
-### Nouveautés de la version 0.4
+### Nouveautés de la version 1.1
 
-- **Mercato** : liste de souhaits, recherche et filtres, comparateur de joueurs, **échanges entre managers** (proposer / accepter / refuser), historique des transferts, suivi du budget.
-- **Compo** : compos enregistrées (modèles), vérification avant validation (joueurs blessés, postes vides), conseils, compte à rebours, face-à-face avec l'adversaire.
-- **Matchs** : réactions sur les feuilles de match, historique des confrontations.
-- **Comptoir** : réponses, réactions emoji, **sondages**, écusson et devise de ton équipe, **15 badges** à débloquer, profil de chaque manager.
-- **Stats** : équipe type de la journée, courbe du classement, records, meilleurs joueurs, palmarès, partage du classement, **nouvelle saison** (l'ancienne est archivée).
-- **Appli** : centre de notifications 🔔, calendrier, recherche, rejoindre une ligue par **QR code**, aide « ? » sur chaque écran, mode hors connexion, couleur d'accent et taille du texte.
-- **Admin** : page entièrement refaite (voir section 6).
+- **Jouable tout de suite** : la **partie express** crée une ligue complète contre des **bots** en dix secondes. Un pote qui arrive prend la place d'un bot, même en pleine saison.
+- **Le vrai Top 14** : effectifs des 14 clubs, calendrier, scores et classement, mis à jour tout seuls. Notes calculées après chaque match, duels 3 heures après le dernier. Photos libres des joueurs, visage dessiné pour les autres.
+- **En direct** : ton duel de la journée se suit pendant les matchs.
+- **🎮 Jouer** : pronos du week-end, **duel express** contre un bot, jeux de comptoir (transformation, découpe du saucisson, quiz) avec leurs classements.
+- **Mercato** : horloge automatique, draft express, échanges entre managers — les bots répondent aussitôt et négocient.
+- **Le Bar** et **Potes** : salon de tous les joueurs, amis, messages privés, profils, blocage et signalement.
+- **Admin** : console complète, avec journal, base de données, modération, mises à jour, et un **MCP** pour piloter le serveur depuis Claude.
+- **Confort** : copie hors ligne, appli qui se met à jour toute seule, rapports de plantage dans le journal admin, données effacées de l'appareil à la déconnexion.
 
 ---
 
@@ -58,8 +59,8 @@ mpg-rugby/
 
 - **Un seul serveur** sert l'API du jeu, le site web et la page d'administration.
 - **Pas de Supabase ni de service payant** : tout tient dans un fichier `data/bremus.db` sur ton serveur.
-- **Une seule APK pour tout le monde** : l'adresse du serveur se règle au premier lancement, dans l'assistant de configuration.
-- Au premier lancement, chaque joueur voit un **assistant façon « installation Windows »** : il choisit le serveur, puis un tuto en 6 étapes explique les règles, puis il crée son compte.
+- **L'APK publié se connecte à https://bremus.online.** Pour ton propre serveur, compile l'appli avec ton adresse (section 8) : c'est GitHub qui travaille.
+- Au premier lancement, chaque joueur voit un **assistant façon « installation Windows »** : il rejoint le serveur en un bouton, un tuto explique les règles, puis il crée son compte.
 
 ---
 
@@ -103,21 +104,21 @@ npm install
 npx expo start --web
 ```
 
-Le navigateur s'ouvre sur http://localhost:8081 : l'assistant de bienvenue démarre, l'adresse `http://localhost:3000` est déjà remplie, clique **Tester la connexion** puis suis les étapes.
+Le navigateur s'ouvre sur http://localhost:8081 : l'assistant de bienvenue démarre, suis les étapes.
 
 > 💡 **Remplir une ligue de démo à 8 joueurs** (avec une journée déjà jouée), dans une 3ᵉ fenêtre :
 > ```powershell
 > cd $HOME\mpg-rugby\server
 > node scripts/demo-league.ts
 > ```
-> Connecte-toi ensuite avec `demo1@demo.local` / `motdepasse`.
+> Connecte-toi ensuite avec `demo1` / `motdepasse`.
 
 ### Tester sur ton téléphone avec Expo Go (facultatif)
 
 1. Installe **Expo Go** sur le téléphone (ou passe directement à l'APK, section 4).
 2. Le téléphone et le PC doivent être **sur le même Wi-Fi**.
 3. Lance `npx expo start` (sans `--web`) et scanne le QR code avec Expo Go.
-4. Dans l'assistant, mets l'adresse de ton PC : `http://192.168.X.X:3000`. Pour la trouver, tape `ipconfig` et regarde « Adresse IPv4 ».
+4. Pour que le téléphone trouve ton PC, lance plutôt `$env:EXPO_PUBLIC_API_URL="http://192.168.X.X:3000"; npx expo start`. Ton adresse : tape `ipconfig` et regarde « Adresse IPv4 ».
 5. Si Windows demande d'autoriser Node.js dans le pare-feu → **Autoriser** (réseaux privés).
 
 > Si le QR code ne marche pas (Wi-Fi d'entreprise, partage de connexion…) : `npx expo login` puis `npx expo start --tunnel`.
@@ -276,7 +277,7 @@ cd C:\platform-tools
 Sur le téléphone, accepte « Autoriser le débogage USB ? ». La commande doit afficher ton appareil suivi de `device`. Ensuite :
 
 ```powershell
-.\adb install -r "$HOME\Downloads\mon-bremus-0.1.0.apk"
+.\adb install -r "$HOME\Downloads\mon-bremus-1.1.0.apk"
 ```
 
 `Success` = c'est installé ! L'option `-r` permet de **mettre à jour** par-dessus une ancienne version sans perdre tes réglages.
@@ -299,7 +300,7 @@ Enfin, lance `adb install -r` comme plus haut.
 
 ### Premier lancement
 
-L'assistant demande **l'adresse du serveur** : `https://bremus.ton-domaine.fr`. Appuie sur **Tester la connexion**, puis suis le tuto. Si tu as défini la variable `BREMUS_SERVER_URL` (section 8), l'adresse est déjà pré-remplie.
+L'assistant propose le serveur de l'appli : touche **Rejoindre ce serveur**, puis suis le tuto. L'appli publiée se connecte à `https://bremus.online` ; pour la tienne, l'adresse se choisit à la compilation (section 8).
 
 **Compte** : juste un **nom d'utilisateur** et un mot de passe, **aucune adresse e-mail**. Mot de passe oublié ? L'admin (toi) génère un mot de passe provisoire depuis `/admin` (section 6) ; à la connexion, l'appli demande d'en choisir un nouveau.
 
@@ -310,10 +311,11 @@ Après la connexion, Android demande l'autorisation d'afficher des notifications
 | Notification | Quand |
 |---|---|
 | ⏰ **Compo à valider** | 24 h puis 2 h avant le 1er coup d'envoi de la journée, si ton XV n'est pas validé |
+| 🔮 **Pronos à faire** | Avant le 1er match de la journée, s'il t'en manque |
 | 📣 **Annonces du speaker** | Résultats de la journée, fin d'un tour de mercato, nouveau manager… |
-| 🍺 **Comptoir** | Messages des autres managers |
+| 🍺 **Comptoir et messages** | Messages de ta ligue, messages privés, demandes d'amis |
 
-Pas besoin de Firebase ni de compte Google : les rappels sont programmés dans le téléphone, et les nouveautés sont relevées en arrière-plan toutes les ~15 minutes (Android choisit le moment exact). Chaque type se coupe dans **⚙️ Réglages → Notifications**, qui propose aussi une notification d'essai. Si rien n'arrive, retire Mon Brémus de l'« optimisation de la batterie » (Paramètres Android → Applis → Mon Brémus → Batterie → Sans restriction).
+Pas besoin de Firebase ni de compte Google : les rappels sont programmés dans le téléphone, et les nouveautés sont relevées en arrière-plan toutes les ~15 minutes (Android choisit le moment exact). Chaque type se coupe dans **Réglages → Notifications** (touche ton avatar, en haut à droite de l'accueil), qui propose aussi une notification d'essai. Si rien n'arrive, retire Mon Brémus de l'« optimisation de la batterie » (Paramètres Android → Applis → Mon Brémus → Batterie → Sans restriction).
 
 ---
 
@@ -332,14 +334,14 @@ Une **TWA** (*Trusted Web Activity*) est une vraie appli Android (fichier `.apk`
 > L'appli classique (section 4) reste recommandée pour les **notifications** et le jeu sans Chrome. La TWA a besoin de Chrome (ou Edge, Samsung Internet…) sur le téléphone.
 
 1. Sur GitHub : onglet **Actions** → **« Appli TWA (site web en appli) »** → **Run workflow**.
-2. **Adresse** : celle de ton serveur, en `https://` (ex. `https://bremus.ton-domaine.fr`). **Version** : facultatif (ex. `0.3.0` → fichiers ajoutés à la Release `v0.3.0`).
+2. **Adresse** : celle de ton serveur, en `https://` (ex. `https://bremus.ton-domaine.fr`). **Version** : facultatif (ex. `1.1.0` → fichiers ajoutés à la Release `v1.1.0`).
 3. Après ~5 minutes, ouvre le run : le **résumé** donne la ligne à copier, et les fichiers sont en bas dans **Artifacts** (`mon-bremus-twa-….apk` et `.aab`).
 4. Pour que l'appli s'ouvre **sans barre d'adresse**, le serveur doit « prouver » qu'il connaît l'appli. Dans `.env` sur le serveur :
    ```
    TWA_SHA256=FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C
    ```
    (c'est la valeur par défaut de `.env.example`, valable tant que tu n'as pas créé ta propre clé ; sinon copie celle du résumé), puis `docker compose up -d`. Vérifie en ouvrant `https://bremus.ton-domaine.fr/.well-known/assetlinks.json` : la ligne doit apparaître.
-5. Installe : `adb install -r mon-bremus-twa-0.3.0.apk`.
+5. Installe : `adb install -r mon-bremus-twa-1.1.0.apk`.
 
 Si la barre d'adresse reste visible : vérifie l'étape 4, puis désinstalle/réinstalle l'appli (Android vérifie le lien à l'installation). Pour le **Play Store**, crée d'abord ta clé (section 8 bis) : le workflow l'utilise automatiquement, et le `.aab` produit est accepté par la Play Console. Avec « signature des applis par Google Play », ajoute aussi dans `TWA_SHA256` l'empreinte affichée dans Play Console → *Intégrité de l'appli* (les deux séparées par une virgule).
 
@@ -349,11 +351,15 @@ Si la barre d'adresse reste visible : vérifie l'étape 4, puis désinstalle/ré
 
 ### Dans l'application (le président de la ligue)
 
+**Le plus rapide** : **🎮 Jouer → Partie express**. Une ligue de 8 équipes contre des bots, effectifs compris, démarre en dix secondes. Envoie ensuite le code d'invitation (onglet 👥 Ligue) : chaque pote prend la place d'un bot.
+
+**Une vraie ligue, avec un vrai mercato :**
+
 1. **Créer la ligue** (bouton ➕), puis partager le **code d'invitation** (onglet 👥 Ligue).
-2. Les potes **rejoignent** avec le code (2 à 8 managers, nombre pair pour lancer la saison).
-3. **Mercato** : chacun pose ses enchères secrètes. Le président clique **« Clôturer le tour »** : les plus grosses offres gagnent, et un nouveau tour s'ouvre pour les joueurs restants. Recommence jusqu'à ce que tout le monde ait au moins 15 joueurs.
-4. **🚀 Lancer la saison** (onglet 👥 Ligue) : le calendrier aller-retour est généré.
-5. Chaque semaine, chaque manager aligne son XV + 8 remplaçants et choisit éventuellement une carte bonus, **avant le 1er coup d'envoi** de la journée.
+2. Les potes **rejoignent** avec le code. Il manque du monde ? Ajoute des **bots**, ou **ouvre la ligue** à tous les joueurs.
+3. **Mercato** : chacun pose ses enchères secrètes. À la fin du tour, les plus grosses offres gagnent et un nouveau tour s'ouvre. Clôture les tours toi-même, ou règle l'**horloge** (1 à 48 heures) qui le fait à ta place. Pressé ? La **draft express** remplit tous les effectifs d'un coup.
+4. **🚀 Lancer la saison** (onglet 👥 Ligue), complète ou courte : le calendrier des duels est calé sur les vraies journées du Top 14.
+5. Avant le 1er coup d'envoi de chaque journée, chaque manager aligne son XV + 8 remplaçants et choisit éventuellement une carte bonus. Le reste est automatique.
 
 **Ce qu'on trouve aussi dans l'application :**
 
@@ -361,11 +367,12 @@ Si la barre d'adresse reste visible : vérifie l'étape 4, puis désinstalle/ré
 - **📊 Fiche joueur** : touche un joueur (effectif, feuille de match, stats, ou « Voir la fiche » au mercato) pour voir sa note moyenne, sa forme sur les 3 derniers matchs, son historique et qui le possède. Tu peux enchérir depuis la fiche.
 - **📊 Stats de la ligue** (sous le classement) : meilleurs marqueurs, meilleures notes, rois de l'essai virtuel, hommes de la journée, records.
 - **Accueil** : chaque ligue indique ce qui t'attend (⚠️ compo à valider avant telle heure, ✅ compo prête, enchères en cours, nouveaux messages) et ton rang.
-- **⬆️ Mise à jour** : sur Android, un bandeau vert apparaît quand une nouvelle version de l'APK est publiée dans les Releases GitHub. Touche-le pour la télécharger.
+- **🏟️ Top 14** : calendrier, résultats, classement, clubs et meilleurs joueurs du vrai championnat.
+- **✨ Mise à jour** : l'appli récupère sa nouvelle interface toute seule. Un bandeau propose de redémarrer quand elle est prête.
 
 ### Sur la page /admin (toi, l'hébergeur)
 
-<img src="docs/screenshots/27-admin-tableau-de-bord.png" width="600">
+<img src="docs/captures/admin.webp" width="700">
 
 La page a **11 onglets** : 📊 Tableau de bord, 🧑‍🤝‍🧑 Utilisateurs (rôles, sourdine, suspension, mot de passe provisoire), 💬 Chat & modération, 🏟️ Top 14 en direct (effectifs, scores, classement réel), 🏉 Joueurs (photos, prix, indisponibles, CSV), 🏆 Ligues, 📅 Journées & notes, 📜 Journal, 🗄️ Base de données (et sauvegardes), ⬆️ Mises à jour & serveur, ⚙️ Réglages (maintenance, annonce, permissions).
 
@@ -381,7 +388,7 @@ journee;prenom;nom;club;minutes;note;essais;transformations;penalites;drops
 - La note est sur 10. Avec au moins 15 joueurs saisis pour un club, seuls ceux-là sont notés ; en dessous, le jeu complète l'équipe.
 - Le président d'une ligue peut aussi lancer le calcul depuis l'onglet 🏆 Classement, une fois tous les matchs terminés.
 
-**Comptes** : la section 🧑‍🤝‍🧑 liste les inscrits. Il n'y a **pas d'e-mail** dans Mon Brémus : chaque joueur a juste un **nom d'utilisateur** et un mot de passe. Un pote a oublié son mot de passe ? Clique **🔑 Mot de passe provisoire**, puis envoie-lui le mot de passe affiché (SMS, WhatsApp…). À sa connexion, l'appli lui demande aussitôt d'en choisir un nouveau (colonne « Mot de passe » : ⏳ tant qu'il ne l'a pas fait). Chacun peut aussi changer son mot de passe dans ⚙️ Réglages.
+**Comptes** : la section 🧑‍🤝‍🧑 liste les inscrits. Il n'y a **pas d'e-mail** dans Mon Brémus : chaque joueur a juste un **nom d'utilisateur** et un mot de passe. Un pote a oublié son mot de passe ? Clique **🔑 Mot de passe provisoire**, puis envoie-lui le mot de passe affiché (SMS, WhatsApp…). À sa connexion, l'appli lui demande aussitôt d'en choisir un nouveau (colonne « Mot de passe » : ⏳ tant qu'il ne l'a pas fait). Chacun peut aussi changer son mot de passe dans ses Réglages.
 **Ligues** : le bouton 🗑️ supprime une ligue de test (il faut taper `SUPPRIMER` pour confirmer).
 
 **Ajouter ou modifier des joueurs en CSV** (facultatif, la mise à jour automatique ne touche plus aux joueurs modifiés à la main) :
@@ -425,20 +432,20 @@ Les cartes sont révélées au coup d'envoi. Si les deux adversaires jouent **la
 
 GitHub compile l'APK tout seul, sans Android Studio et sans compte Expo :
 
-- **Publier une version** : onglet **Actions** → **APK Android** → **Run workflow** → mets une version (ex. `0.2.0`) → **Run**. Au bout d'environ 15 minutes, l'APK apparaît dans **Releases**.
+- **Publier une version** : onglet **Actions** → **APK Android** → **Run workflow** → mets une version (ex. `1.2.0`) → **Run**. Au bout d'environ 15 minutes, l'APK apparaît dans **Releases**.
 - Ou crée un tag :
   ```bash
-  git tag v0.2.0
+  git tag v1.2.0
   ```
   ```bash
-  git push origin v0.2.0
+  git push origin v1.2.0
   ```
 - Sans version, l'APK est simplement disponible en « artifact » en bas de la page du run (pour tester).
 - Erreur **« HTTP 403: Resource not accessible by integration »** à l'étape *Publication de la Release* : sur GitHub, **Settings → Actions → General → Workflow permissions → « Read and write permissions » → Save**, puis relance le workflow toi-même.
 
 **Mettre ton serveur par défaut dans l'APK** : au moment du **Run workflow**, remplis la case **serveur** (ex. `https://bremus.ton-domaine.fr`). L'appli se connecte alors directement à ton serveur, sans rien taper. Ou, une fois pour toutes : sur GitHub, **Settings → Secrets and variables → Actions → onglet Variables → New repository variable**. Nom `BREMUS_SERVER_URL`, valeur `https://bremus.ton-domaine.fr`. Les APK suivants proposeront directement cette adresse.
 
-**Signature de l'APK** : l'APK est toujours signé avec la clé standard d'Android (la même à chaque compilation). Les mises à jour s'installent donc par-dessus avec `adb install -r`, sans jamais désinstaller. Ta clé personnelle ne sert qu'au fichier **AAB** du Play Store (section suivante).
+**Signature de l'APK** : avec tes 4 secrets (section suivante), GitHub signe l'APK avec **ta clé**, comme les APK 1.0.0 et 1.1.0 : ils s'installent par-dessus sans rien désinstaller. Sans ces secrets, l'APK est signé avec la clé standard d'Android, et un téléphone qui a la 1.0.0 ou la 1.1.0 le refusera (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
 
 ---
 
@@ -479,10 +486,10 @@ Si `gh` (GitHub CLI) est installé et connecté, le script Linux propose d'ajout
 
 ### Étape 3 — Compiler
 
-**Actions → APK Android → Run workflow**, avec une version (ex. `0.3.0`). La Release contiendra :
+**Actions → APK Android → Run workflow**, avec une version (ex. `1.2.0`). La Release contiendra :
 
-- `mon-bremus-0.3.0.apk`, à installer sur les téléphones (ADB) ;
-- `mon-bremus-0.3.0.aab`, à envoyer sur la Play Console (il ne s'installe **pas** directement sur un téléphone).
+- `mon-bremus-1.2.0.apk`, à installer sur les téléphones (ADB) ;
+- `mon-bremus-1.2.0.aab`, à envoyer sur la Play Console (il ne s'installe **pas** directement sur un téléphone).
 
 Le workflow vérifie que l'AAB n'est pas signé avec la clé de debug, sinon il s'arrête en erreur.
 
@@ -495,13 +502,13 @@ Le workflow vérifie que l'AAB n'est pas signé avec la clé de debug, sinon il 
    - **Règles de confidentialité** : `https://ton-domaine/confidentialite`
    - **Suppression du compte** : `https://ton-domaine/suppression-compte` (et la suppression existe aussi dans l'app : Réglages)
    - **Accès à l'application** : l'app demande un compte → fournis un compte de test (pseudo + mot de passe) et l'adresse du serveur
-   - **Sécurité des données** : seuls un nom d'utilisateur et un mot de passe sont collectés (pas d'e-mail), aucune donnée partagée avec des tiers, chiffrement en transit (HTTPS via Cloudflare), suppression possible
+   - **Sécurité des données** : ce qui est collecté est listé dans [FICHE.md](docs/play-store/FICHE.md) (pas d'e-mail), aucune donnée partagée avec des tiers, chiffrement en transit (HTTPS via Cloudflare), suppression possible
    - **Classification du contenu** : jeu, sans violence, sans argent réel (pas de pari, pas d'achat)
    - **Public cible** : 16 ans et plus (les CGU prévoient 15 ans minimum)
 5. **Tests → Tests internes** (jusqu'à 100 testeurs, sans validation longue par Google) → **Créer une version** → glisse le fichier `.aab` → enregistre et publie. Ajoute les adresses Gmail de tes potes à la liste de testeurs : ils reçoivent un lien d'installation depuis le Play Store.
 6. Pour une publication **publique** avec un compte personnel récent, Google exige d'abord un **test fermé avec au moins 12 testeurs pendant 14 jours**. Ensuite, demande l'accès à la production.
 
-**Mises à jour** : relance le workflow avec une version plus grande (ex. `0.3.1`), puis glisse le nouvel `.aab` dans une nouvelle version sur la Play Console. Le numéro de build (`versionCode`) augmente tout seul.
+**Mises à jour** : relance le workflow avec une version plus grande (ex. `1.2.1`), puis glisse le nouvel `.aab` dans une nouvelle version sur la Play Console. Le numéro de build (`versionCode`) augmente tout seul.
 
 > ℹ️ Une version installée par le Play Store et une version installée avec l'APK n'ont pas la même signature. Pour passer de l'une à l'autre, il faut désinstaller (`adb uninstall com.lipmo.bremus`). Les données du jeu sont sur le serveur : on ne perd rien, il suffit de se reconnecter.
 
@@ -550,7 +557,7 @@ Réglages facultatifs dans `.env` :
 | Réglage | Effet |
 |---|---|
 | `MAJ_AUTO_MODE=branche` | (par défaut) installe chaque nouveau commit poussé sur GitHub |
-| `MAJ_AUTO_MODE=release` | installe seulement les versions publiées (tags `v0.3.0`…) : plus prudent pendant la saison |
+| `MAJ_AUTO_MODE=release` | installe seulement les versions publiées (tags `v1.1.0`…) : plus prudent pendant la saison |
 | `MAJ_AUTO_MINUTES=15` | fréquence de vérification (relance `--installer` après l'avoir changée) |
 
 Autres commandes :
@@ -589,7 +596,7 @@ Tes données sont conservées.
 | `adb devices` n'affiche rien | Essaie un autre câble USB (certains ne font que la charge). Accepte la fenêtre sur le téléphone. Sous Windows, installe le pilote USB du fabricant si besoin. |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | L'ancienne version est signée avec une autre clé : `adb uninstall com.lipmo.bremus`, puis réinstalle. |
 | Un joueur a oublié son mot de passe | Page `/admin` → Comptes → **🔑 Mot de passe provisoire**, puis envoie-le lui. À sa connexion, l'appli lui fait choisir un nouveau mot de passe. |
-| Pas de notifications | ⚙️ Réglages → Notifications → « Envoyer une notification d'essai ». Rien ? Autorise les notifications dans Android et mets la batterie de l'appli en « Sans restriction ». (Les notifications n'existent que dans l'appli Android classique.) |
+| Pas de notifications | Réglages → Notifications → « Envoyer une notification d'essai ». Rien ? Autorise les notifications dans Android et mets la batterie de l'appli en « Sans restriction ». (Les notifications n'existent que dans l'appli Android classique.) |
 | L'appli TWA affiche une barre d'adresse | `TWA_SHA256` manquant ou faux dans `.env` (voir section 5 bis), puis réinstalle l'appli TWA. |
 | Le conteneur redémarre en boucle | `docker compose logs bremus`. Souvent, `JWT_SECRET` ou `ADMIN_KEY` sont trop courts (le serveur le dit). |
 | « Il faut un nombre pair de managers » | Le calendrier en duels 1 contre 1 demande 2, 4, 6 ou 8 managers. |

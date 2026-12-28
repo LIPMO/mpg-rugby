@@ -107,9 +107,9 @@ test('échéances, calendrier et notifications automatiques (mercato + journée)
   const na = (await call('GET', '/api/me/notifications', tokens[0])).json.items.filter((i: { kind: string }) => i.kind === 'mercato_result');
   const nb = (await call('GET', '/api/me/notifications', tokens[1])).json.items.filter((i: { kind: string }) => i.kind === 'mercato_result');
   assert.equal(na.length, 1);
-  assert.match(na[0].title, /1 enchère\(s\) gagnée\(s\)/);
+  assert.match(na[0].title, /1 enchère gagnée/);
   assert.equal(na[0].league_name, 'Test');
-  assert.match(nb[0].title, /1 enchère\(s\) gagnée\(s\), 1 perdue\(s\)/);
+  assert.match(nb[0].title, /1 enchère gagnée, 1 perdue/);
   assert.equal((await call('GET', '/api/me/notifications', tokens[2])).json.items.length, 0, 'rien pour les autres');
 
   // Calendrier : réservé aux membres

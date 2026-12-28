@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { buildApp } from '../src/app.ts';
-import { openDb } from '../src/db.ts';
+import { all, openDb, run } from '../src/db.ts';
+import { purgeOldRecords } from '../src/services/journal.ts';
 import { PAGES } from '../src/site.ts';
 
 test('site : pages, SEO, redirections, appli sous /jouer/', async () => {
@@ -62,6 +63,28 @@ test('site : pages, SEO, redirections, appli sous /jouer/', async () => {
   assert.equal((await get('/admin')).headers['x-robots-tag'], 'noindex, nofollow');
 });
 
+test('site : questions de la FAQ dans les données structurées, passages conditionnels', async () => {
+  const app = buildApp({ db: openDb(':memory:') });
+  const body = async (url: string) => (await app.inject({ method: 'GET', url })).body;
+  const faq = await body('/faq');
+  const ld = [...faq.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d['@type'] === 'FAQPage');
+  assert.equal(ld.mainEntity.length, (faq.match(/<summary>/g) ?? []).length);
+  assert.ok(ld.mainEntity.length > 20 && ld.mainEntity.every((q: { name: string; acceptedAnswer: { text: string } }) => q.name.endsWith('?') && q.acceptedAnswer.text.length > 20 && !/[<{]/.test(q.name + q.acceptedAnswer.text)));
+  // Appli absente de Google Play et mentions légales vides sur un serveur neuf.
+  for (const p of PAGES) assert.doesNotMatch(await body(p.path), /\{\{|play\.google\.com/, p.path);
+  assert.match(await body('/mentions-legales'), /à compléter par l’hébergeur/);
+});
+
+test('ménage : les vieilles notifications s’effacent, les récentes restent', () => {
+  const db = openDb(':memory:');
+  run(db, "INSERT INTO users (id, username, password_hash, accepted_terms_at) VALUES (1, 'marcel', 'x', '2026-01-01')");
+  for (const [k, days] of [['vieille', 200], ['recente', 10]] as const) {
+    run(db, "INSERT INTO user_notifications (user_id, kind, title, created_at) VALUES (1, 'league', ?, ?)", [k, new Date(Date.now() - days * 86_400_000).toISOString()]);
+  }
+  purgeOldRecords(db);
+  assert.deepEqual(all<{ title: string }>(db, 'SELECT title FROM user_notifications').map((n) => n.title), ['recente']);
+});
+
 test('admin : supprimer un compte et modérer le Comptoir', async () => {
   const app = buildApp({ db: openDb(':memory:') });
   const admin = { 'x-admin-key': 'dev-admin' };
@@ -94,8 +117,8 @@ test('admin : supprimer un compte et modérer le Comptoir', async () => {
   const del = await call('DELETE', `/api/admin/users/${bruno.id}`, { headers: admin });
   assert.equal(del.json.username, 'bruno');
   assert.equal((await call('GET', '/api/me', { token: t2 })).status, 401, 'jeton du compte supprimé refusé');
-  // Ses messages du Comptoir sont effacés, son équipe reste anonymisée
+  // Ses messages du Comptoir sont effacés ; pendant le mercato, son équipe disparaît aussi
   assert.equal((await call('GET', '/api/admin/messages', { headers: admin })).json.length, 0);
   const detail = (await call('GET', `/api/leagues/${league.id}`, { token: t1 })).json;
-  assert.ok(JSON.stringify(detail).includes('Équipe supprimée'));
+  assert.deepEqual(detail.members.map((m: { team_name: string }) => m.team_name), ['Les A']);
 });

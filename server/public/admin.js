@@ -238,7 +238,7 @@
     const plotH = H - top - bottom;
     const step = (W - left - right) / data.length;
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img' });
-    svgEl('title', {}, svg).textContent = `${totals.reduce((a, b) => a + b, 0)} ${unit}(s) sur ${data.length} jours`;
+    svgEl('title', {}, svg).textContent = `${plural(totals.reduce((a, b) => a + b, 0), unit)} sur ${data.length} jours`;
     const defs = svgEl('defs', {}, svg);
     for (const s of series) {
       const g = svgEl('linearGradient', { id: `g-${s.key}-${container.id}`, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
@@ -465,9 +465,9 @@
     if (d.announcement) notices.push(`<div class="notice ${d.announcement.level === 'alerte' ? 'bad' : 'info'}">📣 Annonce en ligne : « ${esc(d.announcement.message)} »${d.announcement.endsAt ? ` (jusqu’au ${esc(fmtDateTime(d.announcement.endsAt))})` : ''}</div>`);
     if (s.suspended) notices.push(`<div class="notice">⛔ ${plural(s.suspended, 'compte suspendu', 'comptes suspendus')} · 🔇 ${plural(s.muted, 'compte en sourdine', 'comptes en sourdine')}</div>`);
     $('#dash-notices').innerHTML = notices.join('');
-    barChart($('#c-signups'), s.signupsPerDay, [{ key: 'n', color: '#ffcf7a', label: 'inscription(s)' }], 'inscription');
+    barChart($('#c-signups'), s.signupsPerDay, [{ key: 'n', color: '#ffcf7a', label: 'inscriptions' }], 'inscription');
     barChart($('#c-messages'), s.messagesPerDay, [{ key: 'general', color: '#f5a524', label: 'Salon général' }, { key: 'leagues', color: '#4ade80', label: 'Ligues' }], 'message');
-    barChart($('#c-logins'), s.loginsPerDay, [{ key: 'n', color: '#e8a0a0', label: 'connexion(s)' }], 'connexion');
+    barChart($('#c-logins'), s.loginsPerDay, [{ key: 'n', color: '#e8a0a0', label: 'connexions' }], 'connexion');
     const sum = (arr) => arr.reduce((a, x) => a + x.n, 0);
     $('#c-signups-total').innerHTML = `<b>${sum(s.signupsPerDay)}</b> sur 30 jours`;
     $('#c-messages-total').innerHTML = `<b>${sum(s.messagesPerDay)}</b> sur 30 jours`;
@@ -641,7 +641,7 @@
         <h3>Vie sociale</h3>
         <dl class="kv">
           <dt>Messages privés</dt><dd>${d.social.dmSent} envoyés · ${d.social.dmReceived} reçus <span class="faint small">(contenu privé, jamais affiché)</span></dd>
-          <dt>Blocages</dt><dd>bloque ${d.social.blocks} compte(s) · bloqué par ${d.social.blockedBy}</dd>
+          <dt>Blocages</dt><dd>bloque ${plural(d.social.blocks, 'compte')} · bloqué par ${d.social.blockedBy}</dd>
           <dt>Signalements</dt><dd>${d.social.reportsMade} faits · ${d.social.reportsAgainst} reçus</dd>
           <dt>CGU acceptées</dt><dd>${esc(fmtDateTime(u.acceptedTermsAt))}</dd>
         </dl>
@@ -833,8 +833,8 @@
           .map(([icon, label, value]) => `<div class="kpi"><div class="label"><span aria-hidden="true">${icon}</span>${label}</div><div class="value${String(value).length > 6 ? ' text' : ''}">${esc(value)}</div></div>`)
           .join('')}
       </div>
-      ${d.demoPlayers ? `<p class="small" style-top>${badge(`${d.demoPlayers} joueur(s) ajoutés à la main ou de démonstration`)}${d.blockingLeagues ? ` ${badge(`${d.blockingLeagues} ligue(s) jouent encore avec des joueurs fictifs`, 'warn')}` : ''}</p>` : ''}
-      ${p.running ? `<p class="small" style-top><span class="spinner" aria-hidden="true"></span> Photos : ${p.done}/${p.total} examinés, ${p.found} trouvée(s)</p>` : ''}
+      ${d.demoPlayers ? `<p class="small" style-top>${badge(`${plural(d.demoPlayers, 'joueur ajouté', 'joueurs ajoutés')} à la main ou de démonstration`)}${d.blockingLeagues ? ` ${badge(`${plural(d.blockingLeagues, 'ligue')} avec des joueurs fictifs`, 'warn')}` : ''}</p>` : ''}
+      ${p.running ? `<p class="small" style-top><span class="spinner" aria-hidden="true"></span> Photos : ${p.done}/${p.total} examinés, ${plural(p.found, 'trouvée')}</p>` : ''}
       ${d.lastError ? `<p class="small" style-top>${badge('Dernier souci', 'bad')} ${esc(d.lastError.message)} <span class="faint">(${esc(ago(d.lastError.at))}, nouvel essai automatique)</span></p>` : ''}
       <div class="row" style-top>
         <button data-action="t14-sync" ${d.enabled && !d.running ? '' : 'disabled'}>🔄 Actualiser maintenant</button>
@@ -902,7 +902,7 @@
           </select>
         </form>
         <div class="table-wrap"><table>
-          <thead><tr><th></th><th>Joueur</th><th>Club</th><th>Poste</th><th class="right">Prix</th><th>Statut</th><th class="right hide-sm">Effectifs</th><th class="right hide-sm">Matchs</th><th></th></tr></thead>
+          <thead><tr><th></th><th>Joueur</th><th>Club</th><th>Poste</th><th class="right">Prix</th><th>Statut</th><th class="right hide-sm">Effectifs</th><th class="right hide-sm hide-md">Matchs</th><th></th></tr></thead>
           <tbody id="players"></tbody>
         </table></div>
         <div class="pager" id="players-pager"></div>
@@ -929,11 +929,11 @@
             <td><b>${esc(p.first_name)} ${esc(p.last_name)}</b>${p.photo_credit ? `<div class="faint small" title="${esc(p.photo_credit)}">📷 ${esc(p.photo_credit.slice(0, 40))}</div>` : ''}</td>
             <td>${esc(p.club)}</td><td>${badge(p.position, 'info')}</td>
             <td class="right nowrap"><b>${p.price}</b> M€</td><td>${st}</td>
-            <td class="hide-sm right">${p.owned_in}</td><td class="hide-sm right">${p.matches}</td>
+            <td class="hide-sm right">${p.owned_in}</td><td class="hide-sm hide-md right">${p.matches}</td>
             <td class="actions">
               <button class="secondary sm icon" data-action="player-edit" data-id="${p.id}" title="Modifier" aria-label="Modifier ${esc(p.first_name)} ${esc(p.last_name)}">✏️</button>
               <button class="secondary sm icon" data-action="photo-edit" data-id="${p.id}" title="Photo" aria-label="Photo de ${esc(p.first_name)} ${esc(p.last_name)}">📷</button>
-              <button class="${p.unavailable ? 'ok' : 'warn'} sm" data-action="player-toggle" data-id="${p.id}" data-on="${p.unavailable ? 0 : 1}">${p.unavailable ? 'Dispo' : 'Indispo'}</button>
+              <button class="${p.unavailable ? 'ok' : 'warn'} sm icon" data-action="player-toggle" data-id="${p.id}" data-on="${p.unavailable ? 0 : 1}" title="${p.unavailable ? 'Remettre disponible' : 'Marquer indisponible'}" aria-label="${p.unavailable ? 'Remettre disponible' : 'Marquer indisponible'} ${esc(p.first_name)} ${esc(p.last_name)}">${p.unavailable ? '✅' : '🚑'}</button>
               <button class="danger sm icon" data-action="player-delete" data-id="${p.id}" data-name="${esc(p.first_name)} ${esc(p.last_name)}" title="Supprimer" aria-label="Supprimer ${esc(p.first_name)} ${esc(p.last_name)}">🗑️</button>
             </td></tr>`;
         })
@@ -1014,8 +1014,8 @@
         <div class="card-head"><h3>${s.running ? '<span class="spinner" aria-hidden="true"></span> Recherche des photos en cours…' : `📷 Dernière recherche terminée ${esc(ago(s.finishedAt))}`}</h3>
           ${s.running ? '<button class="secondary sm" data-action="fill-stop">Arrêter</button>' : '<button class="ghost sm" data-action="hide" data-target="#fill-box">✕</button>'}</div>
         <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div data-w="${pct}"></div></div>
-        <p class="small" style-top>${s.done}/${s.total} examinés · ${badge(`✅ ${s.found} trouvée(s)`, 'ok')} ${badge(`🤷 ${s.none} introuvable(s)`)} ${badge(`👯 ${s.ambiguous} homonyme(s)`, 'warn')} ${s.errors ? badge(`❌ ${s.errors} erreur(s)`, 'bad') : ''}
-          ${s.current ? `<span class="muted">· ${esc(s.current)}</span>` : ''} <span class="faint">· ${s.missing} joueur(s) encore sans photo</span></p>
+        <p class="small" style-top>${s.done}/${s.total} examinés · ${badge(`✅ ${plural(s.found, 'trouvée')}`, 'ok')} ${badge(`🤷 ${plural(s.none, 'introuvable')}`)} ${badge(`👯 ${plural(s.ambiguous, 'homonyme')}`, 'warn')} ${s.errors ? badge(`❌ ${plural(s.errors, 'erreur')}`, 'bad') : ''}
+          ${s.current ? `<span class="muted">· ${esc(s.current)}</span>` : ''} <span class="faint">· ${plural(s.missing, 'joueur')} encore sans photo</span></p>
         ${s.log?.length ? `<details><summary>Détail (${s.log.length} derniers)</summary><ul>${s.log.map((l) => `<li>${{ found: '✅', none: '🤷', ambiguous: '👯', error: '❌' }[l.outcome] || '•'} ${esc(l.player)}${l.detail ? ` — <span class="faint">${esc(l.detail)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
       </div>`;
     const bar = $('.progress > div', box);
@@ -1027,7 +1027,7 @@
         if (!n) return;
         renderFill(n);
         if (!n.running) {
-          toast(`Photos : ${n.found} trouvée(s) sur ${n.done} joueur(s) examiné(s) 📷`);
+          toast(`Photos : ${plural(n.found, 'trouvée')} sur ${plural(n.done, 'joueur examiné', 'joueurs examinés')} 📷`);
           if (state.tab === 'joueurs') act(loadPlayers);
         }
       }, 1500);
@@ -1052,7 +1052,7 @@
   function renderPreview(kind, p) {
     const cols = IMPORT_INFO[kind].cols;
     $(`[data-preview="${kind}"]`).innerHTML = `
-      <div class="row">${badge(`${p.total} ligne(s)`)} ${badge(`✅ ${p.valid} valide(s)`, 'ok')} ${p.invalid ? badge(`❌ ${p.invalid} erreur(s)`, 'bad') : ''}</div>
+      <div class="row">${badge(plural(p.total, 'ligne'))} ${badge(`✅ ${plural(p.valid, 'valide')}`, 'ok')} ${p.invalid ? badge(`❌ ${plural(p.invalid, 'erreur')}`, 'bad') : ''}</div>
       ${p.invalid ? '<p class="muted">Les lignes en erreur seront ignorées.</p>' : ''}
       <div class="table-wrap" style-top><table>
         <thead><tr><th>Ligne</th>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}<th>Résultat</th></tr></thead>
@@ -1459,7 +1459,7 @@
       ['Base de données', `${fmtBytes(h.dbSize)}${h.dbFileSize != null ? ` (fichier ${fmtBytes(h.dbFileSize)})` : ''}`],
       ['Emplacement', h.dbPath],
       ['Mémoire', `${fmtBytes(h.memory.rss)} (tas ${fmtBytes(h.memory.heapUsed)} / ${fmtBytes(h.memory.heapTotal)})`],
-      ['Requêtes traitées', `${fmtNum(h.requests)}${h.serverErrors ? ` · ${h.serverErrors} erreur(s) serveur` : ''}`],
+      ['Requêtes traitées', `${fmtNum(h.requests)}${h.serverErrors ? ` · ${plural(h.serverErrors, 'erreur')} serveur` : ''}`],
       ['Dernière journée calculée', h.lastClosedGameweek ? `${h.lastClosedGameweek.label} — ${fmtDateTime(h.lastClosedGameweek.closed_at)}` : 'aucune'],
       ['Sauvegardes', String(h.backups)],
       ['Heure du serveur', fmtDateTime(h.now)],
@@ -1758,7 +1758,7 @@
         read: (v) => ({ confirm: v, force: $('#rm-force').checked }),
       });
       if (!r) return;
-      if (await act(() => api('POST', '/players/remove-all', r), (x) => `${x.removed} joueur(s) retiré(s)`)) { state.players.page = 1; loadPlayers(); }
+      if (await act(() => api('POST', '/players/remove-all', r), (x) => plural(x.removed, 'joueur retiré', 'joueurs retirés'))) { state.players.page = 1; loadPlayers(); }
     },
     't14-sync': async () => {
       if (await act(() => api('POST', '/top14/sync'), 'Mise à jour lancée 🏉')) setTimeout(() => { if (state.tab === 'top14') loadTop14().catch(() => {}); }, 1500);
@@ -1809,7 +1809,7 @@
         r.confirm = c;
       }
       if (r.mode === 'top14') r.confirm = 'REINITIALISER';
-      if (await act(() => api('POST', '/players/reset', r), (x) => (x.mode === 'demo' ? `${x.added} joueurs de démo importés` : x.mode === 'top14' ? `Top 14 rechargé : ${x.added} joueur(s) ajoutés, ${x.updated} mis à jour` : `${x.updated} joueur(s) mis à jour`))) { state.players.page = 1; refresh(); }
+      if (await act(() => api('POST', '/players/reset', r), (x) => (x.mode === 'demo' ? `${x.added} joueurs de démo importés` : x.mode === 'top14' ? `Top 14 rechargé : ${plural(x.added, 'joueur ajouté', 'joueurs ajoutés')}, ${x.updated} mis à jour` : `${plural(x.updated, 'joueur')} mis à jour`))) { state.players.page = 1; refresh(); }
     },
     'fill-start': async () => {
       if (!(await dialog({ title: '📷 Remplir les photos manquantes ?', text: 'Pour chaque joueur sans photo, le serveur cherche une photo libre sur Wikipédia et Wikimedia Commons (auteur crédité). Ça se fait déjà tout seul après chaque mise à jour des effectifs ; ce bouton relance la recherche pour tout le monde. Tu peux fermer la page.', ok: 'Lancer' }))) return;
@@ -1832,7 +1832,7 @@
       if (!(await dialog({ title: 'Valider l’import ?', text: kind === 'players' ? 'Les joueurs valides seront créés ou mis à jour.' : 'Les notes valides seront enregistrées (une note existante est remplacée).', ok: 'Importer' }))) return;
       const r = await act(() => api('POST', `/${kind}/import`, { csv }));
       if (!r) return;
-      toast(`${r.upserted} ligne(s) importée(s)` + (r.photos?.saved ? ` · ${r.photos.saved} photo(s)` : '') + (r.errors.length ? ` · ${r.errors.length} erreur(s) : ${r.errors.slice(0, 3).join(' / ')}` : ''), !r.errors.length);
+      toast(plural(r.upserted, 'ligne importée', 'lignes importées') + (r.photos?.saved ? ` · ${plural(r.photos.saved, 'photo')}` : '') + (r.errors.length ? ` · ${plural(r.errors.length, 'erreur')} : ${r.errors.slice(0, 3).join(' / ')}` : ''), !r.errors.length);
       $(`[data-preview="${kind}"]`).innerHTML = '';
       b.disabled = true;
       state.imports[kind] = null;
@@ -1850,7 +1850,7 @@
     },
     'league-exclude': async (b) => {
       if (!(await dialog({ title: `Exclure « ${b.dataset.name} » ?`, text: 'Son équipe est retirée de la ligue et ses joueurs redeviennent libres au mercato. Ses enchères en cours sont annulées.', requireText: 'EXCLURE', ok: 'Exclure', danger: true }))) return;
-      if (await act(() => api('DELETE', `/leagues/${b.dataset.league}/members/${b.dataset.id}`), (x) => `${x.team_name} exclue · ${x.freedPlayers} joueur(s) libéré(s)`)) loadLeagues();
+      if (await act(() => api('DELETE', `/leagues/${b.dataset.league}/members/${b.dataset.id}`), (x) => `${x.team_name} exclue · ${plural(x.freedPlayers, 'joueur libéré', 'joueurs libérés')}`)) loadLeagues();
     },
     'league-delete': async (b) => {
       if (!(await dialog({ title: `Supprimer la ligue « ${b.dataset.name} » ?`, text: 'Effectifs, matchs et messages seront effacés définitivement.', requireText: 'SUPPRIMER', ok: 'Supprimer', danger: true }))) return;
@@ -1879,7 +1879,7 @@
       if (!(await dialog({ title: `Calculer la journée ${n} ?`, text: 'Tous les matchs de toutes les ligues seront calculés avec les notes enregistrées.', ok: 'Calculer' }))) return;
       const r = await act(() => api('POST', '/gameweeks/close', { gameweek: Number(n) }));
       if (!r) return;
-      const lines = (Array.isArray(r) ? r : []).map((x) => `Ligue ${x.leagueId} : ${x.fixtures} match(s)${x.seasonFinished ? ' — saison terminée 🏆' : ''}`);
+      const lines = (Array.isArray(r) ? r : []).map((x) => `Ligue ${x.leagueId} : ${plural(x.fixtures, 'match')}${x.seasonFinished ? ' — saison terminée 🏆' : ''}`);
       toast(`Journée ${n} calculée\n${lines.join('\n')}`);
       loadGameweeks();
     },

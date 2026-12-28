@@ -58,7 +58,7 @@ export function TabBar() {
             maxWidth: 520,
             justifyContent: 'space-between',
           },
-          Platform.OS === 'web' ? ({ backdropFilter: 'blur(28px) saturate(180%)', WebkitBackdropFilter: 'blur(28px) saturate(180%)' } as object) : { backgroundColor: 'rgba(38,26,19,0.94)' },
+          Platform.OS === 'web' ? ({ backgroundColor: 'rgba(36,24,17,0.93)', backdropFilter: 'blur(14px) saturate(160%)', WebkitBackdropFilter: 'blur(14px) saturate(160%)' } as object) : { backgroundColor: 'rgba(38,26,19,0.94)' },
         ]}
       >
         {TABS.map((t) => {

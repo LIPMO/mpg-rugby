@@ -66,8 +66,8 @@ export function glass(strong = false): ViewStyle {
   };
   if (Platform.OS === 'web') {
     Object.assign(base, {
-      backdropFilter: 'blur(24px) saturate(160%)',
-      WebkitBackdropFilter: 'blur(24px) saturate(160%)',
+      backdropFilter: 'blur(14px) saturate(160%)',
+      WebkitBackdropFilter: 'blur(14px) saturate(160%)',
       boxShadow: '0 10px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08)',
     });
   } else {

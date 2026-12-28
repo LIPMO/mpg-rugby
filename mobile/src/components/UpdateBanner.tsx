@@ -21,6 +21,11 @@ export function compareVersions(a: string, b: string) {
   return 0;
 }
 
+const major = (v: string) => Number.parseInt(v.replace(/^v/, ''), 10) || 0;
+
+/** Un nouvel APK n'est utile que si la partie native change (version majeure) : le reste arrive tout seul. */
+export const needsNewApk = (latest: string, installed: string) => major(latest) > major(installed);
+
 export function UpdateBanner() {
   const [latest, setLatest] = useState<AppVersion['latest']>(null);
   const current = installedAppVersion();
@@ -32,7 +37,7 @@ export function UpdateBanner() {
       .catch(() => undefined);
   }, []);
 
-  if (!latest || compareVersions(latest.version, current) <= 0) return null;
+  if (!latest || !needsNewApk(latest.version, current)) return null;
   return (
     <Pressable onPress={() => void Linking.openURL(latest.apkUrl ?? latest.releaseUrl)}>
       <View

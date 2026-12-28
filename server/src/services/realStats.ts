@@ -4,6 +4,7 @@ import { badRequest, notFound } from '../errors.ts';
 import type { Position } from '../rules/constants.ts';
 import { foldName } from '../top14/clubs.ts';
 import { type EnginePlayer, playSide, type SheetEntry } from '../top14/engine.ts';
+import { plural } from '../text.ts';
 
 export interface RealMatchRow {
   id: number;
@@ -19,6 +20,7 @@ export interface RealMatchRow {
   away_tries: number | null;
   stats_source: 'moteur' | 'feuille' | null;
   edited: number;
+  provisional: number;
 }
 
 function clubPlayers(db: Db, club: string, sheet?: SheetEntry[]): EnginePlayer[] {
@@ -120,7 +122,7 @@ export function saveSheet(db: Db, matchId: number, sheet: { domicile: SheetLine[
       if (!p) unknown.push(`${l.nom} (${club})`);
       else out.set(p.id, { playerId: p.id, started: l.titulaire, minutes: l.minutes, tries: l.essais, conversions: l.transformations, penalties: l.penalites, dropGoals: l.drops, yellow: l.jaunes, red: l.rouges });
     }
-    if (out.size < 12) throw badRequest(`${club} : seulement ${out.size} joueur(s) reconnu(s) sur ${lines.length}. Vérifie les noms : ${unknown.join(', ')}`);
+    if (out.size < 12) throw badRequest(`${club} : seulement ${plural(out.size, 'joueur reconnu', 'joueurs reconnus')} sur ${lines.length}. Vérifie les noms : ${unknown.join(', ')}`);
     return [...out.values()];
   };
   const entries = { home: read(m.home, sheet.domicile), away: read(m.away, sheet.exterieur) };
@@ -159,7 +161,7 @@ export function editRealMatch(db: Db, matchId: number, patch: MatchPatch | { aut
   if (n.status !== 'finished' && n.status !== 'live') Object.assign(n, { home_score: null, away_score: null, home_tries: null, away_tries: null });
   run(
     db,
-    `UPDATE real_matches SET kickoff = ?, status = ?, home_score = ?, away_score = ?, home_tries = ?, away_tries = ?, edited = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
+    `UPDATE real_matches SET kickoff = ?, status = ?, home_score = ?, away_score = ?, home_tries = ?, away_tries = ?, edited = 1, provisional = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
     [n.kickoff, n.status, n.home_score, n.away_score, n.home_tries, n.away_tries, m.id],
   );
   if (n.status === 'finished') computeRealMatch(db, m.id);

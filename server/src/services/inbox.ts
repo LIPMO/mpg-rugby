@@ -4,6 +4,7 @@
 import { all, type Db, get, run } from '../db.ts';
 import { notFound } from '../errors.ts';
 import { notifyUser } from './notifications.ts';
+import { plural } from '../text.ts';
 
 export interface InboxItem {
   id: number;
@@ -117,7 +118,7 @@ export function notifyMercatoResults(db: Db, leagueId: number, round: number) {
     byUser.set(b.user_id, entry);
   }
   for (const [userId, { won, lost }] of byUser) {
-    const parts = [won.length ? `${won.length} enchère(s) gagnée(s)` : null, lost.length ? `${lost.length} perdue(s)` : null].filter(Boolean);
+    const parts = [won.length ? plural(won.length, 'enchère gagnée', 'enchères gagnées') : null, lost.length ? plural(lost.length, 'perdue') : null].filter(Boolean);
     const body = [won.length ? `✅ Gagné : ${won.join(', ')}` : null, lost.length ? `❌ Perdu : ${lost.join(', ')}` : null].filter(Boolean).join('\n');
     upsertNotification(db, userId, {
       leagueId,

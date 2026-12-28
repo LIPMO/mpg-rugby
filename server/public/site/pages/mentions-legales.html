@@ -17,9 +17,9 @@ description: Mentions légales de Mon Brémus, jeu de rugby gratuit et auto-héb
 
     <p>Le site {{SITE_URL}} et le jeu accessible sous <a href="{{APP_URL}}">{{APP_URL}}</a> (ci-après « Mon Brémus » ou « le service ») constituent une instance du logiciel à code ouvert Mon Brémus, installée et exploitée par un particulier sur son propre serveur, à titre non professionnel et sans but lucratif.</p>
 
-    <div class="encadre encadre-or">
+    {{#A_COMPLETER}}<div class="encadre encadre-or">
       <p class="petit"><strong>Note à l'attention de l'hébergeur de cette instance :</strong> une information affichée « à compléter » n'a pas été renseignée. Indiquez-la dans les variables <code>LEGAL_*</code> de votre fichier <code>.env</code>, puis redémarrez le serveur.</p>
-    </div>
+    </div>{{/A_COMPLETER}}
 
     <h2>1. Éditeur du site</h2>
     <ul>
@@ -59,7 +59,7 @@ description: Mentions légales de Mon Brémus, jeu de rugby gratuit et auto-héb
     <p>En l'absence de sacrifice financier et d'espérance de gain, Mon Brémus n'est pas un jeu d'argent et de hasard au sens de l'article L. 320-1 du code de la sécurité intérieure, ni un site de paris sportifs. Il ne relève pas, à ce titre, de la régulation de l'Autorité nationale des jeux (ANJ).</p>
 
     <h2>7. Signalement d'un contenu illicite</h2>
-    <p>Les joueurs peuvent publier des contenus (noms d'utilisateur, noms d'équipe, messages du « Comptoir »). Si vous constatez un contenu que vous estimez illicite, vous pouvez le signaler à l'éditeur à l'adresse <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>, en précisant :</p>
+    <p>Les joueurs peuvent publier des contenus (noms d'utilisateur, noms d'équipe, messages du « Comptoir » et du « Bar »). Si vous constatez un contenu que vous estimez illicite, vous pouvez le signaler à l'éditeur à l'adresse <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>, en précisant :</p>
     <ul>
       <li>la description du contenu et l'endroit où il apparaît (ligue, page, date du message) ;</li>
       <li>les raisons pour lesquelles vous estimez qu'il est illicite ;</li>

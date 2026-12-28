@@ -23,6 +23,7 @@ import { listReports, muteUser, resolveReport, unmuteUser } from '../services/mo
 import { PERMISSIONS, ROLES } from '../services/roles.ts';
 import { syncAll } from '../top14/sync.ts';
 import type { RouteModule } from './context.ts';
+import { plural } from '../text.ts';
 
 const id = z.coerce.number().int().positive();
 const page = z.coerce.number().int().min(1).default(1);
@@ -137,7 +138,7 @@ export const register: RouteModule = (app, ctx) => {
     requireAdmin(req);
     const body = z.object({ confirm: z.literal('RETIRER TOUS LES JOUEURS', { error: 'Tape exactement « RETIRER TOUS LES JOUEURS » pour confirmer' }), force: z.boolean().default(false) }).parse(req.body);
     const r = removeAllPlayers(db, body.force);
-    log(req, 'Tous les joueurs retirés', `${r.removed} joueur(s)`, { forcé: body.force, effectifs: r.rostersCleared });
+    log(req, 'Tous les joueurs retirés', plural(r.removed, 'joueur'), { forcé: body.force, effectifs: r.rostersCleared });
     return r;
   });
 

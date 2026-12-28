@@ -11,6 +11,7 @@ import { priceOf } from '../top14/value.ts';
 import { setSetting } from './adminConsole.ts';
 import { effectivePermissions, explicitPermissions, mutedUntil, type Permission, PERMISSION_KEYS, type Role, roleOf } from './roles.ts';
 import type { UserRow } from './users.ts';
+import { plural } from '../text.ts';
 
 const DAY = 86_400_000;
 const ONLINE_MS = 2 * 60_000;
@@ -128,7 +129,7 @@ export function deletePlayer(db: Db, id: number, force: boolean) {
   if (!p) throw notFound('Joueur introuvable');
   const used = playersInUse(db, 'player_id = ?', [id]);
   if (used && !force) {
-    throw new HttpError(409, `${p.first_name} ${p.last_name} est dans ${used} effectif(s). Coche « forcer » pour le retirer quand même (les managers sont remboursés).`);
+    throw new HttpError(409, `${p.first_name} ${p.last_name} est dans ${plural(used, 'effectif')}. Coche « forcer » pour le retirer quand même (les managers sont remboursés).`);
   }
   if (p.photo_file) deletePhoto(db, id);
   tx(db, () => {
@@ -163,7 +164,7 @@ export function removeAllPlayers(db: Db, force: boolean) {
   const leagues = activeLeagues(db);
   const rosters = playersInUse(db, '1 = 1');
   if ((leagues || rosters) && !force) {
-    throw new HttpError(409, `${leagues} ligue(s) en cours et ${rosters} joueur(s) dans des effectifs. Coche « forcer » pour tout retirer (les managers sont remboursés).`);
+    throw new HttpError(409, `${plural(leagues, 'ligue')} en cours et ${plural(rosters, 'joueur')} dans des effectifs. Coche « forcer » pour tout retirer (les managers sont remboursés).`);
   }
   setSetting(db, 'top14.paused', true);
   return { removed: wipePlayers(db), rostersCleared: rosters };
@@ -187,7 +188,7 @@ export function resetPlayers(db: Db, mode: 'top14' | 'demo' | 'availability' | '
   const leagues = activeLeagues(db);
   const rosters = playersInUse(db, '1 = 1');
   if ((leagues || rosters) && !force) {
-    throw new HttpError(409, `${leagues} ligue(s) en cours et ${rosters} joueur(s) dans des effectifs. Coche « forcer » pour réinitialiser quand même.`);
+    throw new HttpError(409, `${plural(leagues, 'ligue')} en cours et ${plural(rosters, 'joueur')} dans des effectifs. Coche « forcer » pour réinitialiser quand même.`);
   }
   setSetting(db, 'top14.paused', true);
   const removed = wipePlayers(db);
@@ -199,7 +200,7 @@ export function resetPlayers(db: Db, mode: 'top14' | 'demo' | 'availability' | '
 function reloadTop14(db: Db, force: boolean) {
   const blocked = blockingLeagues(db);
   if (blocked && !force) {
-    throw new HttpError(409, `${blocked} ligue(s) en pleine saison avec des joueurs fictifs. Coche « forcer » pour les remplacer quand même (les managers sont remboursés, leurs effectifs sont vidés).`);
+    throw new HttpError(409, `${plural(blocked, 'ligue')} en pleine saison avec des joueurs fictifs. Coche « forcer » pour les remplacer quand même (les managers sont remboursés, leurs effectifs sont vidés).`);
   }
   setSetting(db, 'top14.paused', null);
   if (blocked) wipePlayers(db);

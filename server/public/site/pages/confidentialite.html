@@ -42,7 +42,7 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
         <ul>
           <li>Pour jouer, il suffit d'un <strong>nom d'utilisateur</strong> et d'un <strong>mot de passe</strong>. Aucune adresse e-mail, aucun nom réel, aucun numéro de téléphone.</li>
           <li>Le mot de passe n'est jamais stocké en clair : seule une empreinte (scrypt) est conservée.</li>
-          <li>Nous conservons vos données de jeu (ligues, équipe, enchères, compositions, messages du Comptoir) pour faire fonctionner le jeu, et l'adresse IP dans les journaux techniques pour la sécurité.</li>
+          <li>Nous conservons vos données de jeu (ligues, équipes, enchères, compositions, pronos, scores, messages) pour faire fonctionner le jeu, et l'adresse IP dans les journaux techniques pour la sécurité.</li>
           <li><strong>Pas de publicité, pas de traceur, pas de cookie, pas de mesure d'audience, aucune revente.</strong></li>
           <li>Vous pouvez supprimer votre compte vous-même à tout moment depuis l'application (<a href="/suppression-compte">voir comment</a>).</li>
         </ul>
@@ -96,10 +96,22 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
               <td>Tant que la ligue existe (voir <a href="#suppression">section 10</a> pour ce qui se passe à la suppression du compte)</td>
             </tr>
             <tr>
-              <td>Nom d'équipe, budget, effectif, enchères du mercato, compositions, cartes bonus, résultats et classements</td>
+              <td>Nom, blason et devise de votre équipe, budget, effectif, enchères du mercato, liste de souhaits, échanges, compositions, cartes bonus, résultats et classements</td>
               <td>Faire fonctionner le jeu (mercato, matchs, classement)</td>
               <td>Exécution du contrat</td>
-              <td>Tant que la ligue existe ; anonymisés à la suppression du compte</td>
+              <td>Tant que la ligue existe ; détachés de votre compte à sa suppression (voir <a href="#suppression">section 10</a>)</td>
+            </tr>
+            <tr>
+              <td>Pronos du Top 14, duels express (équipe tirée au sort, composition, résultat), scores des jeux de comptoir et points correspondants</td>
+              <td>Faire fonctionner ces jeux et leurs classements, visibles de tous les joueurs du serveur</td>
+              <td>Exécution du contrat</td>
+              <td>Jusqu'à la suppression du compte</td>
+            </tr>
+            <tr>
+              <td>Notifications du jeu (rappel de composition, résultat, offre d'échange, message reçu…), lues ou non</td>
+              <td>Vous prévenir de ce qui vous concerne, dans l'application</td>
+              <td>Exécution du contrat</td>
+              <td>6 mois, ou jusqu'à la suppression du compte</td>
             </tr>
             <tr>
               <td>Messages publiés au « Comptoir » (500 caractères maximum) et leur date</td>
@@ -155,6 +167,12 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
               <td>Adresse IP effacée après 90 jours ; entrée supprimée après 1 an</td>
             </tr>
             <tr>
+              <td>Rapport d'erreur, lorsqu'un écran de l'application cesse de fonctionner : pseudo, écran concerné, message d'erreur, version de l'application (sans adresse IP)</td>
+              <td>Corriger les pannes</td>
+              <td>Intérêt légitime (bon fonctionnement)</td>
+              <td>1 an, dans le journal des actions</td>
+            </tr>
+            <tr>
               <td>Journal des requêtes du serveur : date et heure, adresse IP de votre appareil (transmise par le tunnel ou le proxy), port, méthode et adresse demandée (sans le contenu de vos envois, donc sans mot de passe ni jeton), nom de domaine, code de réponse, temps de réponse ; messages d'erreur</td>
               <td>Sécurité, détection des abus, diagnostic des pannes</td>
               <td>Intérêt légitime (sécurité et bon fonctionnement)</td>
@@ -201,10 +219,10 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
       <h2 id="destinataires">5. Destinataires</h2>
       <p>Vos données ne sont ni vendues ni cédées. Elles ne sont accessibles qu'aux personnes suivantes, chacune pour ce qui la concerne :</p>
       <ul>
-        <li><strong>L'éditeur, administrateur du serveur</strong> ({{EDITEUR_NOM}}) : il a accès à la base de données et aux journaux. Sa page d'administration affiche la liste des comptes (pseudo, date de création, nombre de ligues) lui permet de générer un mot de passe provisoire si vous avez oublié le vôtre, de supprimer un compte, de lire et retirer les messages du Comptoir et du Bar, de traiter les signalements, d'attribuer des rôles et de rendre un compte muet (modération), et de consulter le journal des actions. Il ne connaît jamais votre mot de passe (seule son empreinte est stockée) et sa console masque le texte de vos messages privés.</li>
+        <li><strong>L'éditeur, administrateur du serveur</strong> ({{EDITEUR_NOM}}) : il a accès à la base de données et aux journaux. Sa page d'administration affiche la liste des comptes (pseudo, dates de création et de dernière activité, nombre de ligues). Elle lui permet de générer un mot de passe provisoire si vous avez oublié le vôtre, de supprimer un compte, de lire et retirer les messages du Comptoir et du Bar, de traiter les signalements, d'attribuer des rôles et de rendre un compte muet (modération), et de consulter le journal des actions. Il ne connaît jamais votre mot de passe (seule son empreinte est stockée) et sa console masque le texte de vos messages privés.</li>
         <li><strong>Les modérateurs</strong> désignés par l'éditeur parmi les joueurs : selon les permissions qui leur sont données, ils peuvent retirer des messages du Bar, rendre un compte muet et traiter les signalements. Leurs actions sont inscrites au journal.</li>
         <li><strong>L'hébergeur du serveur</strong> : {{HEBERGEUR}}. Il fournit la machine ou le réseau et n'utilise pas vos données pour son propre compte.</li>
-        <li><strong>Les autres membres de vos ligues</strong> : ils voient votre pseudo, votre nom d'équipe, votre effectif, vos résultats, les feuilles de match et vos messages du Comptoir. <strong>Tous les joueurs du serveur</strong> voient votre pseudo, votre profil public (ligues, palmarès, statistiques), votre présence en ligne et vos messages du Bar. Vos messages privés ne sont lisibles que par vous et votre ami. Vos enchères en cours pendant le mercato restent secrètes jusqu'à leur résolution.</li>
+        <li><strong>Les autres membres de vos ligues</strong> : ils voient votre pseudo, votre nom d'équipe, votre effectif, vos résultats, les feuilles de match et vos messages du Comptoir. <strong>Tous les joueurs du serveur</strong> voient votre pseudo, votre profil public (ligues, palmarès, statistiques), vos points aux classements des pronos, des duels express et des jeux de comptoir, votre présence en ligne et vos messages du Bar. Vos messages privés ne sont lisibles que par vous et votre ami. Vos enchères en cours pendant le mercato restent secrètes jusqu'à leur résolution.</li>
         <li><strong>Cloudflare, Inc.</strong> (sous-traitant, uniquement si ce serveur est publié par un tunnel Cloudflare) : toutes les connexions au jeu transitent alors par son réseau. Cloudflare termine le chiffrement HTTPS puis achemine les requêtes par un tunnel chiffré jusqu'au serveur ; il traite donc techniquement, pendant leur transit, votre adresse IP et le contenu des requêtes.</li>
         <li><strong>GitHub, Inc.</strong> (filiale de Microsoft), pour la vérification des nouvelles versions de l'appli Android :
           <ul>
@@ -213,6 +231,7 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
             <li>si vous touchez le bandeau « Mise à jour disponible », ou si vous téléchargez l'APK depuis la page <a href="/installer">Installer</a>, votre téléphone ouvre le lien de téléchargement hébergé sur GitHub : GitHub reçoit alors votre adresse IP et les informations habituelles de votre navigateur, selon sa propre politique de confidentialité.</li>
           </ul>
         </li>
+        <li><strong>Google</strong>, seulement si vous installez l'appli depuis Google Play : votre installation est alors régie par la politique de confidentialité de Google. De son côté, le serveur du jeu vérifie une fois par heure si la fiche de l'appli existe sur Google Play, sans transmettre aucune donnée vous concernant.</li>
         <li><strong>L'assistant de l'administrateur</strong> : l'éditeur peut relier un assistant IA (par exemple Claude, de la société Anthropic, PBC) à son serveur pour le surveiller et le mettre à jour. L'assistant lit alors, à sa demande, les pseudos, les noms de ligues, les statistiques, le journal des actions et les messages signalés. Il n'a accès ni aux mots de passe, ni aux adresses IP, ni aux messages privés, et l'éditeur peut couper cet accès à tout moment.</li>
         <li><strong>Autorités</strong> : uniquement sur demande légale (réquisition judiciaire, par exemple).</li>
       </ul>
@@ -222,7 +241,8 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
       <ul>
         <li><strong>Cloudflare, Inc.</strong>, si le tunnel Cloudflare est utilisé ;</li>
         <li><strong>Anthropic, PBC</strong>, si l'éditeur a relié l'assistant Claude à son serveur ;</li>
-        <li><strong>GitHub, Inc.</strong>, uniquement lorsque vous téléchargez vous-même l'APK (la vérification de version faite par le serveur ne transmet aucune donnée vous concernant).</li>
+        <li><strong>GitHub, Inc.</strong>, uniquement lorsque vous téléchargez vous-même l'APK (la vérification de version faite par le serveur ne transmet aucune donnée vous concernant) ;</li>
+        <li><strong>Google</strong>, uniquement si vous installez l'appli depuis Google Play.</li>
       </ul>
       <p>À la connaissance de l'éditeur à la date de mise à jour, Cloudflare et GitHub déclarent adhérer au cadre de protection des données UE–États-Unis (<em>EU-U.S. Data Privacy Framework</em>), reconnu par la décision d'adéquation de la Commission européenne du 10 juillet 2023, et proposent des clauses contractuelles types adoptées par la Commission européenne dans leurs conditions de traitement des données. Pour Anthropic, les garanties applicables sont celles de sa propre politique de confidentialité. Ces garanties peuvent évoluer ; vous pouvez en obtenir le détail en écrivant à <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p>
 
@@ -242,6 +262,14 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
               <td>Tant que la ligue existe. Une ligue est supprimée avec tout son contenu (effectifs, matchs, messages) lorsque l'administrateur la supprime ou lorsque son dernier membre supprime son compte. À la suppression de votre compte, ce qui reste dans une ligue encore active n'est plus rattaché à vous (voir <a href="#suppression">section 10</a>).</td>
             </tr>
             <tr>
+              <td>Pronos, duels express et scores des jeux de comptoir</td>
+              <td>Jusqu'à ce que vous supprimiez votre compte. Le détail d'un duel express (composition, feuille de match) n'est gardé que pour vos derniers duels.</td>
+            </tr>
+            <tr>
+              <td>Notifications du jeu</td>
+              <td>Supprimées automatiquement après 6 mois.</td>
+            </tr>
+            <tr>
               <td>Journaux techniques du serveur (adresses IP, requêtes)</td>
               <td>Ils sont écrits dans le journal du conteneur Docker du jeu, limité à 30 Mo (les lignes les plus anciennes s'effacent automatiquement), et effacés chaque fois que ce conteneur est recréé : installation d'une mise à jour, redémarrage complet ou arrêt du jeu. En cas d'échec d'une mise à jour automatique, les 15 dernières lignes de ce journal peuvent être recopiées dans le journal des mises à jour du serveur. L'éditeur veille à ce que ces journaux ne soient pas conservés plus de 6 mois.</td>
             </tr>
@@ -250,7 +278,7 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
               <td>Jusqu'à ce que vous supprimiez le message ou votre compte. Un message du Bar supprimé (par vous ou par la modération) n'est plus affiché ; son texte est effacé définitivement 1 an plus tard au plus tard.</td>
             </tr>
             <tr>
-              <td>Journal des actions du serveur</td>
+              <td>Journal des actions du serveur et rapports d'erreur</td>
               <td>Adresse IP effacée automatiquement après 90 jours ; entrée supprimée automatiquement après 1 an.</td>
             </tr>
             <tr>
@@ -281,7 +309,7 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
         <li><strong>Jetons de connexion</strong> : après connexion, votre appareil reçoit un jeton signé (HMAC-SHA256), valable 30 jours. Changer votre mot de passe, ou la remise d'un mot de passe provisoire par l'administrateur, invalide tous vos jetons sur tous vos appareils.</li>
         <li><strong>Limitation des tentatives</strong> : le nombre d'essais d'inscription, de connexion, de changement de mot de passe et de suppression de compte est limité par adresse IP.</li>
         <li><strong>Administration protégée</strong> par une clé secrète longue, elle aussi soumise à la limitation des tentatives.</li>
-        <li><strong>Pas de mise en cache des données de jeu</strong> par la version web : elles viennent toujours du serveur.</li>
+        <li><strong>Copie hors-ligne effacée à la déconnexion</strong> : l'application garde sur votre appareil les dernières pages consultées, pour rester lisible sans réseau. Cette copie est effacée dès que vous vous déconnectez.</li>
       </ul>
       <p>Aucun système n'est infaillible. En cas de violation de données présentant un risque pour vous, l'éditeur la notifie à la CNIL dans les 72 heures et vous en informe lorsque la loi l'exige.</p>
 
@@ -306,7 +334,9 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
         <li>vos enchères en cours sont effacées ;</li>
         <li>la présidence de vos ligues passe au membre le plus ancien ;</li>
         <li>les ligues dont vous étiez le dernier membre sont supprimées avec tout leur contenu ;</li>
-        <li>dans les ligues où d'autres joueurs restent, votre équipe est renommée « Équipe supprimée » et n'est plus rattachée à aucun compte. Ses résultats, son effectif et ses compositions restent visibles sous ce nom, pour ne pas fausser le calendrier et le classement de vos amis. Les messages que vous avez écrits au Comptoir sont effacés.</li>
+        <li>dans les ligues où d'autres joueurs restent, votre équipe n'est plus rattachée à aucun compte et perd son nom, son blason et sa devise. Pendant le mercato, elle disparaît et ses joueurs redeviennent libres. En cours de saison, un adversaire géré par le jeu (« bot ») la reprend sous un autre nom, avec son effectif et ses points, pour ne pas fausser le calendrier et le classement de vos amis. Dans une saison terminée, elle reste au classement sous le nom « Équipe supprimée » ;</li>
+        <li>les messages que vous avez écrits au Comptoir sont effacés ;</li>
+        <li>vos pronos, vos duels express, vos scores aux jeux de comptoir et vos notifications sont effacés ;</li>
         <li>vos messages du Bar et leurs réactions, vos messages privés (envoyés et reçus), vos demandes d'amis, vos amitiés et vos blocages sont effacés ;</li>
         <li>dans les signalements et le journal des actions, votre compte n'est plus rattaché ; votre pseudo peut y figurer jusqu'à leur suppression automatique (1 an au plus).</li>
       </ul>
@@ -321,18 +351,19 @@ description: Confidentialité de Mon Brémus : données collectées, finalités,
         <li>l'adresse du serveur de jeu ;</li>
         <li>votre jeton de connexion (pour ne pas avoir à vous reconnecter à chaque ouverture) ;</li>
         <li>le fait d'avoir vu l'écran d'accueil ;</li>
-        <li>vos préférences de notifications, le dernier message lu au Comptoir de chaque ligue et le dernier message déjà notifié ;</li>
-        <li>pour la version web installable, les fichiers de l'application (pour l'ouvrir plus vite et afficher une page hors connexion), jamais vos données de jeu.</li>
+        <li>vos préférences d'affichage et de notifications, le dernier nom d'équipe saisi, le dernier message lu au Comptoir de chaque ligue et le dernier message déjà notifié ;</li>
+        <li>une copie des dernières pages consultées (vos ligues, vos messages…), pour pouvoir les relire sans réseau ;</li>
+        <li>pour la version web installable, les fichiers de l'application, pour l'ouvrir plus vite.</li>
       </ul>
-      <p>La déconnexion efface le jeton, les notifications programmées et le suivi des messages notifiés. Désinstaller l'appli ou effacer les données du site dans votre navigateur efface tout le reste. Le détail figure sur la page <a href="/cookies">Cookies et stockage local</a>.</p>
+      <p>La déconnexion efface le jeton, la copie des pages consultées, les notifications programmées et le suivi des messages notifiés. Désinstaller l'appli ou effacer les données du site dans votre navigateur efface tout le reste. Le détail figure sur la page <a href="/cookies">Cookies et stockage local</a>.</p>
 
       <h2 id="notifications">13. Notifications locales</h2>
-      <p>Sur l'appli Android, et seulement si vous l'autorisez, Mon Brémus affiche des notifications : rappels de composition à valider (24 h et 2 h avant le premier coup d'envoi), résultats et annonces de la ligue, nouveaux messages du Comptoir.</p>
+      <p>Sur l'appli Android, et seulement si vous l'autorisez, Mon Brémus affiche des notifications : rappels de composition à valider (24 h et 2 h avant le premier coup d'envoi), résultats, mercato et pronos, messages privés, demandes d'amis et nouveaux messages du Comptoir.</p>
       <ul>
         <li>Ces notifications sont <strong>créées sur votre téléphone</strong> : l'appli interroge elle-même le serveur du jeu à l'ouverture et en arrière-plan (environ toutes les 15 minutes, au rythme décidé par Android).</li>
-        <li><strong>Aucun service de notification de Google (Firebase) ni d'un tiers</strong> n'est utilisé : aucun identifiant d'appareil n'est transmis à qui que ce soit, et le serveur ne garde aucune trace de vos notifications.</li>
+        <li><strong>Aucun service de notification de Google (Firebase) ni d'un tiers</strong> n'est utilisé : aucun identifiant d'appareil n'est transmis à qui que ce soit. Le serveur garde seulement la liste affichée dans l'application, sous la cloche de l'accueil (<a href="#donnees">section 2.1</a>).</li>
         <li>Vous pouvez choisir les types de notifications dans les réglages de l'appli, ou les couper entièrement dans les réglages d'Android.</li>
-        <li>La version web (navigateur, PC, iPhone) n'envoie pas de notifications.</li>
+        <li>Avec la version web (navigateur, PC, iPhone), rien ne s'affiche en dehors du jeu : les notifications se lisent sous la cloche de l'accueil.</li>
       </ul>
 
       <h2 id="cnil">14. Réclamation auprès de la CNIL</h2>

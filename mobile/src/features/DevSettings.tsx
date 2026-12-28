@@ -6,11 +6,11 @@ import { Linking, Text } from 'react-native';
 import { Button, Card, ErrorText, H2, InfoBox, Input, P, Row } from '../components/ui';
 import { compareVersions } from '../components/UpdateBanner';
 import { installedAppVersion } from '../lib/appVersion';
-import { api, getServerUrl } from '../lib/api';
+import { api, getServerUrl, PERSONAL_KEYS } from '../lib/api';
 import { PLAY_STORE } from '../lib/canal';
 import { colors, fs } from '../lib/theme';
 
-const DEV_KEY = 'bremus.devKey';
+const DEV_KEY = PERSONAL_KEYS.devKey;
 
 interface MajState {
   serveur: { version: string; commit: string | null };

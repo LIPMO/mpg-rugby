@@ -65,11 +65,15 @@ export function FormDots({ form, size = 18 }: { form: Result[]; size?: number })
 export const hour = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 export const longDay = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
-export function statusOf(m: Pick<RealMatch, 'status' | 'kickoff'>): { label: string; color: string } {
+/** « 20:05 », ou ce qu'on sait quand la Ligue n'a pas encore fixé l'horaire. */
+export const kickLabel = (m: Pick<RealMatch, 'kickoff' | 'provisional'>) => (m.kickoff && !m.provisional ? hour(m.kickoff) : 'Horaire à venir');
+const weekend = (iso: string) => `Week-end du ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
+
+export function statusOf(m: Pick<RealMatch, 'status' | 'kickoff' | 'provisional'>): { label: string; color: string } {
   if (m.status === 'finished') return { label: 'Terminé', color: colors.faint };
   if (m.status === 'postponed') return { label: 'Reporté', color: colors.warning };
   if (m.status === 'live') return { label: '● En cours', color: colors.danger };
-  return { label: m.kickoff ? hour(m.kickoff) : 'À venir', color: colors.amberSoft };
+  return { label: m.kickoff && !m.provisional ? hour(m.kickoff) : 'À venir', color: colors.amberSoft };
 }
 
 /** Une équipe sur sa ligne : blason, nom, et ce qu'on veut à droite (score, saisie…). */
@@ -124,10 +128,10 @@ export function MatchRow({ match, onPress, highlight, first, footer }: { match: 
 }
 
 /** Regroupe les matchs par jour, dans l'ordre. */
-export function byDay<T extends { kickoff: string | null }>(matches: T[]): { day: string; matches: T[] }[] {
+export function byDay<T extends { kickoff: string | null; provisional?: boolean }>(matches: T[]): { day: string; matches: T[] }[] {
   const out: { day: string; matches: T[] }[] = [];
   for (const m of [...matches].sort((a, b) => (a.kickoff ?? '9').localeCompare(b.kickoff ?? '9'))) {
-    const day = m.kickoff ? longDay(m.kickoff) : 'Date à confirmer';
+    const day = !m.kickoff ? 'Date à confirmer' : m.provisional ? weekend(m.kickoff) : longDay(m.kickoff);
     const last = out.at(-1);
     if (last?.day === day) last.matches.push(m);
     else out.push({ day, matches: [m] });

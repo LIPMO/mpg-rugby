@@ -1,6 +1,8 @@
 import { hashPassword, signToken, verifyPassword } from '../auth.ts';
 import { all, type Db, get, run, tx } from '../db.ts';
 import { badRequest, HttpError } from '../errors.ts';
+import { replaceByBot } from './bots.ts';
+import { postSystem } from './feed.ts';
 import { effectivePermissions, mutedUntil, roleOf } from './roles.ts';
 
 export interface UserRow {
@@ -96,7 +98,7 @@ export function adminDeleteAccount(db: Db, userId: number) {
   });
 }
 
-/** Efface un compte (à appeler dans une transaction). Les matchs joués restent, sous « Équipe supprimée ». */
+/** Efface un compte (à appeler dans une transaction). Ses équipes suivent la même règle que « quitter la ligue ». */
 function eraseUser(db: Db, userId: number) {
   // Transfert de la présidence des ligues au manager le plus ancien encore présent.
   for (const l of all<{ id: number }>(db, 'SELECT id FROM leagues WHERE owner_id = ?', [userId])) {
@@ -112,14 +114,18 @@ function eraseUser(db: Db, userId: number) {
     const others = get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM league_members WHERE league_id = ? AND user_id IS NOT NULL AND user_id <> ?', [l.league_id, userId])!.n;
     if (others === 0) run(db, 'DELETE FROM leagues WHERE id = ?', [l.league_id]);
   }
-  run(
-    db,
-    `DELETE FROM mercato_bids WHERE status = 'pending' AND member_id IN (SELECT id FROM league_members WHERE user_id = ?)`,
-    [userId],
-  );
   // Messages écrits au Comptoir : effacés (données personnelles). Le fil d'actu automatique reste.
   run(db, `DELETE FROM league_messages WHERE kind = 'chat' AND member_id IN (SELECT id FROM league_members WHERE user_id = ?)`, [userId]);
-  run(db, "UPDATE league_members SET team_name = 'Équipe supprimée' WHERE user_id = ?", [userId]);
+  // Mercato : l'équipe disparaît. Saison en cours : un bot la reprend. Saison finie : elle reste au classement, sans nom.
+  for (const m of all<{ id: number; league_id: number; status: string }>(db, 'SELECT m.id, m.league_id, l.status FROM league_members m JOIN leagues l ON l.id = m.league_id WHERE m.user_id = ?', [userId])) {
+    if (m.status === 'mercato') {
+      run(db, 'DELETE FROM league_members WHERE id = ?', [m.id]);
+      postSystem(db, m.league_id, '🚪 Un manager a supprimé son compte. Ses joueurs redeviennent libres.');
+    } else if (m.status === 'season') {
+      postSystem(db, m.league_id, `🚪 Un manager a supprimé son compte : ${replaceByBot(db, m.league_id, m.id)} reprend l’équipe.`);
+    }
+  }
+  run(db, "UPDATE league_members SET team_name = 'Équipe supprimée', badge_emoji = NULL, badge_color1 = NULL, badge_color2 = NULL, motto = NULL WHERE user_id = ?", [userId]);
   run(db, 'DELETE FROM chat_messages WHERE user_id = ?', [userId]);
   run(db, 'DELETE FROM direct_messages WHERE from_id = ? OR to_id = ?', [userId, userId]);
   run(db, 'DELETE FROM friend_requests WHERE from_id = ? OR to_id = ?', [userId, userId]);

@@ -10,6 +10,7 @@ import { all, type Db, get, run } from '../db.ts';
 import { badRequest, HttpError, notFound } from '../errors.ts';
 import { audit } from './adminConsole.ts';
 import { parseCsv } from './admin.ts';
+import { plural } from '../text.ts';
 
 /** Taille maximale d'une photo (octets). */
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -404,7 +405,7 @@ export async function findWikimediaPhotos(db: Db, opts: { afterId?: number; limi
   audit(
     db,
     'Recherche de photos Wikimedia',
-    `${summary.checked} joueur(s)`,
+    plural(summary.checked, 'joueur'),
     { trouvées: summary.found.length, introuvables: summary.notFound.length, ambiguës: summary.ambiguous.length, erreurs: summary.errors.length },
     opts.ip ?? null,
   );

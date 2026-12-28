@@ -7,12 +7,13 @@ import { join, resolve } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { config } from './config.ts';
+import { publications } from './services/appVersion.ts';
 
 const siteDir = resolve(new URL('../public/site', import.meta.url).pathname);
 const pagesDir = join(siteDir, 'pages');
 
 /** Date de dernière modification des textes légaux (à changer quand on les modifie). */
-export const DATE_MAJ_LEGAL = '23 décembre 2026';
+export const DATE_MAJ_LEGAL = '28 décembre 2026';
 
 interface PageDef {
   slug: string;
@@ -62,13 +63,20 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 function variables(): Record<string, { html: string; text: string }> {
   const depot = `https://github.com/${config.appRepo || 'LIPMO/mpg-rugby'}`;
+  const { apk, play } = publications();
+  const versions = `${depot}/releases/latest`;
   const aCompleter = (v: string) =>
     v ? { html: esc(v).replace(/\s*\|\s*/g, '<br />'), text: v.replace(/\s*\|\s*/g, ', ') } : { html: '<em class="a-completer">à compléter par l’hébergeur</em>', text: 'à compléter' };
   const simple = (v: string) => ({ html: esc(v), text: v });
   return {
     SITE_URL: simple(config.publicUrl),
     APP_URL: simple('/jouer/'),
-    APK_URL: simple(`${depot}/releases/latest`),
+    APK_URL: simple(apk?.apkUrl ?? versions),
+    APK_NOM: simple(`mon-bremus-${apk?.apkUrl ? apk.version : 'X.Y.Z'}.apk`),
+    TWA_URL: simple(apk?.twaUrl ?? versions),
+    TWA_NOM: simple(`mon-bremus-twa-${apk?.twaUrl ? apk.version : 'X.Y.Z'}.apk`),
+    VERSIONS_URL: simple(versions),
+    PLAY_URL: simple(play ?? ''),
     DEPOT_URL: simple(depot),
     CONTACT_EMAIL: simple(config.contactEmail),
     EDITEUR_NOM: aCompleter(config.legalNom),
@@ -80,9 +88,16 @@ function variables(): Record<string, { html: string; text: string }> {
   };
 }
 
-/** Remplace les {{VARIABLES}} : texte brut dans le JSON-LD, HTML ailleurs. */
-function remplir(html: string): string {
+/**
+ * Remplace les {{VARIABLES}} : texte brut dans le JSON-LD, HTML ailleurs.
+ * Passages conditionnels : {{#PLAY}}…{{/PLAY}} si l'appli est sur Google Play, {{^PLAY}}…{{/PLAY}} sinon ;
+ * pareil avec TWA (appli légère publiée) et A_COMPLETER (mentions légales incomplètes).
+ */
+function remplir(modele: string): string {
   const vars = variables();
+  const { apk, play } = publications();
+  const presents: Record<string, boolean> = { PLAY: !!play, TWA: !!apk?.twaUrl, A_COMPLETER: !config.legalNom || !config.legalAdresse || !config.legalHebergeur };
+  const html = modele.replace(/\{\{([#^])([A-Z_]+)\}\}([\s\S]*?)\{\{\/\2\}\}/g, (_m, sens: string, nom: string, contenu: string) => ((sens === '#') === !!presents[nom] ? contenu : ''));
   const parVariable = (mode: 'html' | 'text', json: boolean) => (_m: string, nom: string) => {
     const v = vars[nom];
     if (!v) return _m;
@@ -96,6 +111,41 @@ function remplir(html: string): string {
         : morceau.replace(/\{\{([A-Z_]+)\}\}/g, parVariable('html', false)),
     )
     .join('');
+}
+
+/** Espaces insécables dans les textes (hors balises et code) : jamais de « ? » ou de guillemet seul en début de ligne. */
+function insecables(html: string): string {
+  let brut = 0;
+  return html
+    .split(/(<[^>]+>)/)
+    .map((m) => {
+      const balise = m.match(/^<(\/?)(pre|code|script|style)\b/i);
+      if (balise) brut += balise[1] ? -1 : 1;
+      if (m.startsWith('<') || brut > 0) return m;
+      return m
+        .replace(/(?<=\S|^) ([!?;:»])(?=\s|$|[)”"’.,])/g, '\u00a0$1')
+        .replace(/« /g, '«\u00a0')
+        .replace(/Mon Brémus/g, 'Mon\u00a0Brémus');
+    })
+    .join('');
+}
+
+const texteBrut = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_m, e: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' })[e]!)
+    .replace(/\s+/g, ' ')
+    .replace(/ ([.,)])/g, '$1')
+    .trim();
+
+/** Données structurées de la FAQ, tirées des questions affichées. */
+function questionsLd(corps: string): string {
+  const questions = [...corps.matchAll(/<summary>([\s\S]*?)<\/summary>\s*<div>([\s\S]*?)<\/div>\s*<\/details>/g)].map((m) => ({
+    '@type': 'Question',
+    name: texteBrut(m[1]),
+    acceptedAnswer: { '@type': 'Answer', text: texteBrut(m[2]) },
+  }));
+  return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: questions }).replace(/</g, '\\u003c')}</script>`;
 }
 
 interface Fragment {
@@ -137,7 +187,7 @@ function lireFragment(slug: string): Fragment | null {
 function rendre(page: PageDef | null, f: Fragment, chemin: string): string {
   const site = config.publicUrl;
   const url = `${site}${chemin}`;
-  const image = `${site}${f.image ?? '/site/img/partage.png'}`;
+  const image = `${site}${f.image ?? '/site/img/partage.jpg'}`;
   const indexable = config.siteIndexable && !f.noindex;
   const titre = remplir(f.titre);
   const description = remplir(f.description);
@@ -152,6 +202,8 @@ function rendre(page: PageDef | null, f: Fragment, chemin: string): string {
           ],
         })}</script>`
       : '';
+  const corps = insecables(remplir(f.corps));
+  const { play } = publications();
   const nav = NAV.map((n) => `<a href="${n.path}"${page?.path === n.path ? ' aria-current="page"' : ''}>${n.label}</a>`).join('');
   return `<!doctype html>
 <html lang="fr">
@@ -184,7 +236,7 @@ ${indexable && page ? `<link rel="canonical" href="${esc(url)}" />` : ''}
 <link rel="apple-touch-icon" href="/site/img/icone-180.png" />
 <link rel="stylesheet" href="/site/style.css?v=${encodeURIComponent(process.env.BREMUS_VERSION ?? 'dev')}" />
 <script src="/site/site.js" defer></script>
-${fil}
+${fil}${page?.slug === 'faq' ? questionsLd(corps) : ''}
 </head>
 <body>
 <a class="lien-evitement" href="#contenu">Aller au contenu</a>
@@ -196,7 +248,7 @@ ${fil}
   </div>
 </header>
 <main id="contenu">
-${remplir(f.corps)}
+${corps}
 </main>
 <footer class="pied">
   <div class="conteneur">
@@ -207,7 +259,7 @@ ${remplir(f.corps)}
       </div>
       <div>
         <h2>Le jeu</h2>
-        <ul><li><a href="/jouer/">Jouer</a></li><li><a href="https://play.google.com/store/apps/details?id=com.lipmo.bremus" rel="noopener">Google Play</a></li><li><a href="/regles">Règles</a></li><li><a href="/installer">Installer l’appli</a></li><li><a href="/faq">FAQ</a></li></ul>
+        <ul><li><a href="/jouer/">Jouer</a></li>${play ? `<li><a href="${esc(play)}" rel="noopener">Google Play</a></li>` : ''}<li><a href="/regles">Règles</a></li><li><a href="/installer">Installer l’appli</a></li><li><a href="/faq">FAQ</a></li></ul>
       </div>
       <div>
         <h2>Le projet</h2>

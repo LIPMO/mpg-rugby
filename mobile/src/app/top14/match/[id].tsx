@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { PlayerAvatar } from '../../../components/PlayerAvatar';
 import { Button, Card, ErrorText, InfoBox, Loading, P, Row, Screen, Segmented } from '../../../components/ui';
-import { ClubCrest, Credits, FormDots, hour, longDay, statusOf } from '../../../features/top14/common';
+import { byDay, ClubCrest, Credits, FormDots, hour, kickLabel, statusOf } from '../../../features/top14/common';
 import { dec, POSITION_LABELS, ratingColor } from '../../../lib/rules';
 import { alpha, colors, fonts, fs, radius, spacing, useDisplaySettings } from '../../../lib/theme';
 import type { RealMatchDetail, SheetPlayer } from '../../../lib/types-play';
@@ -32,13 +32,13 @@ export default function RealMatchScreen() {
             <LinearGradient colors={[alpha(m.home.colors[0], 0.55), 'rgba(26,17,12,0.65)', alpha(m.away.colors[0], 0.55)]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ padding: spacing.lg }}>
               <Text style={{ color: colors.text, textAlign: 'center', fontSize: fs(13), opacity: 0.85 }}>
                 Journée {m.gameweek}
-                {m.kickoff ? ` · ${longDay(m.kickoff)} · ${hour(m.kickoff)}` : ''}
+                {` · ${byDay([m])[0].day}${m.kickoff ? ` · ${kickLabel(m)}` : ''}`}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.md }}>
                 <TeamHead club={m.home.club} rank={m.home.rank} />
                 <View style={{ alignItems: 'center', minWidth: 116 }}>
                   <Text style={{ color: colors.text, fontSize: known ? 38 : 26, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'], fontFamily: fonts.family }}>
-                    {known ? `${m.home.score} – ${m.away.score}` : m.kickoff ? hour(m.kickoff) : 'vs'}
+                    {known ? `${m.home.score} – ${m.away.score}` : m.kickoff && !m.provisional ? hour(m.kickoff) : 'vs'}
                   </Text>
                   <Text style={{ color: m.status === 'scheduled' ? colors.muted : st.color, fontWeight: '800', fontSize: fs(12.5) }}>{m.status === 'scheduled' ? 'À venir' : st.label}</Text>
                 </View>

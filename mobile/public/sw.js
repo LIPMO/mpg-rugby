@@ -18,6 +18,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function store(req, res) {
+  const cache = await caches.open(CACHE);
+  // Nouvelle version de l'appli : les fichiers de la précédente ne serviront plus.
+  if (/\/entry-[0-9a-f]+\.js$/.test(req.url)) {
+    const old = (await cache.keys()).filter((k) => /\/(_expo|assets)\//.test(k.url));
+    await Promise.all(old.map((k) => cache.delete(k)));
+  }
+  await cache.put(req, res);
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -36,10 +46,7 @@ self.addEventListener('fetch', (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE).then((c) => c.put(req, copy));
-            }
+            if (res.ok) event.waitUntil(store(req, res.clone()));
             return res;
           }),
       ),

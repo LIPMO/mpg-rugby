@@ -15,6 +15,7 @@ import { useCountdown } from '../../lib/countdown';
 import { alpha, colors, panel, radius, spacing } from '../../lib/theme';
 import type { LeagueDetail, MercatoState, Player } from '../../lib/types';
 import { useApi } from '../../lib/useApi';
+import { plural } from '../../lib/typo';
 
 type Section = 'players' | 'trades' | 'budget' | 'history';
 
@@ -71,7 +72,7 @@ export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: (
     setResolving(true);
     try {
       const r = await api<{ bids: number; won: number }>(`/leagues/${leagueId}/mercato/resolve`, { method: 'POST' });
-      notify('Tour clôturé 🔨', `${r.won} joueur(s) attribué(s) sur ${r.bids} enchère(s).`);
+      notify('Tour clôturé 🔨', `${plural(r.won, 'joueur attribué', 'joueurs attribués')} sur ${plural(r.bids, 'enchère')}.`);
       await mercato.reload();
       bump();
       reload();
@@ -212,9 +213,10 @@ export function MercatoTab({ detail, reload }: { detail: LeagueDetail; reload: (
           detail={detail}
           draft={tradeDraft}
           onClose={() => setTradeDraft(null)}
-          onDone={() => {
+          onDone={(t) => {
             setTradeDraft(null);
-            notify('Offre envoyée 🤝', 'Ton adversaire a reçu une notification. Croise les doigts !');
+            if (t.reply) notify(t.status === 'accepted' ? 'Échange conclu 🤝' : `${t.to.team_name} refuse`, `« ${t.reply} »`);
+            else notify('Offre envoyée 🤝', 'Ton adversaire a reçu une notification. Croise les doigts !');
             bump();
           }}
         />

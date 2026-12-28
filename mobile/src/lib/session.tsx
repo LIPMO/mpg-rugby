@@ -1,7 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { clearNotifications } from './notifications';
 import * as Api from './api';
 import type { AuthResponse, User } from './types';
+import { clearApiCache } from './useApi';
 
 interface SessionValue {
   ready: boolean;
@@ -26,6 +28,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await clearNotifications().catch(() => undefined);
     await Api.setToken(null);
+    // Rien de personnel ne reste sur un appareil partagé, à commencer par la copie hors-ligne (messages, ligues).
+    await clearApiCache().catch(() => undefined);
+    await AsyncStorage.multiRemove(Object.values(Api.PERSONAL_KEYS)).catch(() => undefined);
     setUser(null);
   }, []);
 
@@ -42,7 +47,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setUser(await Api.api<User>('/me'));
         } catch (e) {
           // Serveur injoignable : on garde le jeton pour réessayer plus tard, sinon on déconnecte.
-          if (e instanceof Api.ApiError && e.status === 401) await Api.setToken(null);
+          if (e instanceof Api.ApiError && e.status === 401) await signOut();
         }
       }
       setReady(true);

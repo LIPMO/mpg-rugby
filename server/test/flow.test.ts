@@ -158,13 +158,15 @@ test('parcours complet d’une ligue à 8', async () => {
   tokens[2] = changed.json.token;
   assert.equal((await call('POST', '/api/auth/forgot', undefined, { username: 'joueur3' })).status, 404, 'plus de reset par e-mail');
 
-  // Suppression de compte du président : la ligue continue, présidence transférée, équipe anonymisée
+  // Suppression de compte du président : la ligue continue, présidence transférée, un bot reprend l'équipe
+  const team = get<{ team_name: string }>(db, 'SELECT team_name FROM league_members WHERE league_id = ? AND user_id = 1', [league.id])!.team_name;
   const del = await call('POST', '/api/me/delete', tokens[0], { password: 'motdepasse' });
   assert.equal(del.status, 200);
   assert.equal((await call('GET', '/api/me', tokens[0])).status, 401);
   const l2 = (await call('GET', `/api/leagues/${league.id}`, tokens[1])).json;
   assert.equal(l2.standings.length, 8);
-  assert.ok(l2.members.some((m: { team_name: string }) => m.team_name === 'Équipe supprimée'));
+  assert.ok(!l2.members.some((m: { team_name: string }) => m.team_name === team), 'le nom choisi par le joueur disparaît');
+  assert.equal(l2.members.filter((m: { is_bot: number }) => m.is_bot).length, 1);
   const newOwner = get<{ owner_id: number }>(db, 'SELECT owner_id FROM leagues WHERE id = ?', [league.id])!;
   assert.ok(newOwner.owner_id && newOwner.owner_id !== 1);
   assert.equal(get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM league_fixtures WHERE league_id = ?', [league.id])!.n, 56);

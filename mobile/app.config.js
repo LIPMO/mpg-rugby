@@ -1,5 +1,6 @@
 // Complète app.json avec ce qui dépend du build : serveur, canal et mises à jour à distance.
-// runtimeVersion : à changer uniquement quand un module natif est ajouté (sinon nouvelle version du Play Store obligatoire).
+// runtimeVersion : à changer uniquement quand un module natif est ajouté, avec la version majeure de l'appli (2.0.0) :
+// les téléphones proposent alors d'installer le nouvel APK, ou de passer par le Play Store.
 const RUNTIME_VERSION = '1.0.0';
 
 module.exports = ({ config }) => {

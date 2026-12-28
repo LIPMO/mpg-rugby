@@ -71,7 +71,7 @@ export function PlayerSheet({ detail: d, children }: { detail: Pick<PlayerDetail
           </Pressable>
         ) : null}
         {children ? <View style={{ marginTop: spacing.md }}>{children}</View> : null}
-        {p.photo_credit ? <Text style={{ color: colors.faint, fontSize: 10, marginTop: spacing.sm }}>Photo : {p.photo_credit}</Text> : null}
+        {p.photo && p.photo_credit ? <Text style={{ color: colors.faint, fontSize: 10, marginTop: spacing.sm }}>Photo : {p.photo_credit}</Text> : null}
       </Card>
 
       <Card>

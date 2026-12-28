@@ -5,11 +5,12 @@ import type { Position } from '../rules/constants.ts';
 import { DEMO_CLUBS, isDemoName } from '../seed.ts';
 import { nowIso } from '../services/leagues.ts';
 import { findClub, foldName, SEASON, TOP14_CLUBS } from './clubs.ts';
-import { sportsRound, wikiPages } from './sources.ts';
+import { type SportsEvent, sportsRound, wikiPages } from './sources.ts';
 import { priceOf, skillOf } from './value.ts';
 import { mergeSquads, parseResults, parseScorers, parseSquad, type SquadEntry } from './wikitext.ts';
 
 export const ROUNDS = 26;
+const DAY = 86_400_000;
 
 export interface SeasonPlayer extends SquadEntry {
   tries: number;
@@ -26,6 +27,8 @@ export interface SeasonMatch {
   awayScore: number | null;
   homeTries: number | null;
   awayTries: number | null;
+  /** Date pas encore fixée par la Ligue. */
+  provisional?: boolean;
 }
 
 export interface SeasonData {
@@ -60,6 +63,19 @@ export async function fetchSquads(): Promise<{ players: SeasonPlayer[]; results:
   return { players, results: parseResults(pages.get(SEASON_PAGE) ?? ''), clubs: squads.map((s) => s.club.name) };
 }
 
+const DROPPED = /^(CANC|ABD|INTR)$/i;
+
+/**
+ * État d'un match d'après la source. Elle marque « CANC » toutes les journées dont l'horaire n'est pas encore fixé,
+ * et change d'avis d'une heure à l'autre : un tel match reste à venir, sauf s'il n'a toujours pas de score un jour après.
+ */
+export function matchStatus(e: Omit<SportsEvent, 'round' | 'home' | 'away'>, now = Date.now()): SeasonMatch['status'] {
+  if (/^(FT|AET|AP|PEN|Match Finished)$/i.test(e.status) && e.homeScore !== null && e.awayScore !== null) return 'finished';
+  if (e.postponed || /^(PST|POST|Postponed)$/i.test(e.status)) return 'postponed';
+  if (/^(1H|2H|HT|ET|BT|PT|LIVE|In Progress)$/i.test(e.status)) return 'live';
+  return DROPPED.test(e.status) && e.kickoff && now - new Date(e.kickoff).getTime() > DAY ? 'postponed' : 'scheduled';
+}
+
 export async function fetchRounds(rounds: number[]): Promise<SeasonMatch[]> {
   const out: SeasonMatch[] = [];
   for (const r of rounds) {
@@ -67,13 +83,13 @@ export async function fetchRounds(rounds: number[]): Promise<SeasonMatch[]> {
       const home = findClub(e.home);
       const away = findClub(e.away);
       if (!home || !away) continue;
-      const scored = e.homeScore !== null && e.awayScore !== null;
-      const status = /^(FT|AET|AP|PEN|Match Finished)$/i.test(e.status) && scored ? 'finished' : e.postponed || /^(PST|CANC|ABD|Postponed)$/i.test(e.status) ? 'postponed' : /^(1H|2H|HT|LIVE|In Progress)$/i.test(e.status) ? 'live' : 'scheduled';
+      const status = matchStatus(e);
       out.push({
         round: r, home: home.name, away: away.name, kickoff: e.kickoff, status,
         homeScore: status === 'finished' || status === 'live' ? e.homeScore : null,
         awayScore: status === 'finished' || status === 'live' ? e.awayScore : null,
         homeTries: null, awayTries: null,
+        provisional: status === 'scheduled' && DROPPED.test(e.status),
       });
     }
   }
@@ -131,8 +147,6 @@ function dropDemoPlayers(db: Db): { removed: number; leagues: number[] } {
   run(db, `DELETE FROM real_players WHERE id IN (${list})`);
   return { removed: ids.length, leagues };
 }
-
-const DAY = 86_400_000;
 
 /**
  * Met à jour les joueurs d'après les effectifs lus. `clubs` : clubs dont la page a bien été lue
@@ -212,13 +226,13 @@ export function applyMatches(db: Db, matches: SeasonMatch[]) {
     let changed = 0;
     const finished: number[] = [];
     for (const m of matches) {
-      const old = get<{ id: number; edited: number; status: string; kickoff: string | null; home_score: number | null; away_score: number | null; home_tries: number | null; away_tries: number | null }>(
+      const old = get<{ id: number; edited: number; provisional: number; status: string; kickoff: string | null; home_score: number | null; away_score: number | null; home_tries: number | null; away_tries: number | null }>(
         db, 'SELECT * FROM real_matches WHERE season = ? AND gameweek = ? AND home = ? AND away = ?', [SEASON, m.round, m.home, m.away]);
       if (!old) {
         const r = run(
           db,
-          `INSERT INTO real_matches (season, gameweek, home, away, kickoff, status, home_score, away_score, home_tries, away_tries) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [SEASON, m.round, m.home, m.away, m.kickoff, m.status, m.homeScore, m.awayScore, m.homeTries, m.awayTries],
+          `INSERT INTO real_matches (season, gameweek, home, away, kickoff, status, home_score, away_score, home_tries, away_tries, provisional) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [SEASON, m.round, m.home, m.away, m.kickoff, m.status, m.homeScore, m.awayScore, m.homeTries, m.awayTries, m.provisional ? 1 : 0],
         );
         changed++;
         if (m.status === 'finished') finished.push(r.lastId);
@@ -233,12 +247,13 @@ export function applyMatches(db: Db, matches: SeasonMatch[]) {
         status,
         hs: m.homeScore ?? old.home_score, as: m.awayScore ?? old.away_score,
         ht: m.homeTries ?? old.home_tries, at: m.awayTries ?? old.away_tries,
+        provisional: status === 'scheduled' && m.provisional ? 1 : 0,
       };
-      if (next.kickoff === old.kickoff && next.status === old.status && next.hs === old.home_score && next.as === old.away_score && next.ht === old.home_tries && next.at === old.away_tries) continue;
+      if (next.kickoff === old.kickoff && next.status === old.status && next.hs === old.home_score && next.as === old.away_score && next.ht === old.home_tries && next.at === old.away_tries && next.provisional === old.provisional) continue;
       run(
         db,
-        `UPDATE real_matches SET kickoff = ?, status = ?, home_score = ?, away_score = ?, home_tries = ?, away_tries = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
-        [next.kickoff, next.status, next.hs, next.as, next.ht, next.at, old.id],
+        `UPDATE real_matches SET kickoff = ?, status = ?, home_score = ?, away_score = ?, home_tries = ?, away_tries = ?, provisional = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
+        [next.kickoff, next.status, next.hs, next.as, next.ht, next.at, next.provisional, old.id],
       );
       changed++;
       if (next.status === 'finished' && (old.status !== 'finished' || next.hs !== old.home_score || next.as !== old.away_score || next.ht !== old.home_tries || next.at !== old.away_tries)) finished.push(old.id);

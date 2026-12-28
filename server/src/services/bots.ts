@@ -5,6 +5,7 @@ import { type Card, CARDS, type Position } from '../rules/constants.ts';
 import { missingPositions, pickPlayer, type PoolPlayer, shuffle } from './draft.ts';
 import { postSystem } from './feed.ts';
 import { type LeagueRow, type MemberRow, requireOwner } from './leagues.ts';
+import { plural } from '../text.ts';
 
 export const BOT_TEAMS: { name: string; emoji: string; colors: [string, string]; motto: string }[] = [
   { name: 'RC Boulon', emoji: '🔩', colors: ['#64748b', '#f5a524'], motto: 'Serré, mais toujours debout.' },
@@ -45,9 +46,11 @@ export function insertBots(db: Db, league: Pick<LeagueRow, 'id' | 'budget'>, cou
     });
 }
 
-/** Un manager s'en va : un bot garde son effectif et ses points. */
+/** Un manager s'en va : un bot garde son effectif et ses points. Ses enchères et ses offres d'échange en attente tombent. */
 export function replaceByBot(db: Db, leagueId: number, memberId: number): string {
   const t = freeTeams(db, leagueId)[0];
+  run(db, "DELETE FROM mercato_bids WHERE member_id = ? AND status = 'pending'", [memberId]);
+  run(db, "UPDATE trade_offers SET status = 'cancelled', resolved_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE status = 'pending' AND (from_member_id = ? OR to_member_id = ?)", [memberId, memberId]);
   run(db, 'UPDATE league_members SET user_id = NULL, is_bot = 1, team_name = ?, badge_emoji = ?, badge_color1 = ?, badge_color2 = ?, motto = ? WHERE id = ?', [
     t.name, t.emoji, t.colors[0], t.colors[1], t.motto, memberId,
   ]);
@@ -59,7 +62,7 @@ export function addBots(db: Db, userId: number, leagueId: number, count: number)
     const { league } = requireOwner(db, userId, leagueId);
     if (league.status !== 'mercato') throw badRequest('La saison a déjà commencé');
     const n = get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM league_members WHERE league_id = ?', [leagueId])!.n;
-    if (n + count > league.max_members) throw badRequest(`Il reste ${league.max_members - n} place(s) dans la ligue`);
+    if (n + count > league.max_members) throw badRequest(`Il reste ${plural(league.max_members - n, 'place')} dans la ligue`);
     const names = insertBots(db, league, count);
     postSystem(db, leagueId, `🤖 ${names.join(', ')} ${names.length > 1 ? 'rejoignent' : 'rejoint'} la ligue. Un pote qui arrive prendra leur place.`);
     return { added: names };
