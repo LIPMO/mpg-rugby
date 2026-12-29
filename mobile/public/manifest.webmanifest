@@ -47,7 +47,7 @@
     },
     {
       "name": "Jouer maintenant",
-      "url": "/jouer/jouer",
+      "url": "/jouer/parties",
       "icons": [
         {
           "src": "/jouer/icons/icon-192.png",

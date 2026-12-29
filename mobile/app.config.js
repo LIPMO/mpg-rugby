@@ -6,8 +6,19 @@ const RUNTIME_VERSION = '1.0.0';
 module.exports = ({ config }) => {
   const server = (process.env.EXPO_PUBLIC_API_URL || 'https://bremus.online').trim().replace(/\/+$/, '');
   const canal = process.env.BREMUS_CANAL === 'play' ? 'play' : 'apk';
+  const site = new URL(/^https?:/i.test(server) ? server : `https://${server}`);
+  const https = site.protocol === 'https:';
   return {
     ...config,
+    android: {
+      ...config.android,
+      // Un lien d'invitation (https://…/jouer/rejoindre?code=…) ouvre l'appli : voir /.well-known/assetlinks.json.
+      ...(https
+        ? { intentFilters: [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: site.hostname, pathPrefix: '/jouer' }], category: ['BROWSABLE', 'DEFAULT'] }] }
+        : {}),
+    },
+    // Connexions en clair seulement si le serveur choisi à la compilation est en http:// (essais à la maison).
+    plugins: config.plugins.map((p) => (Array.isArray(p) && p[0] === 'expo-build-properties' ? [p[0], { ...p[1], android: { ...p[1].android, usesCleartextTraffic: !https } }] : p)),
     runtimeVersion: RUNTIME_VERSION,
     updates: {
       enabled: true,

@@ -26,7 +26,7 @@ import { alpha, colors, fonts, glass, radius, shade, spacing, useDisplaySettings
 import { typo } from '../lib/typo';
 
 /** Routes affichées avec la barre d'onglets flottante. */
-export const TAB_ROUTES = ['/', '/jouer', '/bar', '/messages', '/potes'];
+export const TAB_ROUTES = ['/', '/parties', '/bar', '/messages', '/potes'];
 export const TAB_BAR_SPACE = 104;
 
 export function useHasTabBar() {

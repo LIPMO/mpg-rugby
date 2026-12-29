@@ -49,7 +49,13 @@ test('site : pages, SEO, redirections, appli sous /jouer/', async () => {
   assert.equal(appli.headers['x-robots-tag'], 'noindex');
   for (const r of [appli, await get('/jouer/')]) assert.match(r.headers['content-security-policy'] as string, /script-src 'self';/);
   assert.equal((await get('/jouer/_expo/app.js')).statusCode, 200);
+  assert.equal((await get('/jouer/jouer')).headers.location, '/jouer/parties');
   assert.equal((await get('/jouer/_expo/absent.js')).statusCode, 404);
+
+  // Liens d'invitation ouverts par l'appli Android
+  const liens = (await get('/.well-known/assetlinks.json')).json();
+  assert.equal(liens[0].target.package_name, 'com.lipmo.bremus');
+  assert.match(liens[0].target.sha256_cert_fingerprints[0], /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
 
   // Page introuvable et API
   const absent = await get('/nimporte-quoi');

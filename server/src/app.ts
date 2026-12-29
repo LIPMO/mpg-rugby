@@ -353,16 +353,17 @@ export function buildApp(opts: AppOptions) {
     reply.header('x-robots-tag', 'noindex, nofollow').type('text/html; charset=utf-8').send(readFileSync(join(publicDir, 'admin.html'), 'utf8')),
   );
 
-  // ---------- Appli Android TWA : lien vérifié site ↔ appli (plein écran, sans barre d'adresse) ----------
+  // ---------- Applis Android liées au site : les invitations s'ouvrent dans l'appli, la TWA est sans barre d'adresse ----------
   app.get('/.well-known/assetlinks.json', async () =>
-    config.twaFingerprints.length
-      ? [
-          {
-            relation: ['delegate_permission/common.handle_all_urls'],
-            target: { namespace: 'android_app', package_name: config.twaPackage, sha256_cert_fingerprints: config.twaFingerprints },
-          },
-        ]
-      : [],
+    [
+      [config.appPackage, config.appFingerprints] as const,
+      [config.twaPackage, config.twaFingerprints] as const,
+    ]
+      .filter(([, keys]) => keys.length)
+      .map(([package_name, sha256_cert_fingerprints]) => ({
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: { namespace: 'android_app', package_name, sha256_cert_fingerprints },
+      })),
   );
 
   // ---------- Version web de l'application (export Expo), servie sous /jouer/ ----------
@@ -382,6 +383,7 @@ export function buildApp(opts: AppOptions) {
         else res.setHeader('cache-control', 'no-cache');
       },
     });
+    app.get('/jouer/jouer', async (_req, reply) => reply.redirect('/jouer/parties', 302));
     app.get('/jouer', async (req, reply) => reply.redirect(`/jouer/${req.url.slice('/jouer'.length)}`, 301));
   } else {
     app.get('/jouer/', async (_req, reply) =>

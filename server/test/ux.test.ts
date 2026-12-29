@@ -1,5 +1,6 @@
 // v0.4 Expérience de l'appli : centre de notifications, recherche, échéances, calendrier.
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { buildApp } from '../src/app.ts';
 import { all, get, openDb, run } from '../src/db.ts';
@@ -162,4 +163,10 @@ test('écran planté : noté dans le journal de l’admin', async () => {
   assert.deepEqual({ ...row }, { target: '/jeux/quiz', details: 'TypeError : boum (web 1.0.0)' });
   for (let i = 0; i < 9; i++) await call('POST', '/api/plantage', tokens[0], body);
   assert.equal((await call('POST', '/api/plantage', tokens[0], body)).status, 429);
+});
+
+test('appli : aucun écran ne porte le nom du dossier /jouer (son lien ramènerait à l’accueil)', () => {
+  const screens = readdirSync(new URL('../../mobile/src/app', import.meta.url), { recursive: true }) as string[];
+  assert.ok(screens.includes('parties.tsx'));
+  assert.deepEqual(screens.filter((f) => /^jouer(\.|\/|$)/.test(f)), []);
 });

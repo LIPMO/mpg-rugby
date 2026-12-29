@@ -9,7 +9,7 @@ import { CountBadge, haptic, TAB_ROUTES } from './ui';
 
 const TABS: { path: string; icon: string; label: string; key?: 'chatUnread' | 'dmUnread' | 'friendRequests' }[] = [
   { path: '/', icon: '🏠', label: 'Accueil' },
-  { path: '/jouer', icon: '🎮', label: 'Jouer' },
+  { path: '/parties', icon: '🎮', label: 'Jouer' },
   { path: '/bar', icon: '🍻', label: 'Le Bar', key: 'chatUnread' },
   { path: '/messages', icon: '💬', label: 'Messages', key: 'dmUnread' },
   { path: '/potes', icon: '🤝', label: 'Potes', key: 'friendRequests' },

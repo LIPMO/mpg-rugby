@@ -13,6 +13,16 @@ function required(name: string, fallbackForDev?: string): string {
 /** Valeur collée dans le .env avec le nom de la variable en double (« LEGAL_NOM=LEGAL_NOM=… ») : on garde la valeur. */
 const legal = (name: string) => (process.env[name] ?? '').trim().replace(new RegExp(`^${name}\\s*=\\s*`), '');
 
+/** Empreintes SHA-256 valides d'une liste séparée par des espaces, virgules ou retours à la ligne. */
+const fingerprints = (list: string) => [
+  ...new Set(
+    list
+      .split(/[\s,;]+/)
+      .map((f) => f.toUpperCase())
+      .filter((f) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f)),
+  ),
+];
+
 export const config = {
   port: Number(process.env.PORT ?? 3000),
   host: process.env.HOST ?? '0.0.0.0',
@@ -39,14 +49,17 @@ export const config = {
   legalAdresse: legal('LEGAL_ADRESSE'),
   legalHebergeur: legal('LEGAL_HEBERGEUR'),
   /**
+   * Appli Android : clés qui la signent (empreintes SHA-256), pour que les liens d'invitation l'ouvrent directement.
+   * L'APK officiel est connu d'avance ; Google Play signe avec sa propre clé, à ajouter dans APP_SHA256.
+   */
+  appPackage: process.env.APP_PACKAGE ?? 'com.lipmo.bremus',
+  appFingerprints: fingerprints(`${process.env.APP_SHA256 ?? ''} 37:0B:19:BC:99:A5:2F:82:40:A6:8D:84:A7:56:31:EB:F7:87:CF:85:FF:A2:B6:2B:E3:3A:40:EB:10:02:8F:51`),
+  /**
    * Appli TWA (site web emballé en appli Android) : nom du paquet et empreinte(s) SHA-256
    * de sa clé de signature, publiés dans /.well-known/assetlinks.json pour retirer la barre d'adresse.
    */
   twaPackage: process.env.TWA_PACKAGE ?? 'com.lipmo.bremus.twa',
-  twaFingerprints: (process.env.TWA_SHA256 ?? '')
-    .split(/[\s,;]+/)
-    .map((f) => f.trim().toUpperCase())
-    .filter((f) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f)),
+  twaFingerprints: fingerprints(process.env.TWA_SHA256 ?? ''),
 };
 
 if (process.env.NODE_ENV === 'production') {

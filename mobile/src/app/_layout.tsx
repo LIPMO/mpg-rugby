@@ -87,7 +87,7 @@ function RootNavigator() {
       {/* Connecté : l'application */}
       <Stack.Protected guard={onboarded && !!user}>
         <Stack.Screen name="index" options={{ ...tab, title: 'Mon Brémus' }} />
-        <Stack.Screen name="jouer" options={{ ...tab, title: 'Jouer' }} />
+        <Stack.Screen name="parties" options={{ ...tab, title: 'Jouer' }} />
         <Stack.Screen name="bar" options={{ ...tab, title: 'Le Bar' }} />
         <Stack.Screen name="messages" options={{ ...tab, title: 'Messages' }} />
         <Stack.Screen name="potes" options={{ ...tab, title: 'Potes' }} />
