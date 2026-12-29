@@ -2,7 +2,7 @@
 // Le code garde des espaces normales ; les textes affichés reçoivent des espaces insécables.
 const EMOJI = '(?:\\p{Extended_Pictographic}(?:\\uFE0F|\\u200D\\p{Extended_Pictographic})*)';
 const RULES = [
-  [/(?<=\S|^) ([!?;:»])(?=\s|$|[)”"’.,])/gu, '\u00a0$1'],
+  [/(?<=\S|^) ([!?;:»])(?=\s|$|[)”"’.,…])/gu, '\u00a0$1'],
   [/« /g, '«\u00a0'],
   [/Mon Brémus/g, 'Mon\u00a0Brémus'],
   [new RegExp(`(\\p{L}|[.!?…»)]) (${EMOJI}+)$`, 'gmu'), '$1\u00a0$2'],

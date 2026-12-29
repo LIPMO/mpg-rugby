@@ -123,7 +123,7 @@ function insecables(html: string): string {
       if (balise) brut += balise[1] ? -1 : 1;
       if (m.startsWith('<') || brut > 0) return m;
       return m
-        .replace(/(?<=\S|^) ([!?;:»])(?=\s|$|[)”"’.,])/g, '\u00a0$1')
+        .replace(/(?<=\S|^) ([!?;:»])(?=\s|$|[)”"’.,…])/g, '\u00a0$1')
         .replace(/« /g, '«\u00a0')
         .replace(/Mon Brémus/g, 'Mon\u00a0Brémus');
     })
