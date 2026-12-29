@@ -13,7 +13,7 @@ import { photoSql } from './photos.ts';
 
 /** `flair` : part de la vraie journée que le banc adverse a sentie venir en faisant sa compo (négatif : il se trompe). */
 export const LEVELS = {
-  facile: { mine: 460, bot: 280, points: 1, flair: -0.35 },
+  facile: { mine: 490, bot: 220, points: 1, flair: -0.7 },
   normal: { mine: 400, bot: 380, points: 2, flair: 0 },
   costaud: { mine: 360, bot: 480, points: 3, flair: 0.5 },
 } as const;
