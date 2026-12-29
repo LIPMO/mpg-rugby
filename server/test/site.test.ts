@@ -47,6 +47,7 @@ test('site : pages, SEO, redirections, appli sous /jouer/', async () => {
   assert.equal(appli.statusCode, 200);
   assert.match(appli.body, /id="root"/);
   assert.equal(appli.headers['x-robots-tag'], 'noindex');
+  for (const r of [appli, await get('/jouer/')]) assert.match(r.headers['content-security-policy'] as string, /script-src 'self';/);
   assert.equal((await get('/jouer/_expo/app.js')).statusCode, 200);
   assert.equal((await get('/jouer/_expo/absent.js')).statusCode, 404);
 

@@ -8,8 +8,8 @@
   "scope": "/jouer/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#120c09",
+  "theme_color": "#120c09",
   "categories": [
     "games",
     "sports"
@@ -46,8 +46,28 @@
       ]
     },
     {
-      "name": "Règles du jeu",
-      "url": "/jouer/rules",
+      "name": "Jouer maintenant",
+      "url": "/jouer/jouer",
+      "icons": [
+        {
+          "src": "/jouer/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Mes pronos",
+      "url": "/jouer/pronos",
+      "icons": [
+        {
+          "src": "/jouer/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Le Bar",
+      "url": "/jouer/bar",
       "icons": [
         {
           "src": "/jouer/icons/icon-192.png",

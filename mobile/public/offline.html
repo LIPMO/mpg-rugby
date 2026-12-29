@@ -3,21 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#120c09" />
     <title>Mon Brémus — hors ligne</title>
     <style>
-      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f172a; color: #e2e8f0; font-family: system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
-      .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 28px; max-width: 360px; }
-      h1 { font-size: 22px; margin: 12px 0 8px; }
-      p { color: #94a3b8; line-height: 1.5; }
-      button { margin-top: 12px; background: #38bdf8; color: #0f172a; border: 0; border-radius: 10px; padding: 12px 20px; font-weight: 700; font-size: 16px; }
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(120% 60% at 50% 0, #4a2a12 0, #120c09 70%) #120c09; color: #fdf6ec; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+      .carte { background: rgba(255, 236, 214, .08); border: 1px solid rgba(255, 226, 190, .16); border-radius: 26px; padding: 30px 26px; max-width: 360px; }
+      img { border-radius: 22px; }
+      h1 { font-size: 23px; margin: 16px 0 8px; }
+      p { color: #cdb9a4; line-height: 1.55; margin: 0; }
+      a { display: inline-block; margin-top: 20px; background: linear-gradient(#ffc55c, #f5a524); color: #2a1604; border-radius: 999px; padding: 13px 26px; font-weight: 800; font-size: 16px; text-decoration: none; }
     </style>
   </head>
   <body>
-    <div class="card">
+    <main class="carte">
       <img src="/jouer/icons/icon-192.png" width="96" height="96" alt="" />
       <h1>Pas de réseau 🏉</h1>
-      <p>Mon Brémus a besoin d'internet pour joindre le serveur de ta ligue. Vérifie ta connexion puis réessaie.</p>
-      <button onclick="location.reload()">Réessayer</button>
-    </div>
+      <p>Mon Brémus a besoin d'internet pour retrouver ta ligue. Vérifie ta connexion, puis réessaie.</p>
+      <a href="">Réessayer</a>
+    </main>
   </body>
 </html>

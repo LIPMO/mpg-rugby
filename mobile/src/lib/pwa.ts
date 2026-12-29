@@ -13,9 +13,10 @@ const listeners = new Set<(available: boolean) => void>();
 export function installPwa() {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/jouer/sw.js', { scope: '/jouer/' }).catch(() => undefined);
-    });
+    const register = () => void navigator.serviceWorker.register('/jouer/sw.js', { scope: '/jouer/' }).catch(() => undefined);
+    // L'appli se charge en plusieurs morceaux : la page est souvent déjà prête à ce moment-là.
+    if (document.readyState === 'complete') register();
+    else window.addEventListener('load', register);
   }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();

@@ -1,7 +1,7 @@
 // Service worker de Mon Brémus : rend l'appli web installable et affiche une page
 // « Pas de réseau » au lieu de l'écran d'erreur du navigateur.
 // Les données du jeu (/api) ne sont JAMAIS mises en cache : elles viennent toujours du serveur.
-const CACHE = 'bremus-jouer-v1';
+const CACHE = 'bremus-jouer-v2';
 const BASE = '/jouer';
 const PRECACHE = [`${BASE}/offline.html`, `${BASE}/icons/icon-192.png`];
 

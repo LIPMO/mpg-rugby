@@ -366,6 +366,9 @@ export function buildApp(opts: AppOptions) {
   );
 
   // ---------- Version web de l'application (export Expo), servie sous /jouer/ ----------
+  // Seuls les fichiers du jeu s'exécutent : ni script injecté dans un message, ni outil de mesure ajouté par un intermédiaire.
+  const cspAppli =
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
   const webDir = opts.webDir && existsSync(join(opts.webDir, 'index.html')) ? resolve(opts.webDir) : null;
   if (webDir) {
     app.register(fastifyStatic, {
@@ -373,6 +376,7 @@ export function buildApp(opts: AppOptions) {
       prefix: '/jouer/',
       setHeaders: (res, chemin) => {
         res.setHeader('x-robots-tag', 'noindex');
+        if (chemin.endsWith('.html')) res.setHeader('content-security-policy', cspAppli);
         // Fichiers dont le nom change à chaque version : cache long. Le reste : toujours revérifié.
         if (/[\\/]_expo[\\/]|[\\/]assets[\\/]/.test(chemin)) res.setHeader('cache-control', 'public, max-age=31536000, immutable');
         else res.setHeader('cache-control', 'no-cache');
@@ -390,7 +394,7 @@ export function buildApp(opts: AppOptions) {
     const estFichier = /\.[a-z0-9]+$/i.test(chemin);
     // Les routes de l'appli (ex. /jouer/league/3) renvoient index.html ; un fichier manquant (.js, .png…) reste un 404.
     if (webDir && chemin.startsWith('/jouer/') && !estFichier) {
-      return reply.header('x-robots-tag', 'noindex').header('cache-control', 'no-cache').type('text/html; charset=utf-8').send(readFileSync(join(webDir, 'index.html')));
+      return reply.header('x-robots-tag', 'noindex').header('content-security-policy', cspAppli).header('cache-control', 'no-cache').type('text/html; charset=utf-8').send(readFileSync(join(webDir, 'index.html')));
     }
     const nouvelle = !estFichier ? ancienneAdresseAppli(chemin) : null;
     if (nouvelle) return reply.redirect(nouvelle + req.url.slice(chemin.length), 301);
