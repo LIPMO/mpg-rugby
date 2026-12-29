@@ -103,12 +103,13 @@ Pour voir une partie complète depuis un nouveau compte : Accueil → « Partie 
 
 ### Classification du contenu (questionnaire IARC)
 - Catégorie : **Jeu** (« Tous les autres types d'application » si demandé)
-- Violence, peur, sexualité, langage grossier, drogues : **Non**
+- Violence, peur, sexualité, langage grossier, drogues illicites, tabac : **Non**
+- Alcool : **Oui, des références** (ambiance de bar : salon « Le Bar », chopes de bière en dessin, « troisième mi-temps »). Aucune scène de consommation, aucune incitation à boire
 - Jeux d'argent simulés ou réels : **Non** (pas de mises, pas de gains, aucune monnaie réelle)
 - Les utilisateurs peuvent-ils interagir ou échanger du contenu ? **Oui** (fil de la ligue « Le Comptoir », salon de tous les joueurs « Le Bar », messages privés entre amis ; filtre de mots, signalement, blocage et modération intégrés)
 - Partage de la position : **Non**
 - Achats numériques : **Non**
-→ Résultat attendu : PEGI 3 / Tout public (Google peut ajouter la mention « Interactions entre utilisateurs »).
+→ Résultat : l'âge affiché peut monter (PEGI 12 ou 16) à cause des références à l'alcool. C'est normal et sans conséquence : le jeu vise les 16 ans et plus. Ne réponds pas « Non » pour l'éviter, une fausse déclaration peut faire retirer l'appli.
 
 ### Public cible et contenu
 - Tranches d'âge : **16-17 ans** et **18 ans et plus** (les CGU fixent un minimum de 15 ans : ne coche pas les tranches de moins de 13 ans pour éviter les règles « Familles »).
