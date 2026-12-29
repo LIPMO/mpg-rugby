@@ -125,6 +125,7 @@ function insecables(html: string): string {
       return m
         .replace(/(?<=\S|^) ([!?;:»])(?=\s|$|[)”"’.,…])/g, '\u00a0$1')
         .replace(/« /g, '«\u00a0')
+        .replace(/(\p{L})'(?=\p{L})/gu, '$1’')
         .replace(/Mon Brémus/g, 'Mon\u00a0Brémus');
     })
     .join('');

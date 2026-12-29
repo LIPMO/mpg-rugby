@@ -79,7 +79,7 @@ export default function Rejoindre() {
         ) : (
           <>
             <InfoBox>Pour rejoindre la ligue, connecte-toi ou crée ton compte (30 secondes). On garde le code pour toi 😉</InfoBox>
-            <Button title="🔑 Me connecter / créer mon compte" onPress={goLogin} disabled={code.length < 4} />
+            <Button title="🔑 Connexion ou inscription" onPress={goLogin} disabled={code.length < 4} />
           </>
         )}
         <Row>

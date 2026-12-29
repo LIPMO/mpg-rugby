@@ -4,6 +4,7 @@ const EMOJI = '(?:\\p{Extended_Pictographic}(?:\\uFE0F|\\u200D\\p{Extended_Picto
 const RULES = [
   [/(?<=\S|^) ([!?;:»])(?=\s|$|[)”"’.,…])/gu, '\u00a0$1'],
   [/« /g, '«\u00a0'],
+  [/(\p{L})'(?=\p{L})/gu, '$1’'],
   [/Mon Brémus/g, 'Mon\u00a0Brémus'],
   [new RegExp(`(\\p{L}|[.!?…»)]) (${EMOJI}+)$`, 'gmu'), '$1\u00a0$2'],
   [new RegExp(`^(\\s*${EMOJI}) (?=\\p{L})`, 'gmu'), '$1\u00a0'],

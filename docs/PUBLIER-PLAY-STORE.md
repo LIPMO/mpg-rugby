@@ -110,6 +110,8 @@ Play Console → **Créer une application** :
 
 Puis, dans **Configuration → Intégrité de l'application → Signature de l'application**, garde **« Signature d'application par Google Play »** (proposée par défaut). Google garde la clé finale ; la tienne sert seulement à envoyer les fichiers.
 
+> 🔗 **Pour que tes liens d'invitation ouvrent directement l'appli du Play Store** (et pas le navigateur) : après ton premier envoi, copie sur cette même page l'**empreinte du certificat SHA-256** de la *clé de signature d'application*. Sur ton serveur, mets-la dans `~/mon-bremus/.env` sur la ligne `APP_SHA256=`, puis lance `bash scripts/bremus.sh redemarrer`. L'APK de GitHub n'a pas besoin de ce réglage.
+
 ---
 
 ## Étape 6 — Préparer le compte de test pour Google (5 min)

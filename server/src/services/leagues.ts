@@ -377,8 +377,8 @@ function launchSeason(db: Db, league: LeagueRow, short = false) {
   // Les enchères non résolues sont annulées au lancement.
   run(db, "UPDATE mercato_bids SET status = 'lost' WHERE league_id = ? AND status = 'pending'", [league.id]);
   run(db, "UPDATE leagues SET status = 'season', start_gameweek = ?, mercato_round = mercato_round + 1 WHERE id = ?", [first.number, league.id]);
-  const format = legs === 0 ? 'jusqu’à la fin du Top 14' : legs === 1 ? 'en matchs simples' : legs === 2 ? 'en aller-retour' : `en ${legs} tours`;
-  postSystem(db, league.id, `🚀 Coup d'envoi de la saison ! ${rounds} journée${rounds > 1 ? 's' : ''} de duels ${format}, la 1re se joue en J${first.number}. Pensez à valider vos compos !`);
+  const format = legs === 0 ? ' jusqu’à la fin du Top 14' : legs === 1 ? ' en matchs simples' : legs === 2 ? ' en aller-retour' : memberIds.length > 2 ? ` en ${legs} tours` : '';
+  postSystem(db, league.id, `🚀 Coup d'envoi de la saison ! ${rounds} journée${rounds > 1 ? 's' : ''} de duels${format}, la 1re se joue en J${first.number}. Pensez à valider vos compos !`);
   return { startGameweek: first.number, rounds, legs };
 }
 
