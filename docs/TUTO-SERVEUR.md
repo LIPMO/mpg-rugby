@@ -219,7 +219,9 @@ Il y a **3 façons de jouer**, toutes connectées au même serveur :
 
 ### 6.1 — Récupérer l'APK
 
-Sur GitHub : **Releases** (à droite sur la page du projet). Télécharge le dernier `mon-bremus-X.Y.Z.apk`.
+Sur ton site, page **Installer** (`https://ton-adresse/installer`) : bouton **📲 Télécharger l'appli Android**. Sinon sur GitHub, dans **Releases** (à droite sur la page du projet).
+
+> **Proposer un nouvel APK sur ton site :** copie le fichier sur le serveur, puis lance `bash scripts/bremus.sh apk mon-bremus-1.1.0.apk`. Le bouton du site pointe aussitôt vers lui.
 
 ### 6.2 — Méthode A : par câble avec ADB (depuis ton PC Windows)
 

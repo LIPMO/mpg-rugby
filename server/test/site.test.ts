@@ -1,6 +1,6 @@
 // Site de présentation (pages, SEO, redirections) et outils de modération de l'admin.
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -128,4 +128,25 @@ test('admin : supprimer un compte et modérer le Comptoir', async () => {
   assert.equal((await call('GET', '/api/admin/messages', { headers: admin })).json.length, 0);
   const detail = (await call('GET', `/api/leagues/${league.id}`, { token: t1 })).json;
   assert.deepEqual(detail.members.map((m: { team_name: string }) => m.team_name), ['Les A']);
+});
+
+test('APK déposé sur le serveur : proposé sur le site, téléchargement avec reprise, rien d’autre n’est servi', async () => {
+  const apk = mkdtempSync(join(tmpdir(), 'bremus-apk-'));
+  process.env.APK_DIR = apk;
+  writeFileSync(join(apk, 'mon-bremus-1.9.0.apk'), 'ancien');
+  writeFileSync(join(apk, 'mon-bremus-99.10.0.apk'), 'PK-contenu');
+  writeFileSync(join(apk, 'secret.txt'), 'non');
+  const app = buildApp({ db: openDb(':memory:') });
+  const get = (url: string, headers = {}) => app.inject({ method: 'GET', url, headers });
+  const { latest } = (await get('/api/app-version')).json();
+  assert.equal(latest.version, '99.10.0');
+  assert.match(latest.apkUrl, /\/telecharger\/mon-bremus-99\.10\.0\.apk$/);
+  assert.match((await get('/installer')).body, /href="[^"]*\/telecharger\/mon-bremus-99\.10\.0\.apk"/);
+  const file = await get('/telecharger/mon-bremus-99.10.0.apk');
+  assert.equal(file.body, 'PK-contenu');
+  assert.equal(file.headers['content-type'], 'application/vnd.android.package-archive');
+  assert.match(file.headers['content-disposition'] as string, /attachment/);
+  assert.equal((await get('/telecharger/mon-bremus-99.10.0.apk', { range: 'bytes=3-' })).body, 'contenu');
+  for (const u of ['/telecharger/secret.txt', '/telecharger/', '/telecharger/..%2fsecret.txt', '/telecharger/mon-bremus-2.0.0.apk']) assert.equal((await get(u)).statusCode, 404, u);
+  delete process.env.APK_DIR;
 });

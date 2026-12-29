@@ -1,34 +1,36 @@
-# Installe l'APK d'une Release (même en brouillon) sur un Android virtuel, joue le parcours d'un nouveau joueur
-# et garde les captures d'écran. À lancer avant de publier : Actions → « Essai Android » → Run workflow.
+# Installe l'APK sur un Android virtuel, joue le parcours d'un nouveau joueur et garde les captures d'écran.
+# À lancer avant de publier : Actions → « Essai Android » → Run workflow.
 name: Essai Android
 
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: "Release à essayer (ex. v1.1.0)"
+      apk:
+        description: "Adresse de l'APK à essayer"
         required: true
+        default: 'https://bremus.online/telecharger/mon-bremus-1.1.0.apk'
       api:
         description: "Version d'Android (35 = Android 15, 34 = Android 14, 30 = Android 11)"
         required: false
         default: '35'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   essai:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      TAG: ${{ inputs.tag }}
+      APK: ${{ inputs.apk }}
       API: ${{ inputs.api }}
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
 
-      - name: APK de la Release
-        run: gh release download "$TAG" --pattern 'mon-bremus-[0-9]*.apk' --dir apk && ls -la apk
+      - name: Télécharge l'APK
+        run: |
+          curl -fsSL --retry 3 -A mon-bremus-essai -o essai.apk -- "$APK"
+          ls -la essai.apk && sha256sum essai.apk
 
       - name: Android virtuel
         run: |
@@ -46,7 +48,7 @@ jobs:
           sleep 15
 
       - name: Parcours d'un nouveau joueur
-        run: python3 scripts/essai-android.py apk/*.apk captures
+        run: python3 scripts/essai-android.py essai.apk captures
 
       - uses: actions/upload-artifact@v5
         if: always()

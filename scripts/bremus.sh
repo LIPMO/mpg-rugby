@@ -10,6 +10,7 @@
 #   maj           met à jour tout de suite depuis GitHub (sauvegarde + retour arrière auto)
 #   sauvegarde    copie la base dans data/sauvegardes/
 #   restaurer F   remet la sauvegarde F (le jeu est arrêté pendant l'opération)
+#   apk F         propose l'APK F au téléchargement sur le site (ex. mon-bremus-1.1.0.apk)
 #   cle-admin     affiche la clé de la page /admin
 #   infos         affiche les adresses et la clé (INFOS-INSTALLATION.txt)
 set -euo pipefail
@@ -56,7 +57,13 @@ case "${1:-aide}" in
     $SUDO cp "$f" data/bremus.db && $SUDO rm -f data/bremus.db-wal data/bremus.db-shm
     dc up -d && echo "✔ Sauvegarde $f restaurée"
     ;;
+  apk)
+    f="${2:-}"
+    [ -f "$f" ] && [[ "$(basename "$f")" =~ ^mon-bremus-[0-9]+\.[0-9]+\.[0-9]+\.apk$ ]] || { echo "Usage : bash scripts/bremus.sh apk mon-bremus-1.1.0.apk"; exit 1; }
+    "${DOCKER[@]}" exec bremus mkdir -p /data/apk
+    "${DOCKER[@]}" cp "$f" "bremus:/data/apk/$(basename "$f")" && echo "✔ $(basename "$f") est proposé au téléchargement sur $(envval PUBLIC_URL)/installer"
+    ;;
   cle-admin) echo "Clé admin : $(envval ADMIN_KEY)" ;;
   infos) cat INFOS-INSTALLATION.txt 2>/dev/null || echo "Pas de fichier INFOS-INSTALLATION.txt (relance scripts/installer-serveur.sh)." ;;
-  aide | -h | --help | *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
+  aide | -h | --help | *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

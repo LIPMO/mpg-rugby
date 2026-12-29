@@ -1,4 +1,7 @@
-// Où trouver l'appli Android : dernier APK publié sur GitHub (Releases), et page Google Play si elle est en ligne.
+// Où trouver l'appli Android : APK déposé sur ce serveur (data/apk), dernier APK publié sur GitHub (Releases),
+// et page Google Play si elle est en ligne.
+import { mkdirSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { config } from '../config.ts';
 
 interface Latest {
@@ -15,6 +18,49 @@ const HEADERS = { 'user-agent': 'mon-bremus-server' };
 const PLAY_PAGE = 'https://play.google.com/store/apps/details?id=com.lipmo.bremus';
 /** Les applis publiées ne rejoignent que ce serveur : les autres instances n'ont pas à les proposer sur leur site. */
 const official = config.publicUrl === 'https://bremus.online';
+
+/** APK proposés par ce serveur : <dossier de la base>/apk/mon-bremus-1.1.0.apk, téléchargés sur /telecharger/. */
+export const APK_FILE = /^mon-bremus-(\d+)\.(\d+)\.(\d+)\.apk$/;
+
+export function apkDir(): string {
+  return resolve(process.env.APK_DIR ?? join(dirname(resolve(config.databasePath)), 'apk'));
+}
+
+export function ensureApkDir(): string {
+  const dir = apkDir();
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+const rank = (version: string) => version.split('.').reduce((n, part) => n * 1000 + (Number.parseInt(part, 10) || 0), 0);
+
+/** Le plus récent des APK déposés ici. */
+function hosted(): { version: string; file: string; at: string } | null {
+  let files: string[] = [];
+  try {
+    files = readdirSync(apkDir());
+  } catch {
+    return null;
+  }
+  const last = files
+    .map((file) => ({ file, version: file.match(APK_FILE)?.slice(1, 4).join('.') }))
+    .filter((f): f is { file: string; version: string } => !!f.version)
+    .sort((a, b) => rank(b.version) - rank(a.version))[0];
+  return last ? { ...last, at: statSync(join(apkDir(), last.file)).mtime.toISOString() } : null;
+}
+
+/** L'APK du serveur passe avant celui de GitHub, sauf si GitHub en a un plus récent. */
+function newest(github: Latest | null): Latest | null {
+  const own = hosted();
+  if (!own || (github && rank(github.version) > rank(own.version))) return github;
+  return {
+    version: own.version,
+    apkUrl: `${config.publicUrl}/telecharger/${own.file}`,
+    twaUrl: github?.twaUrl ?? null,
+    releaseUrl: `${config.publicUrl}/installer`,
+    publishedAt: own.at,
+  };
+}
 
 let cache: { at: number; value: Latest | null } | null = null;
 let pending: Promise<Latest | null> | null = null;
@@ -41,12 +87,12 @@ async function fetchLatest(): Promise<Latest | null> {
 }
 
 export async function latestAppVersion(): Promise<Latest | null> {
-  if (!config.appRepo) return null;
-  if (cache && Date.now() - cache.at < HOUR) return cache.value;
+  if (!config.appRepo) return newest(null);
+  if (cache && Date.now() - cache.at < HOUR) return newest(cache.value);
   pending ??= fetchLatest().finally(() => {
     pending = null;
   });
-  return pending;
+  return newest(await pending);
 }
 
 async function checkPlay() {
@@ -61,7 +107,7 @@ async function checkPlay() {
 
 /** Ce que le site peut proposer, sans attendre. */
 export function publications(): { apk: Latest | null; play: string | null } {
-  return { apk: official ? (cache?.value ?? null) : null, play: onPlay ? PLAY_PAGE : null };
+  return { apk: newest(official ? (cache?.value ?? null) : null), play: onPlay ? PLAY_PAGE : null };
 }
 
 /** Garde ces liens à jour pour le site : au démarrage, puis toutes les heures. */

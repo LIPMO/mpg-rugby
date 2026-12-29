@@ -10,7 +10,7 @@ import { all, type Db, get } from './db.ts';
 import { HttpError } from './errors.ts';
 import { CARD_INFO, CARDS, POSITION_LABELS, POSITIONS, RULES, SLOT_POSITIONS } from './rules/constants.ts';
 import { adminResetPassword, deleteLeague, deleteMessage, importPlayers, importStats, listRecentMessages, listUsers, overview, updateGameweek } from './services/admin.ts';
-import { latestAppVersion } from './services/appVersion.ts';
+import { APK_FILE, ensureApkDir, latestAppVersion } from './services/appVersion.ts';
 import { importPhotosFromCsv } from './services/photos.ts';
 import { leagueStats, playerDetail } from './services/stats.ts';
 import { closeGameweekAllLeagues, closeGameweekAsOwner, fixtureDetail, simulateStats } from './services/gameweeks.ts';
@@ -365,6 +365,21 @@ export function buildApp(opts: AppOptions) {
         target: { namespace: 'android_app', package_name, sha256_cert_fingerprints },
       })),
   );
+
+  // ---------- APK déposés sur ce serveur (reprise du téléchargement possible) ----------
+  app.register(fastifyStatic, {
+    root: ensureApkDir(),
+    prefix: '/telecharger/',
+    decorateReply: false,
+    index: false,
+    allowedPath: (chemin) => APK_FILE.test(chemin.replace(/^\//, '')),
+    setHeaders: (res, chemin) => {
+      res.setHeader('content-type', 'application/vnd.android.package-archive');
+      res.setHeader('content-disposition', `attachment; filename="${chemin.split(/[\\/]/).pop()}"`);
+      res.setHeader('cache-control', 'public, max-age=86400');
+      res.setHeader('x-robots-tag', 'noindex');
+    },
+  });
 
   // ---------- Version web de l'application (export Expo), servie sous /jouer/ ----------
   // Seuls les fichiers du jeu s'exécutent : ni script injecté dans un message, ni outil de mesure ajouté par un intermédiaire.
