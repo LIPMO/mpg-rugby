@@ -24,7 +24,8 @@ module.exports = ({ config }) => {
       enabled: true,
       url: `${server}/api/updates/manifest`,
       checkAutomatically: 'ON_LOAD',
-      fallbackToCacheTimeout: 0,
+      // La dernière version est prise dès l'ouverture, pendant l'écran de démarrage (2,5 s au plus).
+      fallbackToCacheTimeout: 2500,
       requestHeaders: { 'expo-channel-name': canal },
     },
     extra: { ...(config.extra ?? {}), canal },
